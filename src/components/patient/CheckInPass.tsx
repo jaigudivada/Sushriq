@@ -16,8 +16,8 @@ export const CheckInPass: React.FC = () => {
         <CardContent className="p-5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
           
           <div className="space-y-1">
-            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
-              Hospital Check-In Passcode
+            <span className="text-13 font-medium text-muted block">
+              Hospital check-in passcode
             </span>
             <p className="text-xs text-slate-600">
               Present this passcode at the reception desk to unlock your live consultation queue.
@@ -54,7 +54,7 @@ export const CheckInPass: React.FC = () => {
         <div className="space-y-4 text-center">
           <div className="bg-white p-4 rounded-xl border border-slate-200 inline-block shadow-xs">
             <img
-              src={`https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=https://medipass.app/share/${patient.id}?exp=${expiryMinutes}m`}
+              src={`https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=https://sushriq.app/share/${patient.id}?exp=${expiryMinutes}m`}
               alt="Passport QR Code"
               className="w-40 h-40 mx-auto"
             />

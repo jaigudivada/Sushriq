@@ -1,6 +1,6 @@
 import React from 'react';
 import { Input } from '../ui/Input';
-import { PatientVitals } from '../../lib/firestore';
+import { PatientVitals } from '../../lib/uploadService';
 import { Activity, Heart, Thermometer, Wind, Weight } from 'lucide-react';
 
 interface VitalsFormProps {

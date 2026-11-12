@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
-import { collection, query, where, getDocs } from 'firebase/firestore';
-import { db } from '../../../lib/firebase';
 import { Button } from '../../../components/ui/Button';
+import { patientApi } from '../../../lib/api';
 
 interface PatientSearchBarProps {
   hospitalId: string;
@@ -18,19 +17,8 @@ export const PatientSearchBar: React.FC<PatientSearchBarProps> = ({ onSearch }) 
 
     setLoading(true);
     try {
-      const term = searchTerm.trim().toLowerCase();
-      const q = query(collection(db, 'patients'));
-      const snap = await getDocs(q);
-      const matched = snap.docs
-        .map((d) => ({ id: d.id, ...d.data() }))
-        .filter((p: any) => {
-          const nameMatch = p.name?.toLowerCase().includes(term);
-          const phoneMatch = p.phone?.includes(term);
-          const idMatch = p.id?.toLowerCase().includes(term);
-          return nameMatch || phoneMatch || idMatch;
-        });
-
-      onSearch(matched);
+      const results = await patientApi.search(searchTerm.trim());
+      onSearch(results);
     } catch (err) {
       console.error('Patient search error:', err);
     } finally {
@@ -39,18 +27,19 @@ export const PatientSearchBar: React.FC<PatientSearchBarProps> = ({ onSearch }) 
   };
 
   return (
-    <form onSubmit={handleSearch} className="flex gap-2">
+    <form onSubmit={handleSearch} className="flex gap-2 text-left">
       <input
         type="text"
-        placeholder="Search patient by name, phone, or OP number..."
+        placeholder="Search patient by name, phone, or ABHA ID..."
         value={searchTerm}
         onChange={(e) => setSearchTerm(e.target.value)}
-        className="flex-1 px-3.5 py-2 border border-slate-200 rounded-xl text-xs font-medium focus:outline-none focus:border-blue-600"
+        className="flex-1 px-3 py-2 border border-[#E8ECF3] rounded-lg text-xs font-medium focus:outline-none focus:ring-1 focus:ring-[#2563EB]"
       />
       <Button
         type="submit"
+        variant="primary"
+        size="sm"
         disabled={loading || !searchTerm.trim()}
-        className="bg-blue-600 text-white text-xs px-4 py-2 rounded-xl"
       >
         {loading ? 'Searching...' : 'Search'}
       </Button>

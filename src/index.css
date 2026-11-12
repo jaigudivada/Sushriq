@@ -1,46 +1,136 @@
 @import "tailwindcss";
 
-@layer base {
-  :root {
-    --bg-canvas: #FFFFFF;
-    --bg-card: #FFFFFF;
-    --bg-subtle: #F8F9FA;
-    --text-primary: #1A1D23;
-    --text-secondary: #525866;
-    --border-color: #E2E4E9;
-    --accent-blue: #2563EB;
-    --accent-teal: #0D9488;
-    --neutral-highlight: #F1F5F9;
-  }
+@theme {
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 
+  --color-accent: #2563EB;
+  --color-accent-hover: #1D4ED8;
+  --color-accent-tint: #EFF4FF;
+
+  --color-ink: #0F172A;
+  --color-body: #475569;
+  --color-muted: #94A3B8;
+  --color-border: #E8ECF3;
+  --color-canvas: #FFFFFF;
+  --color-surface: #F8FAFC;
+}
+
+:root {
+  --accent: #2563EB;
+  --accent-hover: #1D4ED8;
+  --accent-tint: #EFF4FF;
+  --ink: #0F172A;
+  --body: #475569;
+  --muted: #94A3B8;
+  --border: #E8ECF3;
+  --canvas: #FFFFFF;
+  --surface: #F8FAFC;
+}
+
+@layer base {
   body {
-    background-color: var(--bg-canvas);
-    color: var(--text-primary);
-    font-family: 'Figtree', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background-color: #FFFFFF;
+    color: #475569;
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 24px;
+    font-weight: 400;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
+
+  h1, h2, h3, h4, h5, h6 {
+    color: #0F172A;
+    font-weight: 600;
+  }
+}
+
+/* Page title standard: 32px/40px semibold (28px mobile) */
+.page-title {
+  font-size: 28px;
+  line-height: 36px;
+  font-weight: 600;
+  color: #0F172A;
+  letter-spacing: -0.01em;
+}
+@media (min-width: 640px) {
+  .page-title {
+    font-size: 32px;
+    line-height: 40px;
+  }
+}
+
+/* Section title standard: 20px/28px semibold */
+.section-title {
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+  color: #0F172A;
+}
+
+/* Card title standard: 16px/24px medium */
+.card-title {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 500;
+  color: #0F172A;
+}
+
+/* Micro & body typography */
+.text-body {
+  font-size: 15px;
+  line-height: 24px;
+  color: #475569;
+}
+
+.text-small {
+  font-size: 13px;
+  line-height: 20px;
+  color: #94A3B8;
+}
+
+/* Page load subtle fade-in */
+@keyframes page-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-page-enter {
+  animation: page-enter 200ms ease-out;
 }
 
 /* Custom scrollbars */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
 }
 ::-webkit-scrollbar-track {
-  background: #F1F5F9;
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #CBD5E1;
+  background: #E8ECF3;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #94A3B8;
+  background: #CBD5E1;
 }
 
-/* Specific transitions on buttons and inputs only (avoid global * transition breaking GSAP) */
+/* Minimal transitions */
 button, input, select, a, [role="tab"] {
-  transition-property: color, background-color, border-color, box-shadow;
+  transition-property: color, background-color, border-color;
   transition-duration: 150ms;
   transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

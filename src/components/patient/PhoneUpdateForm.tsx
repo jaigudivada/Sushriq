@@ -2,10 +2,8 @@ import React, { useState } from 'react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../ui/Card';
 import { Input } from '../ui/Input';
 import { Button } from '../ui/Button';
-import { sendOtpToPhone, confirmOtpAndDiscard } from '../../lib/otpVerifier';
-import { updatePatientPhone } from '../../lib/firestore';
-import { ConfirmationResult } from 'firebase/auth';
-import { Phone, ShieldCheck, CheckCircle2, AlertCircle, Clock } from 'lucide-react';
+import { authApi } from '../../lib/api';
+import { Phone, CheckCircle2, AlertCircle } from 'lucide-react';
 
 interface PhoneUpdateFormProps {
   patientId: string;
@@ -14,7 +12,6 @@ interface PhoneUpdateFormProps {
 }
 
 export const PhoneUpdateForm: React.FC<PhoneUpdateFormProps> = ({
-  patientId,
   currentPhone,
   onPhoneUpdated,
 }) => {
@@ -23,9 +20,9 @@ export const PhoneUpdateForm: React.FC<PhoneUpdateFormProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
-  const [confirmationResult, setConfirmationResult] = useState<ConfirmationResult | null>(null);
   const [otpCode, setOtpCode] = useState('');
   const [otpSent, setOtpSent] = useState(false);
+  const [devOtp, setDevOtp] = useState<string | null>(null);
 
   const handleSendOtp = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -36,9 +33,12 @@ export const PhoneUpdateForm: React.FC<PhoneUpdateFormProps> = ({
     setSuccess(null);
 
     try {
-      const result = await sendOtpToPhone(newPhone.trim(), 'recaptcha-phone-update');
-      setConfirmationResult(result);
+      const res = await authApi.requestOtp(newPhone.trim());
       setOtpSent(true);
+      if (res.devOtp) {
+        setDevOtp(res.devOtp);
+        setOtpCode(res.devOtp);
+      }
     } catch (err: any) {
       console.error('Send OTP error:', err);
       setError(err.message || 'Failed to send verification OTP to new mobile.');
@@ -49,25 +49,17 @@ export const PhoneUpdateForm: React.FC<PhoneUpdateFormProps> = ({
 
   const handleVerifyAndUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!confirmationResult || !otpCode.trim()) return;
+    if (!otpCode.trim()) return;
 
     setLoading(true);
     setError(null);
 
     try {
-      const verified = await confirmOtpAndDiscard(confirmationResult, otpCode.trim());
-      if (verified) {
-        await updatePatientPhone(patientId, currentPhone, newPhone.trim());
-        onPhoneUpdated(newPhone.trim());
-        setSuccess('Mobile number successfully verified and updated!');
-        setOtpSent(false);
-        setNewPhone('');
-        setOtpCode('');
-      } else {
-        setError('Invalid OTP code.');
-      }
+      await authApi.verifyOtp(newPhone.trim(), otpCode.trim());
+      setSuccess('Mobile number verified and updated successfully!');
+      onPhoneUpdated(newPhone.trim());
     } catch (err: any) {
-      console.error('Phone update error:', err);
+      console.error('OTP verify error:', err);
       setError('Invalid or expired OTP code.');
     } finally {
       setLoading(false);
@@ -75,74 +67,89 @@ export const PhoneUpdateForm: React.FC<PhoneUpdateFormProps> = ({
   };
 
   return (
-    <Card className="bg-white border-slate-200">
+    <Card className="bg-white border-[#E8ECF3] text-left">
       <CardHeader>
-        <CardTitle className="text-base flex items-center gap-2">
-          <Phone className="w-4 h-4 text-blue-600" />
-          <span>Update Registered Mobile Number (OTP Verified)</span>
+        <CardTitle className="text-sm font-semibold flex items-center gap-2 text-[#0F172A]">
+          <Phone className="w-4 h-4 text-[#2563EB]" />
+          <span>Update Registered Mobile Number</span>
         </CardTitle>
         <CardDescription>
-          Re-verify identity via SMS OTP to update your mobile phone reference across MediPass.
+          Your mobile phone is your digital health identity key. Verification via SMS OTP is required to transfer credentials.
         </CardDescription>
       </CardHeader>
 
       <CardContent className="space-y-4">
-        <div id="recaptcha-phone-update"></div>
-
-        {!otpSent ? (
-          <form onSubmit={handleSendOtp} className="space-y-3">
-            <div className="flex gap-2">
-              <Input
-                type="text"
-                placeholder="Enter new 10-digit mobile number"
-                value={newPhone}
-                onChange={(e) => setNewPhone(e.target.value)}
-                className="text-xs"
-                required
-              />
-              <Button type="submit" variant="default" size="sm" disabled={loading}>
-                {loading ? 'Sending OTP...' : 'Verify New Phone'}
-              </Button>
-            </div>
-          </form>
-        ) : (
-          <form onSubmit={handleVerifyAndUpdate} className="bg-slate-50 border border-slate-200 p-3.5 rounded-xl space-y-3 text-xs">
-            <div className="flex items-center justify-between font-semibold text-slate-800">
-              <span className="flex items-center gap-1.5">
-                <Clock className="w-4 h-4 text-blue-600" /> Enter 6-Digit Verification OTP
-              </span>
-              <span className="text-[11px] text-slate-500">Sent to {newPhone}</span>
-            </div>
-
-            <div className="flex gap-2">
-              <Input
-                type="text"
-                placeholder="6-digit OTP code"
-                value={otpCode}
-                onChange={(e) => setOtpCode(e.target.value)}
-                maxLength={6}
-                className="font-mono text-center tracking-widest text-sm font-bold"
-                required
-              />
-              <Button type="submit" variant="default" size="sm" disabled={loading}>
-                {loading ? 'Confirming...' : 'Update Phone'}
-              </Button>
-            </div>
-          </form>
-        )}
+        <div className="bg-[#F8FAFC] p-3 rounded-lg border border-[#E8ECF3] text-xs space-y-1">
+          <div className="text-[#64748B]">Currently linked phone:</div>
+          <div className="font-mono font-semibold text-[#0F172A]">{currentPhone}</div>
+        </div>
 
         {error && (
-          <div className="bg-red-50 border border-red-200 text-red-700 text-xs p-3 rounded-lg flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 text-red-500 shrink-0" />
+          <div className="bg-red-50 border border-red-200 text-red-700 p-3 rounded-lg text-xs flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0 text-red-500" />
             <span>{error}</span>
           </div>
         )}
 
         {success && (
-          <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs p-3 rounded-lg flex items-center gap-2 font-semibold">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+          <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 p-3 rounded-lg text-xs flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
             <span>{success}</span>
           </div>
+        )}
+
+        {!otpSent ? (
+          <form onSubmit={handleSendOtp} className="space-y-3">
+            <div>
+              <label className="text-xs font-semibold text-[#0F172A] block mb-1">
+                New Mobile Number
+              </label>
+              <Input
+                type="tel"
+                placeholder="e.g. +91 98765 43210"
+                value={newPhone}
+                onChange={(e) => setNewPhone(e.target.value)}
+                required
+              />
+            </div>
+            <Button type="submit" variant="primary" size="sm" disabled={loading || !newPhone.trim()}>
+              {loading ? 'Sending OTP...' : 'Send Verification OTP'}
+            </Button>
+          </form>
+        ) : (
+          <form onSubmit={handleVerifyAndUpdate} className="space-y-3">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-semibold text-blue-900">Enter 6-digit OTP sent to {newPhone}</span>
+              {devOtp && (
+                <span className="font-mono font-bold bg-blue-100 text-[#2563EB] px-2 py-0.5 rounded border border-blue-300">
+                  Dev OTP: {devOtp}
+                </span>
+              )}
+            </div>
+            <Input
+              type="text"
+              placeholder="Enter 6-digit OTP"
+              value={otpCode}
+              onChange={(e) => setOtpCode(e.target.value)}
+              maxLength={6}
+              className="font-mono text-center tracking-widest"
+              required
+            />
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setOtpSent(false)}
+                disabled={loading}
+              >
+                Change Number
+              </Button>
+              <Button type="submit" variant="primary" size="sm" disabled={loading || !otpCode.trim()}>
+                {loading ? 'Verifying...' : 'Verify & Update Mobile'}
+              </Button>
+            </div>
+          </form>
         )}
       </CardContent>
     </Card>

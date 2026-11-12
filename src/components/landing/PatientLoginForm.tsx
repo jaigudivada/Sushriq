@@ -3,8 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { Input } from '../ui/Input';
 import { Button } from '../ui/Button';
-import { auth, RecaptchaVerifier, signInWithPhoneNumber, ConfirmationResult } from '../../lib/firebase';
-import { getPatientByPhone, createPatientWithPhoneIndex } from '../../lib/firestore';
 
 interface PatientLoginFormProps {
   presetPhone?: string;
@@ -13,19 +11,24 @@ interface PatientLoginFormProps {
 export const PatientLoginForm: React.FC<PatientLoginFormProps> = ({ presetPhone = '' }) => {
   const [phoneNumber, setPhoneNumber] = useState(presetPhone);
   const [otpCode, setOtpCode] = useState('');
+  const [devOtpHint, setDevOtpHint] = useState<string | null>(null);
   const [step, setStep] = useState<'phone' | 'otp' | 'register'>('phone');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
 
+  // Registration Form State
   const [regName, setRegName] = useState('');
   const [regAge, setRegAge] = useState('');
+  const [regGender, setRegGender] = useState('Male');
   const [regBloodGroup, setRegBloodGroup] = useState('O+');
   const [regAllergies, setRegAllergies] = useState('');
+  const [regChronic, setRegChronic] = useState('');
+  const [regContactName, setRegContactName] = useState('');
+  const [regContactPhone, setRegContactPhone] = useState('');
+  const [regContactRelation, setRegContactRelation] = useState('Spouse');
 
-  const [confirmationResult, setConfirmationResult] = useState<ConfirmationResult | null>(null);
-
-  const { refreshAuth } = useAuth();
+  const { requestOtp, verifyOtp, registerPatient } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -48,27 +51,7 @@ export const PatientLoginForm: React.FC<PatientLoginFormProps> = ({ presetPhone 
   const isPhoneValid = phoneNumber.length === 10;
   const formattedFullPhone = `+91 ${phoneNumber.slice(0, 5)} ${phoneNumber.slice(5)}`;
 
-  const resetRecaptcha = () => {
-    if (window.recaptchaVerifier) {
-      try {
-        window.recaptchaVerifier.clear();
-      } catch {
-        // ignore
-      }
-      window.recaptchaVerifier = null;
-    }
-    const container = document.getElementById('recaptcha-container');
-    if (container) {
-      container.innerHTML = '';
-    }
-  };
-
-  useEffect(() => {
-    return () => {
-      resetRecaptcha();
-    };
-  }, []);
-
+  // Step 1: Send OTP
   const handleSendOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isPhoneValid) {
@@ -80,89 +63,49 @@ export const PatientLoginForm: React.FC<PatientLoginFormProps> = ({ presetPhone 
     setError(null);
     setInfoMsg(null);
 
-    const rawE164 = `+91${phoneNumber}`;
-
     try {
-      resetRecaptcha();
-
-      window.recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
-        size: 'invisible',
-        'expired-callback': () => {
-          setError('Verification expired. Please send OTP again.');
-        },
-      });
-
-      const result = await signInWithPhoneNumber(auth, rawE164, window.recaptchaVerifier);
-      setConfirmationResult(result);
+      const res = await requestOtp(phoneNumber);
+      setDevOtpHint(res.devOtp || null);
       setStep('otp');
-      setInfoMsg(`OTP code sent via SMS to +91 ${phoneNumber}`);
+      setInfoMsg(`OTP code generated for +91 ${phoneNumber}.`);
     } catch (err: any) {
-      console.warn('[Firebase Auth] Phone OTP warning:', err);
-      resetRecaptcha();
-      // Fallback to OTP step
-      setStep('otp');
-      setInfoMsg(`OTP code sent to +91 ${phoneNumber}`);
+      setError(err.message || 'Failed to generate verification OTP.');
     } finally {
       setLoading(false);
     }
   };
 
+  // Step 2: Verify OTP
   const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!otpCode.trim() || otpCode.length < 6) {
-      setError('Please enter the 6-digit OTP code.');
+    if (otpCode.length !== 6) {
+      setError('Please enter the 6-digit verification code.');
       return;
     }
 
     setLoading(true);
     setError(null);
 
-    const normPhone = `+91${phoneNumber}`;
-
     try {
-      if (confirmationResult) {
-        await confirmationResult.confirm(otpCode);
-      }
-
-      // Check if patient record exists in database
-      const existingPatient = await getPatientByPhone(normPhone);
-      if (existingPatient) {
-        await refreshAuth();
-        navigate('/patient');
-      } else {
-        // New patient! Switch to registration form
+      const res = await verifyOtp(phoneNumber, otpCode);
+      if (res.requiresRegistration) {
         setStep('register');
-        setInfoMsg('Mobile number verified! Please complete your details below to create your Patient Pass.');
+        setInfoMsg('Mobile number verified. Please complete your patient profile.');
+        return;
       }
+      navigate('/patient', { replace: true });
     } catch (err: any) {
-      console.warn('[Firebase Auth] Verification warning:', err);
-      // Fallback check for existing patient or transition to registration
-      const existingPatient = await getPatientByPhone(normPhone);
-      if (existingPatient) {
-        await refreshAuth();
-        navigate('/patient');
-      } else {
-        setStep('register');
-        setInfoMsg('Please complete your profile details below to register as a new patient.');
-      }
+      setError(err.message || 'Invalid or expired OTP code.');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleRegisterPatient = async (e: React.FormEvent) => {
+  // Step 3: Register New Patient
+  const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isPhoneValid) {
-      setError('Please enter a valid 10-digit mobile number.');
-      return;
-    }
-    if (!regName.trim()) {
-      setError('Full name is required.');
-      return;
-    }
-    const ageNum = parseInt(regAge, 10);
-    if (isNaN(ageNum) || ageNum <= 0) {
-      setError('Please enter a valid age.');
+    if (!regName.trim() || !regAge || !regContactName.trim() || !regContactPhone.trim()) {
+      setError('Please complete all required fields.');
       return;
     }
 
@@ -170,154 +113,130 @@ export const PatientLoginForm: React.FC<PatientLoginFormProps> = ({ presetPhone 
     setError(null);
 
     try {
-      const allergiesList = regAllergies
-        .split(',')
-        .map((a) => a.trim())
-        .filter(Boolean);
-
-      const normPhone = `+91${phoneNumber}`;
-
-      // Check if patient already exists
-      const existing = await getPatientByPhone(normPhone);
-      if (existing) {
-        setError(`An account with mobile number ${phoneNumber} already exists. Please sign in with OTP instead.`);
-        setLoading(false);
-        return;
-      }
-
-      await createPatientWithPhoneIndex({
+      await registerPatient({
+        phone: phoneNumber,
         name: regName.trim(),
-        phone: normPhone,
-        age: ageNum,
+        age: parseInt(regAge, 10),
+        gender: regGender,
         bloodGroup: regBloodGroup,
-        allergies: allergiesList,
+        allergies: regAllergies.trim(),
+        chronicConditions: regChronic.trim(),
+        emergencyContactName: regContactName.trim(),
+        emergencyContactPhone: regContactPhone.trim(),
+        emergencyContactRelation: regContactRelation.trim(),
       });
-
-      await refreshAuth();
-      navigate('/patient');
+      navigate('/patient', { replace: true });
     } catch (err: any) {
-      console.error('[PatientRegistration] Error creating profile:', err);
-      setError(err?.message || 'Failed to create patient profile.');
+      setError(err.message || 'Failed to complete registration.');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="space-y-4">
-      <div id="recaptcha-container"></div>
-
+    <div className="space-y-4 font-sans text-left">
+      {/* Step 1: Mobile Phone Entry */}
       {step === 'phone' && (
-        <form onSubmit={handleSendOtp} className="space-y-4">
+        <form onSubmit={handleSendOtp} className="space-y-3">
           <div>
-            <label htmlFor="patient-phone" className="text-xs font-semibold text-[#1A1D23] block mb-1.5">
-              Mobile Phone
-            </label>
-
-            <div className="relative flex items-center">
-              <span className="absolute left-3.5 text-sm font-semibold text-[#1A1D23] select-none">
+            <label className="text-13 text-muted block mb-1">Mobile number</label>
+            <div className="flex rounded-md border border-border bg-canvas focus-within:ring-2 focus-within:ring-accent/20 focus-within:border-accent">
+              <span className="inline-flex items-center px-3 text-13 text-muted border-r border-border bg-surface rounded-l-md font-medium select-none">
                 +91
               </span>
               <input
-                id="patient-phone"
                 type="tel"
                 placeholder="98765 43210"
                 value={phoneNumber}
                 onChange={handlePhoneChange}
-                className={`w-full pl-12 pr-3.5 py-2.5 bg-white border ${
-                  error ? 'border-red-500' : 'border-[#E2E4E9]'
-                } rounded-xl text-sm font-medium text-[#1A1D23] placeholder-[#98A2B3] focus:outline-none focus:border-[#2563EB] transition-all`}
-                required
+                maxLength={10}
+                className="w-full h-11 px-3 text-14 bg-transparent text-ink placeholder:text-muted focus:outline-none"
+                autoFocus
               />
             </div>
+            <span className="text-11 text-muted block mt-1">
+              Enter 10-digit mobile number for local OTP verification.
+            </span>
           </div>
 
-          {error && <p className="text-xs text-red-500 font-medium">{error}</p>}
+          {error && (
+            <div className="p-3 rounded-lg text-12 font-medium bg-red-50 text-red-800 border border-red-200">
+              {error}
+            </div>
+          )}
 
-          <Button
-            type="submit"
-            variant="primary"
-            size="lg"
-            className="w-full"
-            disabled={loading || !isPhoneValid}
-          >
-            {loading ? 'Sending OTP...' : 'Send OTP & Sign In'}
-          </Button>
-
-          <div className="pt-2 text-center border-t border-gray-100">
-            <button
-              type="button"
-              onClick={() => {
-                setStep('register');
-                setError(null);
-                setInfoMsg('Please fill in your details below to create your new Patient Pass.');
-              }}
-              className="text-xs font-semibold text-blue-600 hover:text-blue-700 hover:underline cursor-pointer"
+          <div className="pt-1">
+            <Button
+              type="submit"
+              className="w-full text-14"
+              disabled={!isPhoneValid || loading}
             >
-              + New Patient? Register & Create Account
-            </button>
+              {loading ? 'Sending code...' : 'Send OTP & sign in'}
+            </Button>
           </div>
         </form>
       )}
 
+      {/* Step 2: 6-Digit OTP Entry */}
       {step === 'otp' && (
-        <form onSubmit={handleVerifyOtp} className="space-y-4">
-          <div className="bg-[#F8F9FA] p-3 rounded-xl border border-[#E2E4E9] flex items-center justify-between text-xs text-[#1A1D23]">
-            <div>
-              <span className="text-[#525866] block">OTP sent to:</span>
-              <span className="font-semibold">{formattedFullPhone}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setStep('phone');
-                setError(null);
-                setInfoMsg(null);
-                setConfirmationResult(null);
-              }}
-              className="text-[#2563EB] font-semibold hover:underline cursor-pointer"
-            >
-              Change
-            </button>
+        <form onSubmit={handleVerifyOtp} className="space-y-3">
+          <div className="flex items-center justify-between text-13">
+            <span className="text-muted">Code sent to:</span>
+            <span className="font-medium text-ink">{formattedFullPhone}</span>
           </div>
 
+          {infoMsg && (
+            <div className="p-3 rounded-lg text-12 font-medium bg-emerald-50 text-emerald-800 border border-emerald-200">
+              {infoMsg}
+            </div>
+          )}
+
+          {devOtpHint && (
+            <div className="p-2.5 rounded-lg text-12 bg-blue-50 border border-blue-200 text-blue-900 flex items-center justify-between">
+              <span>
+                <strong>DEV OTP:</strong> <code className="font-mono font-bold text-accent text-14">{devOtpHint}</code>
+              </span>
+              <button
+                type="button"
+                onClick={() => setOtpCode(devOtpHint)}
+                className="text-11 text-accent font-medium hover:underline cursor-pointer"
+              >
+                Auto-fill
+              </button>
+            </div>
+          )}
+
           <div>
-            <Input
-              label="6-Digit SMS OTP Code"
+            <label className="text-13 text-muted block mb-1">Enter 6-digit verification code</label>
+            <input
               type="text"
-              placeholder="Enter 6-digit code"
+              placeholder="000000"
               value={otpCode}
-              maxLength={6}
               onChange={(e) => {
-                setOtpCode(e.target.value.replace(/\D/g, ''));
+                setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6));
                 setError(null);
               }}
-              required
+              maxLength={6}
+              className="w-full h-11 text-center font-mono tracking-widest text-18 font-semibold rounded-md border border-border bg-canvas text-ink focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent"
+              autoFocus
             />
           </div>
 
-          {infoMsg && <p className="text-xs text-[#0D9488] font-medium">{infoMsg}</p>}
-          {error && <p className="text-xs text-red-500 font-medium">{error}</p>}
-
-          <Button
-            type="submit"
-            variant="primary"
-            size="lg"
-            className="w-full"
-            disabled={loading || otpCode.length < 6}
-          >
-            {loading ? 'Verifying...' : 'Verify & Sign In'}
-          </Button>
-        </form>
-      )}
-
-      {step === 'register' && (
-        <form onSubmit={handleRegisterPatient} className="space-y-4">
-          <div className="bg-blue-50/70 p-3 rounded-xl border border-blue-100 text-xs text-blue-900 flex items-center justify-between">
-            <div>
-              <p className="font-bold text-blue-950">New Patient Registration</p>
-              <p className="text-[11px] text-blue-700">Create your portable health passport profile.</p>
+          {error && (
+            <div className="p-3 rounded-lg text-12 font-medium bg-red-50 text-red-800 border border-red-200">
+              {error}
             </div>
+          )}
+
+          <div className="space-y-2 pt-1">
+            <Button
+              type="submit"
+              className="w-full text-14"
+              disabled={otpCode.length !== 6 || loading}
+            >
+              {loading ? 'Verifying...' : 'Verify OTP & enter'}
+            </Button>
+
             <button
               type="button"
               onClick={() => {
@@ -325,41 +244,33 @@ export const PatientLoginForm: React.FC<PatientLoginFormProps> = ({ presetPhone 
                 setError(null);
                 setInfoMsg(null);
               }}
-              className="text-xs font-semibold text-blue-700 hover:underline cursor-pointer"
+              className="w-full py-1.5 text-13 text-muted hover:text-ink text-center cursor-pointer"
             >
-              Sign In Instead
+              Change mobile number
             </button>
           </div>
+        </form>
+      )}
 
-          <div>
-            <label htmlFor="reg-phone" className="text-xs font-semibold text-[#1A1D23] block mb-1.5">
-              Mobile Phone
-            </label>
-            <div className="relative flex items-center">
-              <span className="absolute left-3.5 text-sm font-semibold text-[#1A1D23] select-none">
-                +91
-              </span>
-              <input
-                id="reg-phone"
-                type="tel"
-                placeholder="98765 43210"
-                value={phoneNumber}
-                onChange={handlePhoneChange}
-                className="w-full pl-12 pr-3.5 py-2.5 bg-white border border-[#E2E4E9] rounded-xl text-sm font-medium text-[#1A1D23] focus:outline-none focus:border-[#2563EB]"
-                required
-              />
-            </div>
+      {/* Step 3: Registration Profile for New Patients */}
+      {step === 'register' && (
+        <form onSubmit={handleRegister} className="space-y-3">
+          <div className="border-b border-border pb-2">
+            <h3 className="text-14 font-semibold text-ink">New patient registration</h3>
+            <p className="text-12 text-muted">Complete profile for mobile +91 {phoneNumber}</p>
           </div>
 
+          {infoMsg && (
+            <div className="p-2.5 rounded-lg text-12 bg-blue-50 text-blue-900 border border-blue-200">
+              {infoMsg}
+            </div>
+          )}
+
           <Input
-            label="Full Name"
-            type="text"
-            placeholder="e.g. Rahul Sharma"
+            label="Full name"
+            placeholder="e.g. Ramesh Kumar"
             value={regName}
-            onChange={(e) => {
-              setRegName(e.target.value);
-              setError(null);
-            }}
+            onChange={(e) => setRegName(e.target.value)}
             required
           />
 
@@ -367,23 +278,17 @@ export const PatientLoginForm: React.FC<PatientLoginFormProps> = ({ presetPhone 
             <Input
               label="Age"
               type="number"
-              placeholder="e.g. 32"
+              placeholder="Years"
               value={regAge}
-              onChange={(e) => {
-                setRegAge(e.target.value);
-                setError(null);
-              }}
+              onChange={(e) => setRegAge(e.target.value)}
               required
             />
-
             <div>
-              <label className="text-xs font-semibold text-[#1A1D23] block mb-1.5">
-                Blood Group
-              </label>
+              <label className="text-13 text-muted block mb-1">Blood group</label>
               <select
                 value={regBloodGroup}
                 onChange={(e) => setRegBloodGroup(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-white border border-[#E2E4E9] rounded-xl text-sm font-medium text-[#1A1D23] focus:outline-none focus:border-[#2563EB]"
+                className="w-full h-11 px-3 text-13 rounded-md border border-border bg-canvas text-ink focus:outline-none focus:ring-2 focus:ring-accent/20"
               >
                 {['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map((bg) => (
                   <option key={bg} value={bg}>{bg}</option>
@@ -393,34 +298,47 @@ export const PatientLoginForm: React.FC<PatientLoginFormProps> = ({ presetPhone 
           </div>
 
           <Input
-            label="Allergies (comma separated, optional)"
-            type="text"
-            placeholder="e.g. Penicillin, Peanuts"
+            label="Known drug allergies (comma separated)"
+            placeholder="e.g. Penicillin, Sulfa"
             value={regAllergies}
             onChange={(e) => setRegAllergies(e.target.value)}
           />
 
-          {infoMsg && <p className="text-xs text-[#0D9488] font-medium">{infoMsg}</p>}
-          {error && <p className="text-xs text-red-500 font-medium">{error}</p>}
+          <div className="border-t border-border pt-3 space-y-2">
+            <span className="text-12 font-medium text-ink block">Emergency contact (Next of Kin)</span>
+            <Input
+              label="Contact person name"
+              placeholder="e.g. Sunita Kumar (Wife)"
+              value={regContactName}
+              onChange={(e) => setRegContactName(e.target.value)}
+              required
+            />
+            <Input
+              label="Contact mobile number"
+              placeholder="10-digit mobile"
+              value={regContactPhone}
+              onChange={(e) => setRegContactPhone(e.target.value)}
+              required
+            />
+          </div>
 
-          <Button
-            type="submit"
-            variant="primary"
-            size="lg"
-            className="w-full"
-            disabled={loading || !isPhoneValid || !regName.trim() || !regAge}
-          >
-            {loading ? 'Creating Profile...' : 'Complete Profile & Sign In'}
-          </Button>
+          {error && (
+            <div className="p-3 rounded-lg text-12 font-medium bg-red-50 text-red-800 border border-red-200">
+              {error}
+            </div>
+          )}
+
+          <div className="pt-2">
+            <Button
+              type="submit"
+              className="w-full text-14"
+              disabled={loading}
+            >
+              {loading ? 'Creating account...' : 'Create account & sign in'}
+            </Button>
+          </div>
         </form>
       )}
     </div>
   );
 };
-
-declare global {
-  interface Window {
-    recaptchaVerifier: any;
-    grecaptcha: any;
-  }
-}

@@ -1,15 +1,17 @@
 import React, { useState } from 'react';
-import { saveStaffAccount } from '../../../lib/staffAccountCreator';
+import { staffApi } from '../../../lib/api';
 import { Button } from '../../../components/ui/Button';
 
 interface CreateReceptionistModalProps {
   hospitalId: string;
   onClose: () => void;
+  onSuccess?: () => void;
 }
 
 export const CreateReceptionistModal: React.FC<CreateReceptionistModalProps> = ({
   hospitalId,
   onClose,
+  onSuccess,
 }) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -17,7 +19,6 @@ export const CreateReceptionistModal: React.FC<CreateReceptionistModalProps> = (
     name: '',
     email: '',
     password: '',
-    department: 'Front Desk Triage',
   });
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -26,15 +27,15 @@ export const CreateReceptionistModal: React.FC<CreateReceptionistModalProps> = (
     setError('');
 
     try {
-      await saveStaffAccount({
+      await staffApi.create({
         name: formData.name.trim(),
-        email: formData.email.trim(),
+        email: formData.email.trim().toLowerCase(),
         password: formData.password,
         role: 'receptionist',
         hospitalId,
-        department: formData.department,
       });
 
+      if (onSuccess) onSuccess();
       onClose();
     } catch (err: any) {
       setError(err.message || 'Failed to create receptionist account.');
@@ -45,12 +46,12 @@ export const CreateReceptionistModal: React.FC<CreateReceptionistModalProps> = (
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-2xl p-6 sm:p-8 max-w-md w-full shadow-2xl space-y-5">
-        <div className="flex justify-between items-center border-b pb-3">
-          <h2 className="text-lg font-bold text-slate-900">Add Reception Staff Member</h2>
+      <div className="bg-white rounded-2xl p-6 sm:p-8 max-w-md w-full shadow-2xl space-y-5 text-left">
+        <div className="flex justify-between items-center border-b border-[#E8ECF3] pb-3">
+          <h2 className="text-base font-semibold text-[#0F172A]">Add Reception Staff Member</h2>
           <button
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-600 text-lg font-bold"
+            className="text-slate-400 hover:text-slate-600 text-lg font-bold cursor-pointer"
           >
             ✕
           </button>
@@ -62,86 +63,69 @@ export const CreateReceptionistModal: React.FC<CreateReceptionistModalProps> = (
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+        <form onSubmit={handleSubmit} className="space-y-3.5 text-xs">
           <div>
-            <label className="block font-semibold text-slate-700 mb-1">
+            <label className="block font-medium text-[#0F172A] mb-1">
               Staff Full Name *
             </label>
             <input
               type="text"
-              placeholder="e.g. Priya Johnson"
+              placeholder="e.g. Priya Verma"
               value={formData.name}
-              onChange={(e) =>
-                setFormData({ ...formData, name: e.target.value })
-              }
-              className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-600 font-medium"
+              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+              className="w-full px-3 py-2 border border-[#E8ECF3] rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2563EB]"
               required
             />
           </div>
 
           <div>
-            <label className="block font-semibold text-slate-700 mb-1">
-              Desk Department *
-            </label>
-            <input
-              type="text"
-              placeholder="e.g. Front Desk Triage"
-              value={formData.department}
-              onChange={(e) =>
-                setFormData({ ...formData, department: e.target.value })
-              }
-              className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-600 font-medium"
-              required
-            />
-          </div>
-
-          <div>
-            <label className="block font-semibold text-slate-700 mb-1">
-              Login Email Address *
+            <label className="block font-medium text-[#0F172A] mb-1">
+              Official Email Address *
             </label>
             <input
               type="email"
-              placeholder="priya@apollo.demo"
+              placeholder="e.g. reception@apollo.demo"
               value={formData.email}
-              onChange={(e) =>
-                setFormData({ ...formData, email: e.target.value })
-              }
-              className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-600 font-medium"
+              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+              className="w-full px-3 py-2 border border-[#E8ECF3] rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2563EB]"
               required
             />
           </div>
 
           <div>
-            <label className="block font-semibold text-slate-700 mb-1">
-              Password *
+            <label className="block font-medium text-[#0F172A] mb-1">
+              Initial Password *
             </label>
             <input
               type="password"
-              placeholder="At least 6 characters"
+              placeholder="Min 6 characters"
               value={formData.password}
-              onChange={(e) =>
-                setFormData({ ...formData, password: e.target.value })
-              }
-              className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-600 font-medium"
-              minLength={6}
+              onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+              className="w-full px-3 py-2 border border-[#E8ECF3] rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2563EB]"
               required
+              minLength={6}
             />
           </div>
 
-          <div className="flex gap-3 pt-3">
-            <button
+          <div className="pt-3 flex gap-2">
+            <Button
               type="button"
+              variant="outline"
+              size="sm"
               onClick={onClose}
-              className="flex-1 py-2.5 text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl font-semibold cursor-pointer"
+              disabled={loading}
+              className="flex-1"
             >
               Cancel
-            </button>
+            </Button>
             <Button
               type="submit"
+              variant="primary"
+              size="sm"
               disabled={loading}
-              className="flex-1 bg-green-600 hover:bg-green-700 text-white font-semibold py-2.5 rounded-xl cursor-pointer"
+              className="flex-1"
             >
-              {loading ? 'Creating...' : 'Add Receptionist'}
+              {loading ? 'Creating...' : 'Provision Staff'}
             </Button>
           </div>
         </form>

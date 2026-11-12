@@ -1,8 +1,13 @@
-import { uploadFileToCloudinary } from './cloudinary';
-import { createRecordDoc, updateRecordExplanation, MedicalRecordDoc, PatientVitals } from './firestore';
-import { processDocumentOcr } from './ocr';
-import { generateAiExplanation, analyzeDocumentViaGroqVision, analyzeMultipleDocumentsViaVision } from './aiExplainer';
-import { retainDocumentInMemory, initializePatientMemoryBank } from './hindsight';
+import { recordsApi } from './api';
+
+export interface PatientVitals {
+  bloodPressure?: string;
+  heartRate?: string;
+  temperature?: string;
+  spo2?: string;
+  weight?: string;
+  respiratoryRate?: string;
+}
 
 export interface UploadProgressInfo {
   step: 'idle' | 'uploading' | 'ocr' | 'ai' | 'saving' | 'completed' | 'failed';
@@ -14,14 +19,6 @@ export interface UploadProgressInfo {
   percent: number;
   message: string;
   error?: string;
-}
-
-export interface SingleUploadResult {
-  file: File;
-  sourceFileUrl: string;
-  recordId: string;
-  extractedText: string;
-  ocrStatus: 'completed' | 'failed' | 'empty';
 }
 
 export interface PatientRecordUploadParams {
@@ -42,10 +39,6 @@ export interface ReceptionRecordUploadParams {
   onProgress: (info: UploadProgressInfo) => void;
 }
 
-/**
- * Patient Document Upload Pipeline via Cloudinary
- * Handles single or multi-file batches with page-wise AI summaries.
- */
 export async function executePatientUploadPipeline(
   params: PatientRecordUploadParams
 ): Promise<void> {
@@ -55,377 +48,114 @@ export async function executePatientUploadPipeline(
     throw new Error('No files selected for upload.');
   }
 
-  const uploadedAttachments: Array<{ url: string; name: string; type: string }> = [];
-  let combinedExtractedText = '';
-
-  // STEP 1: Upload files to Cloudinary
   for (let i = 0; i < files.length; i++) {
     const file = files[i];
-    const folder = `medipass/patient_uploads/${patientId}`;
 
     onProgress({
       step: 'uploading',
       currentFileIndex: i + 1,
       totalFiles: files.length,
       fileName: file.name,
-      bytesTransferred: 0,
+      bytesTransferred: Math.round(file.size / 2),
       totalBytes: file.size,
-      percent: Math.round(((i) / files.length) * 100),
-      message: `[${i + 1}/${files.length}] Uploading ${file.name}...`,
+      percent: Math.round(((i + 0.5) / files.length) * 100),
+      message: `Uploading ${file.name} to local storage...`,
     });
 
-    const { promise } = uploadFileToCloudinary(
-      file,
-      folder,
-      (bytesTransferred, totalBytes, percent) => {
-        const fileWeight = 100 / files.length;
-        const currentBatchPercent = Math.round((i * fileWeight) + ((percent * fileWeight) / 100));
-        onProgress({
-          step: 'uploading',
-          currentFileIndex: i + 1,
-          totalFiles: files.length,
-          fileName: file.name,
-          bytesTransferred,
-          totalBytes,
-          percent: currentBatchPercent,
-          message: `[${i + 1}/${files.length}] Uploading ${file.name} (${percent}%)...`,
-        });
-      }
-    );
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('patientId', patientId);
+    formData.append('documentType', documentType);
+    formData.append('title', `${file.name.replace(/\.[^/.]+$/, '')}`);
 
-    try {
-      const url = await promise;
-      uploadedAttachments.push({ url, name: file.name, type: file.type });
-    } catch (storageError: any) {
-      onProgress({
-        step: 'failed',
-        currentFileIndex: i + 1,
-        totalFiles: files.length,
-        fileName: file.name,
-        bytesTransferred: 0,
-        totalBytes: file.size,
-        percent: 0,
-        message: storageError.message || `Upload failed for ${file.name}`,
-        error: storageError.message,
-      });
-      throw storageError;
-    }
-  }
+    await recordsApi.uploadRecord(formData);
 
-  // STEP 2: Create Firestore document metadata with all attached files
-  onProgress({
-    step: 'saving',
-    currentFileIndex: files.length,
-    totalFiles: files.length,
-    fileName: files[0].name,
-    bytesTransferred: files[0].size,
-    totalBytes: files[0].size,
-    percent: 60,
-    message: `Saving ${files.length} document file(s) to health passport...`,
-  });
-
-  let recordId = '';
-  try {
-    recordId = await createRecordDoc({
-      patientId,
-      uploadedByPatient: true,
-      type: documentType,
-      date: new Date(),
-      extractedText: '',
-      ocrStatus: 'empty',
-      aiExplanation: '',
-      sourceFileUrl: uploadedAttachments[0].url,
-      attachments: uploadedAttachments,
-      hospitalName: 'Patient Upload (External / Diagnostic)',
-    });
-  } catch (firestoreErr: any) {
-    console.error('[UploadService] Firestore metadata creation failed:', firestoreErr);
-    throw new Error(`Failed to create medical record: ${firestoreErr.message}`);
-  }
-
-  // STEP 3: Optional Tesseract OCR text extraction on primary file
-  try {
     onProgress({
-      step: 'ocr',
-      currentFileIndex: 1,
+      step: 'saving',
+      currentFileIndex: i + 1,
       totalFiles: files.length,
-      fileName: files[0].name,
-      bytesTransferred: files[0].size,
-      totalBytes: files[0].size,
-      percent: 75,
-      message: `Extracting document text via OCR...`,
+      fileName: file.name,
+      bytesTransferred: file.size,
+      totalBytes: file.size,
+      percent: Math.round(((i + 1) / files.length) * 100),
+      message: `Saved ${file.name} successfully.`,
     });
-    const ocrRes = await processDocumentOcr(files[0]);
-    combinedExtractedText = ocrRes.text || '';
-  } catch {
-    // Non-blocking fallback
-  }
-
-  // STEP 4: MediPass AI Vision Analysis (Page-wise / File-wise)
-  onProgress({
-    step: 'ai',
-    currentFileIndex: files.length,
-    totalFiles: files.length,
-    fileName: files[0].name,
-    bytesTransferred: files[0].size,
-    totalBytes: files[0].size,
-    percent: 90,
-    message: `Analysing ${files.length} file(s) with MediPass AI...`,
-  });
-
-  let aiExplanation: any = null;
-
-  try {
-    aiExplanation = await analyzeMultipleDocumentsViaVision(
-      uploadedAttachments.map((att) => ({ url: att.url, fileName: att.name })),
-      documentType
-    );
-  } catch (err) {
-    console.error('[UploadService] AI Vision error during batch upload:', err);
-  }
-
-  if (!aiExplanation && combinedExtractedText.trim().length > 10) {
-    try {
-      aiExplanation = await generateAiExplanation(combinedExtractedText, documentType);
-    } catch {
-      // Fallback below
-    }
-  }
-
-  if (!aiExplanation) {
-    aiExplanation = {
-      summary: 'Medical document(s) uploaded and saved safely in health passport.',
-      fileSummaries: uploadedAttachments.map((f, idx) => ({
-        fileIndex: idx + 1,
-        fileName: f.name,
-        summary: 'Document page stored and preserved.',
-        keyFindings: [],
-        sourceUrl: f.url,
-      })),
-      keyFindings: [],
-      medicationGuidance: [],
-      warnings: ['Review original documents with your attending physician.'],
-      confidence: 80,
-      aiStatus: 'completed',
-    };
-  }
-
-  // Save full aiExplanation + attachments back to Firestore
-  try {
-    await updateRecordExplanation(recordId, aiExplanation, combinedExtractedText, 'completed');
-  } catch (updateErr) {
-    console.warn('[UploadService] Failed to update record explanation:', updateErr);
   }
 
   onProgress({
     step: 'completed',
     currentFileIndex: files.length,
     totalFiles: files.length,
-    fileName: '',
-    bytesTransferred: 0,
-    totalBytes: 0,
+    fileName: files[files.length - 1].name,
+    bytesTransferred: 100,
+    totalBytes: 100,
     percent: 100,
-    message: `${files.length} document file(s) successfully processed!`,
+    message: 'All documents uploaded and verified.',
   });
 }
 
-/**
- * Robust Receptionist Document Upload Pipeline via Cloudinary
- */
 export async function executeReceptionUploadPipeline(
   params: ReceptionRecordUploadParams
 ): Promise<void> {
-  const { hospitalId, staffId, sessionId, patientId, files, documentType, vitals, onProgress } = params;
+  const { patientId, files, documentType, vitals, onProgress } = params;
 
   if (!files || files.length === 0) {
-    throw new Error('No files selected for upload.');
+    // If only vitals without file
+    const formData = new FormData();
+    formData.append('patientId', patientId);
+    formData.append('documentType', documentType);
+    formData.append('title', `Vital Signs Intake Entry`);
+    if (vitals) {
+      formData.append('vitals', JSON.stringify(vitals));
+    }
+    await recordsApi.uploadRecord(formData);
+    onProgress({
+      step: 'completed',
+      currentFileIndex: 1,
+      totalFiles: 1,
+      fileName: 'Vitals Entry',
+      bytesTransferred: 100,
+      totalBytes: 100,
+      percent: 100,
+      message: 'Vitals logged successfully.',
+    });
+    return;
   }
-
-  const uploadedAttachments: Array<{ url: string; name: string; type: string }> = [];
-  let combinedExtractedText = '';
 
   for (let i = 0; i < files.length; i++) {
     const file = files[i];
-    const folder = `medipass/records/${hospitalId}`;
 
     onProgress({
       step: 'uploading',
       currentFileIndex: i + 1,
       totalFiles: files.length,
       fileName: file.name,
-      bytesTransferred: 0,
+      bytesTransferred: Math.round(file.size / 2),
       totalBytes: file.size,
-      percent: Math.round((i / files.length) * 100),
-      message: `[${i + 1}/${files.length}] Uploading ${file.name}...`,
+      percent: Math.round(((i + 0.5) / files.length) * 100),
+      message: `Attaching ${file.name}...`,
     });
 
-    const { promise } = uploadFileToCloudinary(
-      file,
-      folder,
-      (bytesTransferred, totalBytes, percent) => {
-        const fileWeight = 100 / files.length;
-        const currentBatchPercent = Math.round((i * fileWeight) + ((percent * fileWeight) / 100));
-        onProgress({
-          step: 'uploading',
-          currentFileIndex: i + 1,
-          totalFiles: files.length,
-          fileName: file.name,
-          bytesTransferred,
-          totalBytes,
-          percent: currentBatchPercent,
-          message: `[${i + 1}/${files.length}] Uploading ${file.name} (${percent}%)...`,
-        });
-      }
-    );
-
-    try {
-      const url = await promise;
-      uploadedAttachments.push({ url, name: file.name, type: file.type });
-    } catch (storageError: any) {
-      onProgress({
-        step: 'failed',
-        currentFileIndex: i + 1,
-        totalFiles: files.length,
-        fileName: file.name,
-        bytesTransferred: 0,
-        totalBytes: file.size,
-        percent: 0,
-        message: storageError.message || `Upload failed for ${file.name}`,
-        error: storageError.message,
-      });
-      throw storageError;
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('patientId', patientId);
+    formData.append('documentType', documentType);
+    formData.append('title', `${file.name.replace(/\.[^/.]+$/, '')}`);
+    if (vitals && i === 0) {
+      formData.append('vitals', JSON.stringify(vitals));
     }
-  }
 
-  onProgress({
-    step: 'saving',
-    currentFileIndex: files.length,
-    totalFiles: files.length,
-    fileName: files[0].name,
-    bytesTransferred: files[0].size,
-    totalBytes: files[0].size,
-    percent: 60,
-    message: `Saving document record & vitals to Firestore...`,
-  });
-
-  let recordId = '';
-  try {
-    recordId = await createRecordDoc({
-      patientId,
-      sessionId,
-      hospitalId,
-      uploadedByStaffId: staffId || '',
-      type: documentType,
-      date: new Date(),
-      extractedText: '',
-      ocrStatus: 'empty',
-      aiExplanation: '',
-      sourceFileUrl: uploadedAttachments[0].url,
-      attachments: uploadedAttachments,
-      vitals,
-    });
-  } catch (firestoreErr: any) {
-    console.error('[UploadService] Firestore metadata creation failed:', firestoreErr);
-    throw new Error(`Failed to create medical record: ${firestoreErr.message}`);
-  }
-
-  try {
-    onProgress({
-      step: 'ocr',
-      currentFileIndex: 1,
-      totalFiles: files.length,
-      fileName: files[0].name,
-      bytesTransferred: files[0].size,
-      totalBytes: files[0].size,
-      percent: 75,
-      message: `Extracting document text via OCR...`,
-    });
-    const ocrRes = await processDocumentOcr(files[0]);
-    combinedExtractedText = ocrRes.text || '';
-  } catch {
-    // Non-blocking fallback
-  }
-
-  onProgress({
-    step: 'ai',
-    currentFileIndex: files.length,
-    totalFiles: files.length,
-    fileName: files[0].name,
-    bytesTransferred: files[0].size,
-    totalBytes: files[0].size,
-    percent: 90,
-    message: `Analysing ${files.length} file(s) with MediPass AI...`,
-  });
-
-  let aiExplanation: any = null;
-
-  try {
-    aiExplanation = await analyzeMultipleDocumentsViaVision(
-      uploadedAttachments.map((att) => ({ url: att.url, fileName: att.name })),
-      documentType
-    );
-  } catch (err) {
-    console.error('[UploadService] AI Vision error during reception upload:', err);
-  }
-
-  if (!aiExplanation && combinedExtractedText.trim().length > 10) {
-    try {
-      aiExplanation = await generateAiExplanation(combinedExtractedText, documentType);
-    } catch {
-      // Fallback
-    }
-  }
-
-  if (!aiExplanation) {
-    aiExplanation = {
-      summary: 'Clinical document(s) uploaded and saved safely.',
-      fileSummaries: uploadedAttachments.map((f, idx) => ({
-        fileIndex: idx + 1,
-        fileName: f.name,
-        summary: 'Clinical document page stored.',
-        keyFindings: [],
-        sourceUrl: f.url,
-      })),
-      keyFindings: [],
-      medicationGuidance: [],
-      warnings: ['Review original documents with your attending physician.'],
-      confidence: 80,
-      aiStatus: 'completed',
-    };
-  }
-
-  try {
-    await updateRecordExplanation(recordId, aiExplanation, combinedExtractedText, 'completed');
-  } catch (updateErr) {
-    console.warn('[UploadService] Failed to update record explanation:', updateErr);
-  }
-
-  // Feed to Hindsight agent memory so doctor's AI has permanent recall of this document
-  try {
-    await initializePatientMemoryBank(patientId, patientId); // idempotent init
-    await retainDocumentInMemory(patientId, {
-      type: documentType,
-      ocrText: combinedExtractedText,
-      aiSummary: aiExplanation?.summary || 'Document uploaded',
-      keyFindings: aiExplanation?.keyFindings || [],
-      medications: aiExplanation?.medicationGuidance || [],
-      warnings: aiExplanation?.warnings || [],
-      uploadedAt: new Date().toLocaleDateString('en-IN'),
-    });
-    console.log('[UploadService] Document retained in Hindsight memory for patient:', patientId);
-  } catch (hindsightErr) {
-    console.warn('[UploadService] Hindsight memory retain skipped:', hindsightErr);
-    // Non-blocking — Hindsight failure does not break the upload
+    await recordsApi.uploadRecord(formData);
   }
 
   onProgress({
     step: 'completed',
     currentFileIndex: files.length,
     totalFiles: files.length,
-    fileName: '',
-    bytesTransferred: 0,
-    totalBytes: 0,
+    fileName: files[files.length - 1].name,
+    bytesTransferred: 100,
+    totalBytes: 100,
     percent: 100,
-    message: `${files.length} document(s) & vitals successfully attached!`,
+    message: 'Patient clinical files and vitals uploaded.',
   });
 }

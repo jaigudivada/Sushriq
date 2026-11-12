@@ -2,35 +2,45 @@ import React, { useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../ui/Card';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
-import { Session, subscribeToHospitalSessions, updateSessionStatus } from '../../lib/firestore';
-import { Users, UserCheck, Clock, CheckCircle2, LogOut, Bed } from 'lucide-react';
+import { queueApi } from '../../lib/api';
+import { Users, Bed, CheckCircle2 } from 'lucide-react';
 
 interface ActiveQueueListProps {
   hospitalId: string;
 }
 
 export const ActiveQueueList: React.FC<ActiveQueueListProps> = ({ hospitalId }) => {
-  const [sessions, setSessions] = useState<Session[]>([]);
+  const [sessions, setSessions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
+  const fetchQueue = async () => {
     if (!hospitalId) return;
-    const unsubscribe = subscribeToHospitalSessions(hospitalId, (data) => {
+    try {
+      const data = await queueApi.getHospitalQueue(hospitalId);
       setSessions(data);
+    } catch (err) {
+      console.warn('Queue fetch error:', err);
+    } finally {
       setLoading(false);
-    });
-    return () => unsubscribe();
+    }
+  };
+
+  useEffect(() => {
+    fetchQueue();
+    const interval = setInterval(fetchQueue, 4000);
+    return () => clearInterval(interval);
   }, [hospitalId]);
 
-  const handleStatusChange = async (sessionId: string, newStatus: 'admitted' | 'discharged') => {
+  const handleStatusChange = async (sessionId: string, newStatus: string) => {
     try {
-      await updateSessionStatus(sessionId, newStatus);
+      await queueApi.updateStatus(sessionId, newStatus);
+      await fetchQueue();
     } catch (err) {
       console.error('Failed to update session status:', err);
     }
   };
 
-  const getStatusBadge = (status: Session['status']) => {
+  const getStatusBadge = (status: string) => {
     switch (status) {
       case 'registered':
         return <Badge variant="outline" className="border-slate-300 text-slate-700">Registered</Badge>;
@@ -40,20 +50,22 @@ export const ActiveQueueList: React.FC<ActiveQueueListProps> = ({ hospitalId }) 
         return <Badge variant="secondary" className="bg-emerald-50 text-emerald-700 border-emerald-200">Consulted</Badge>;
       case 'admitted':
         return <Badge variant="secondary" className="bg-amber-50 text-amber-700 border-amber-200">Admitted</Badge>;
+      case 'completed':
+        return <Badge variant="outline" className="border-emerald-300 text-emerald-800">Completed</Badge>;
       default:
         return <Badge variant="outline">{status}</Badge>;
     }
   };
 
   return (
-    <Card className="bg-white border-slate-200">
+    <Card className="bg-white border-[#E8ECF3] text-left">
       <CardHeader>
         <div className="flex items-center justify-between">
-          <CardTitle className="text-base flex items-center gap-2">
-            <Users className="w-4 h-4 text-blue-600" />
-            <span>Hospital Active OPD & Inpatient Queue</span>
+          <CardTitle className="text-base flex items-center gap-2 text-[#0F172A]">
+            <Users className="w-4 h-4 text-[#2563EB]" />
+            <span>Hospital Active OPD Queue</span>
           </CardTitle>
-          <Badge variant="secondary" className="bg-slate-100 text-slate-700">
+          <Badge variant="secondary" className="bg-[#F1F5F9] text-[#0F172A]">
             {sessions.length} Active Sessions
           </Badge>
         </div>
@@ -64,9 +76,9 @@ export const ActiveQueueList: React.FC<ActiveQueueListProps> = ({ hospitalId }) 
 
       <CardContent>
         {loading ? (
-          <div className="text-center py-6 text-xs text-slate-500">Loading active queue...</div>
+          <div className="text-center py-6 text-xs text-[#64748B]">Loading active queue...</div>
         ) : sessions.length === 0 ? (
-          <div className="text-center py-8 text-xs text-slate-500 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+          <div className="text-center py-8 text-xs text-[#64748B] bg-[#F8FAFC] rounded-xl border border-dashed border-[#E8ECF3]">
             No active patient visits currently in queue for this hospital.
           </div>
         ) : (
@@ -74,20 +86,22 @@ export const ActiveQueueList: React.FC<ActiveQueueListProps> = ({ hospitalId }) 
             {sessions.map((s) => (
               <div
                 key={s.id}
-                className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                className="bg-[#F8FAFC] border border-[#E8ECF3] rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
               >
                 <div className="space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-bold text-slate-900 text-sm">{s.patientName || 'Patient'}</span>
-                    <span className="font-mono text-xs font-semibold text-blue-600 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
-                      {s.opNumber}
+                    <span className="font-semibold text-[#0F172A] text-sm">
+                      {s.patient_name || s.patientName || 'Patient'}
+                    </span>
+                    <span className="font-mono text-xs font-semibold text-[#2563EB] bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
+                      {s.op_number || s.opNumber}
                     </span>
                     {getStatusBadge(s.status)}
                   </div>
-                  <div className="flex items-center gap-3 text-slate-500 text-[11px]">
-                    <span>Phone: {s.patientPhone || 'N/A'}</span>
+                  <div className="flex items-center gap-3 text-[#64748B] text-[11px]">
+                    <span>Phone: {s.patient_phone || s.patientPhone || 'N/A'}</span>
                     <span>•</span>
-                    <span>Doctor: <strong className="text-slate-700">{s.doctorName || 'Unassigned'}</strong></span>
+                    <span>Doctor: <strong className="text-[#0F172A]">{s.doctor_name || s.doctorName || 'Unassigned'}</strong></span>
                   </div>
                 </div>
 
@@ -100,20 +114,29 @@ export const ActiveQueueList: React.FC<ActiveQueueListProps> = ({ hospitalId }) 
                       className="text-amber-700 border-amber-300 hover:bg-amber-50 gap-1 text-[11px]"
                       onClick={() => handleStatusChange(s.id, 'admitted')}
                     >
-                      <Bed className="w-3.5 h-3.5" />
-                      <span>Admit</span>
+                      <Bed className="w-3.5 h-3.5" /> Admit
                     </Button>
                   )}
 
-                  {(s.status === 'consulted' || s.status === 'admitted' || s.status === 'checked_in') && (
+                  {(s.status === 'checked_in' || s.status === 'registered') && (
                     <Button
                       size="sm"
-                      variant="default"
-                      className="bg-slate-800 hover:bg-slate-900 text-white gap-1 text-[11px]"
-                      onClick={() => handleStatusChange(s.id, 'discharged')}
+                      variant="outline"
+                      className="text-emerald-700 border-emerald-300 hover:bg-emerald-50 gap-1 text-[11px]"
+                      onClick={() => handleStatusChange(s.id, 'consulted')}
                     >
-                      <LogOut className="w-3.5 h-3.5" />
-                      <span>Discharge</span>
+                      <CheckCircle2 className="w-3.5 h-3.5" /> Mark Consulted
+                    </Button>
+                  )}
+
+                  {s.status === 'admitted' && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="text-slate-700 border-slate-300 hover:bg-slate-100 gap-1 text-[11px]"
+                      onClick={() => handleStatusChange(s.id, 'completed')}
+                    >
+                      Discharge & Complete
                     </Button>
                   )}
                 </div>

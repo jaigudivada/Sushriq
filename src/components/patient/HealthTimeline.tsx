@@ -1,17 +1,31 @@
 import React, { useState } from 'react';
-import { MedicalRecordDoc } from '../../lib/firestore';
 import { Card, CardContent } from '../ui/Card';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
-import { Calendar, Building2, Stethoscope, Sparkles, Eye } from 'lucide-react';
+import { Calendar, Building2, Stethoscope, Eye } from 'lucide-react';
+
+export interface MedicalRecordDoc {
+  id: string;
+  patientId: string;
+  type: string;
+  title: string;
+  hospitalName?: string;
+  doctorName?: string;
+  vitals?: any;
+  fileUrl?: string | null;
+  fileName?: string | null;
+  createdAt?: string;
+  sourceFileUrl?: string;
+  attachments?: any[];
+}
 
 export interface HealthTimelineProps {
-  records: MedicalRecordDoc[];
-  onSelectRecord: (record: MedicalRecordDoc) => void;
+  records: any[];
+  onSelectRecord: (record: any) => void;
 }
 
 export const HealthTimeline: React.FC<HealthTimelineProps> = ({ records, onSelectRecord }) => {
-  const [filterTab, setFilterTab] = useState<'all' | 'Prescription' | 'Lab Report'>('all');
+  const [filterTab, setFilterTab] = useState<'all' | 'prescription' | 'lab_report'>('all');
 
   const filtered = records.filter((r) => {
     if (filterTab === 'all') return true;
@@ -19,103 +33,100 @@ export const HealthTimeline: React.FC<HealthTimelineProps> = ({ records, onSelec
   });
 
   return (
-    <div className="space-y-4">
-      
+    <div className="space-y-4 text-left">
       {/* Header & Filter Tabs */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E8ECF3] pb-3">
         <div>
-          <h2 className="text-base font-bold text-slate-900">Health History Timeline</h2>
-          <p className="text-xs text-slate-500">Chronological list of clinical consultations and lab reports.</p>
+          <h2 className="text-base font-semibold text-[#0F172A]">Health History Timeline</h2>
+          <p className="text-xs text-[#64748B]">Chronological list of clinical consultations and lab reports.</p>
         </div>
 
-        <div className="flex items-center space-x-1 bg-slate-100 p-1 rounded-lg border border-slate-200">
-          {[
-            { id: 'all', label: 'All Records' },
-            { id: 'Prescription', label: 'Prescriptions' },
-            { id: 'Lab Report', label: 'Lab Reports' }
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setFilterTab(tab.id as any)}
-              className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-all ${
-                filterTab === tab.id
-                  ? 'bg-white text-slate-900 shadow-2xs font-bold'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
+        <div className="flex items-center gap-1.5 bg-[#F8FAFC] p-1 rounded-lg border border-[#E8ECF3]">
+          <button
+            type="button"
+            onClick={() => setFilterTab('all')}
+            className={`px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+              filterTab === 'all'
+                ? 'bg-white text-[#0F172A] shadow-sm'
+                : 'text-[#64748B] hover:text-[#0F172A]'
+            }`}
+          >
+            All ({records.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setFilterTab('prescription')}
+            className={`px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+              filterTab === 'prescription'
+                ? 'bg-white text-[#0F172A] shadow-sm'
+                : 'text-[#64748B] hover:text-[#0F172A]'
+            }`}
+          >
+            Prescriptions
+          </button>
+          <button
+            type="button"
+            onClick={() => setFilterTab('lab_report')}
+            className={`px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+              filterTab === 'lab_report'
+                ? 'bg-white text-[#0F172A] shadow-sm'
+                : 'text-[#64748B] hover:text-[#0F172A]'
+            }`}
+          >
+            Lab Reports
+          </button>
         </div>
       </div>
 
       {/* Timeline List */}
       <div className="space-y-3">
         {filtered.map((record) => (
-          <Card key={record.id} className="hover:border-slate-300 transition-colors">
-            <CardContent className="p-4 sm:p-5 space-y-3">
-              
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <div className="flex items-center space-x-3 text-slate-500">
-                  <span className="font-semibold text-slate-700 flex items-center gap-1">
-                    <Calendar className="w-3.5 h-3.5 text-slate-400" /> {record.date} ({record.timestamp})
+          <Card key={record.id} className="bg-white border-[#E8ECF3] hover:border-blue-300 transition-colors">
+            <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <h4 className="text-sm font-semibold text-[#0F172A]">{record.title}</h4>
+                  <Badge variant="outline" className="capitalize text-xs">
+                    {record.type.replace('_', ' ')}
+                  </Badge>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3 text-xs text-[#64748B]">
+                  <span className="flex items-center gap-1">
+                    <Building2 className="w-3.5 h-3.5 text-[#94A3B8]" />
+                    {record.hospitalName || record.hospital_name || 'Hospital Facility'}
                   </span>
                   <span>•</span>
-                  <span className="flex items-center gap-1 font-medium text-slate-600">
-                    <Building2 className="w-3.5 h-3.5 text-slate-400" /> {record.hospitalName}
+                  <span className="flex items-center gap-1">
+                    <Stethoscope className="w-3.5 h-3.5 text-[#94A3B8]" />
+                    {record.doctorName || record.doctor_name || 'Attending Physician'}
+                  </span>
+                  <span>•</span>
+                  <span className="flex items-center gap-1">
+                    <Calendar className="w-3.5 h-3.5 text-[#94A3B8]" />
+                    {record.createdAt ? new Date(record.createdAt).toLocaleDateString() : 'Recent'}
                   </span>
                 </div>
-
-                <Badge variant={record.type === 'Prescription' ? 'default' : 'secondary'}>
-                  {record.type}
-                </Badge>
               </div>
 
-              <div>
-                <h3 className="text-base font-bold text-slate-900">{record.title}</h3>
-                <div className="flex items-center space-x-2 text-xs text-slate-500 mt-0.5">
-                  <Stethoscope className="w-3.5 h-3.5 text-slate-400" />
-                  <span>Attending: <strong className="text-slate-700 font-medium">{record.doctorName}</strong> ({record.department})</span>
-                </div>
-              </div>
-
-              <p className="text-xs text-slate-600 bg-slate-50 p-3 rounded-lg border border-slate-100">
-                {record.summary}
-              </p>
-
-              {record.vitals && (
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                  <div className="bg-slate-50 p-2 rounded border border-slate-100">
-                    <span className="text-[10px] text-slate-400 block">BP</span>
-                    <span className="font-semibold text-slate-800">{record.vitals.bp}</span>
-                  </div>
-                  <div className="bg-slate-50 p-2 rounded border border-slate-100">
-                    <span className="text-[10px] text-slate-400 block">Heart Rate</span>
-                    <span className="font-semibold text-slate-800">{record.vitals.heartRate}</span>
-                  </div>
-                  <div className="bg-slate-50 p-2 rounded border border-slate-100">
-                    <span className="text-[10px] text-slate-400 block">Temp</span>
-                    <span className="font-semibold text-slate-800">{record.vitals.temp}</span>
-                  </div>
-                  <div className="bg-slate-50 p-2 rounded border border-slate-100">
-                    <span className="text-[10px] text-slate-400 block">SpO2</span>
-                    <span className="font-semibold text-slate-800">{record.vitals.spO2}</span>
-                  </div>
-                </div>
-              )}
-
-              <div className="pt-2 border-t border-slate-100 flex items-center justify-end">
-                <Button onClick={() => onSelectRecord(record)} variant="secondary" size="sm">
-                  <Sparkles className="w-3.5 h-3.5 text-blue-600" />
-                  <span>Plain-English Details</span>
-                </Button>
-              </div>
-
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => onSelectRecord(record)}
+                className="text-xs shrink-0 flex items-center gap-1"
+              >
+                <Eye className="w-3.5 h-3.5" /> View Record
+              </Button>
             </CardContent>
           </Card>
         ))}
-      </div>
 
+        {filtered.length === 0 && (
+          <div className="text-center py-8 text-xs text-[#64748B] bg-[#F8FAFC] rounded-xl border border-dashed border-[#E8ECF3]">
+            No records found for the selected category.
+          </div>
+        )}
+      </div>
     </div>
   );
 };

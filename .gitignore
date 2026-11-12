@@ -2,7 +2,7 @@
 node_modules
 .pnpm-store
 
-# Local Environment Variables (CRITICAL: NEVER COMMIT SECRETS)
+# Local Environment Variables
 .env
 .env.local
 .env.*.local
@@ -12,10 +12,13 @@ dist
 dist-ssr
 build
 *.local
-
-# Firebase & Deployment Cache
 .firebase
-.firebase/*
+
+# Local Database & Uploads
+server/data/
+server/uploads/
+*.db
+*.db-journal
 *.log
 
 # Editor & System Files
@@ -29,4 +32,3 @@ build
 !.vscode/extensions.json
 .idea
 *.claudeplans
-C*

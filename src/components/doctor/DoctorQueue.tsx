@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../ui/Card';
 import { Button } from '../ui/Button';
-import { Session, subscribeToDoctorQueue } from '../../lib/firestore';
+import { doctorApi } from '../../lib/api';
 
 interface DoctorQueueProps {
   hospitalId: string;
@@ -10,82 +10,89 @@ interface DoctorQueueProps {
 }
 
 export const DoctorQueue: React.FC<DoctorQueueProps> = ({
-  hospitalId,
-  doctorId,
   onSelectPatient,
 }) => {
-  const [sessions, setSessions] = useState<Session[]>([]);
+  const [entries, setEntries] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    if (!hospitalId || !doctorId) return;
-    const unsubscribe = subscribeToDoctorQueue(hospitalId, doctorId, (list) => {
-      setSessions(list);
+  const fetchQueue = async () => {
+    try {
+      const data = await doctorApi.getQueue();
+      setEntries(data);
+    } catch (err) {
+      console.warn('Failed to load doctor queue:', err);
+    } finally {
       setLoading(false);
-    });
-    return () => unsubscribe();
-  }, [hospitalId, doctorId]);
-
-  const handleOpenPatientDetail = (opNumber: string) => {
-    onSelectPatient(opNumber);
+    }
   };
 
+  useEffect(() => {
+    fetchQueue();
+    const interval = setInterval(fetchQueue, 5000);
+    return () => clearInterval(interval);
+  }, []);
+
   return (
-    <Card className="bg-white border-slate-200">
+    <Card className="bg-white border-[#E8ECF3]">
       <CardHeader>
         <div className="flex items-center justify-between">
-          <CardTitle className="text-base">
+          <CardTitle className="text-base text-[#0F172A]">
             Today's OPD Consultation Queue
           </CardTitle>
-          <span className="text-xs font-semibold text-slate-700">
-            {sessions.length} Assigned Patients
+          <span className="text-xs font-semibold text-[#475569]">
+            {entries.length} Assigned Patients
           </span>
         </div>
         <CardDescription>
-          Checked-in patients waiting for consultation. Click "View Records" to open clinical timeline.
+          Checked-in patients waiting for OPD consultation. Click "View Records" to open clinical history and vitals.
         </CardDescription>
       </CardHeader>
 
       <CardContent>
         {loading ? (
-          <div className="text-center py-6 text-xs text-slate-500">Loading consultation queue...</div>
-        ) : sessions.length === 0 ? (
-          <div className="text-center py-8 text-xs text-slate-500 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+          <div className="text-center py-6 text-xs text-[#64748B]">Loading consultation queue...</div>
+        ) : entries.length === 0 ? (
+          <div className="text-center py-8 text-xs text-[#64748B] bg-[#F8FAFC] rounded-xl border border-dashed border-[#E8ECF3]">
             No patients currently waiting in your OPD queue.
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {sessions.map((s) => (
+            {entries.map((entry) => (
               <div
-                key={s.id}
-                className="bg-slate-50 border border-slate-200 hover:border-blue-400 rounded-xl p-4 space-y-3 transition-colors flex flex-col justify-between"
+                key={entry.id}
+                className="bg-[#F8FAFC] border border-[#E8ECF3] hover:border-blue-400 rounded-xl p-4 space-y-3 transition-colors flex flex-col justify-between"
               >
-                <div className="space-y-2">
+                <div className="space-y-2 text-left">
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-slate-900 text-sm">{s.patientName || 'Patient'}</span>
-                    <span className="text-xs font-medium text-slate-600">
-                      {s.status === 'checked_in' ? 'Checked In' : 'Consulted'}
+                    <span className="font-semibold text-[#0F172A] text-sm">
+                      {entry.patient_name || 'Patient'}
+                    </span>
+                    <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+                      {entry.status.replace('_', ' ')}
                     </span>
                   </div>
 
-                  <div className="space-y-1 text-xs text-slate-600">
+                  <div className="space-y-1 text-xs text-[#475569]">
                     <div>
-                      <strong className="text-slate-700">OP Number:</strong>{' '}
-                      <span className="font-mono font-bold text-blue-600 ml-1">{s.opNumber}</span>
+                      <span className="text-[#94A3B8]">OP Number:</span>{' '}
+                      <span className="font-mono font-bold text-[#2563EB] ml-1">{entry.op_number}</span>
                     </div>
                     <div>
-                      <strong className="text-slate-700">Phone:</strong> {s.patientPhone || 'N/A'}
+                      <span className="text-[#94A3B8]">Demographics:</span> {entry.patient_age} yrs • {entry.patient_gender} • {entry.patient_blood_group}
+                    </div>
+                    <div>
+                      <span className="text-[#94A3B8]">Phone:</span> {entry.patient_phone || 'N/A'}
                     </div>
                   </div>
                 </div>
 
                 <Button
                   size="sm"
-                  variant="default"
+                  variant="primary"
                   className="w-full mt-2"
-                  onClick={() => handleOpenPatientDetail(s.opNumber)}
+                  onClick={() => onSelectPatient(entry.op_number)}
                 >
-                  View Records & History
+                  View Records & Clinical History
                 </Button>
               </div>
             ))}

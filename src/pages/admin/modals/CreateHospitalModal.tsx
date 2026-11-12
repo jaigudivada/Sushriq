@@ -1,19 +1,22 @@
 import React, { useState } from 'react';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
-import { db } from '../../../lib/firebase';
+import { hospitalsApi } from '../../../lib/api';
 import { Button } from '../../../components/ui/Button';
 
 interface CreateHospitalModalProps {
   onClose: () => void;
+  onSuccess?: () => void;
 }
 
 export const CreateHospitalModal: React.FC<CreateHospitalModalProps> = ({
   onClose,
+  onSuccess,
 }) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [formData, setFormData] = useState({
     name: '',
+    code: '',
+    city: '',
     address: '',
     contactNumber: '',
     email: '',
@@ -35,16 +38,24 @@ export const CreateHospitalModal: React.FC<CreateHospitalModalProps> = ({
         throw new Error('Please enter at least one department');
       }
 
-      await addDoc(collection(db, 'hospitals'), {
+      const generatedCode =
+        formData.code.trim().toUpperCase() ||
+        formData.name
+          .replace(/[^a-zA-Z]/g, '')
+          .slice(0, 3)
+          .toUpperCase() + '-01';
+
+      await hospitalsApi.create({
         name: formData.name.trim(),
+        code: generatedCode,
+        city: formData.city.trim() || 'Regional Center',
         address: formData.address.trim(),
         contactNumber: formData.contactNumber.trim(),
         email: formData.email.trim().toLowerCase(),
         departments: departmentsArray,
-        status: 'active',
-        createdAt: serverTimestamp(),
       });
 
+      if (onSuccess) onSuccess();
       onClose();
     } catch (err: any) {
       setError(err.message || 'Failed to create hospital');
@@ -55,12 +66,12 @@ export const CreateHospitalModal: React.FC<CreateHospitalModalProps> = ({
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-2xl p-6 sm:p-8 max-w-md w-full shadow-2xl space-y-5">
-        <div className="flex justify-between items-center border-b pb-3">
-          <h2 className="text-lg font-bold text-slate-900">Create New Hospital Facility</h2>
+      <div className="bg-white rounded-2xl p-6 sm:p-8 max-w-md w-full shadow-2xl space-y-5 text-left">
+        <div className="flex justify-between items-center border-b border-[#E8ECF3] pb-3">
+          <h2 className="text-base font-semibold text-[#0F172A]">Create Hospital Facility</h2>
           <button
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-600 text-lg font-bold"
+            className="text-slate-400 hover:text-slate-600 text-lg font-bold cursor-pointer"
           >
             ✕
           </button>
@@ -72,103 +83,125 @@ export const CreateHospitalModal: React.FC<CreateHospitalModalProps> = ({
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+        <form onSubmit={handleSubmit} className="space-y-3.5 text-xs">
           <div>
-            <label className="block font-semibold text-slate-700 mb-1">
+            <label className="block font-medium text-[#0F172A] mb-1">
               Hospital Facility Name *
             </label>
             <input
               type="text"
               placeholder="e.g. Apollo Health City"
               value={formData.name}
-              onChange={(e) =>
-                setFormData({ ...formData, name: e.target.value })
-              }
-              className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-600 font-medium"
-              required
-            />
-          </div>
-
-          <div>
-            <label className="block font-semibold text-slate-700 mb-1">
-              Address & Location *
-            </label>
-            <input
-              type="text"
-              placeholder="e.g. Jubilee Hills, Hyderabad"
-              value={formData.address}
-              onChange={(e) =>
-                setFormData({ ...formData, address: e.target.value })
-              }
-              className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-600 font-medium"
+              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+              className="w-full px-3 py-2 border border-[#E8ECF3] rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2563EB]"
               required
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">
-                Contact Phone *
+              <label className="block font-medium text-[#0F172A] mb-1">
+                Facility Code
               </label>
               <input
-                type="tel"
-                placeholder="+91 98765 43210"
-                value={formData.contactNumber}
-                onChange={(e) =>
-                  setFormData({ ...formData, contactNumber: e.target.value })
-                }
-                className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-600 font-medium"
-                required
+                type="text"
+                placeholder="e.g. APO-HYD-01"
+                value={formData.code}
+                onChange={(e) => setFormData({ ...formData, code: e.target.value })}
+                className="w-full px-3 py-2 border border-[#E8ECF3] rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2563EB]"
               />
             </div>
-
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">
-                Email Address *
+              <label className="block font-medium text-[#0F172A] mb-1">
+                City / Region *
               </label>
               <input
-                type="email"
-                placeholder="contact@apollo.com"
-                value={formData.email}
-                onChange={(e) =>
-                  setFormData({ ...formData, email: e.target.value })
-                }
-                className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-600 font-medium"
+                type="text"
+                placeholder="e.g. Hyderabad"
+                value={formData.city}
+                onChange={(e) => setFormData({ ...formData, city: e.target.value })}
+                className="w-full px-3 py-2 border border-[#E8ECF3] rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2563EB]"
                 required
               />
             </div>
           </div>
 
           <div>
-            <label className="block font-semibold text-slate-700 mb-1">
-              Departments (comma separated) *
+            <label className="block font-medium text-[#0F172A] mb-1">
+              Address *
             </label>
             <input
               type="text"
-              value={formData.departments}
-              onChange={(e) =>
-                setFormData({ ...formData, departments: e.target.value })
-              }
-              placeholder="General Medicine, Cardiology, Orthopedics"
-              className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-600 font-medium"
+              placeholder="e.g. Jubilee Hills, Hyderabad"
+              value={formData.address}
+              onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+              className="w-full px-3 py-2 border border-[#E8ECF3] rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2563EB]"
               required
             />
           </div>
 
-          <div className="flex gap-3 pt-3">
-            <button
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block font-medium text-[#0F172A] mb-1">
+                Contact Phone *
+              </label>
+              <input
+                type="tel"
+                placeholder="+91 40 2360 7777"
+                value={formData.contactNumber}
+                onChange={(e) => setFormData({ ...formData, contactNumber: e.target.value })}
+                className="w-full px-3 py-2 border border-[#E8ECF3] rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2563EB]"
+                required
+              />
+            </div>
+            <div>
+              <label className="block font-medium text-[#0F172A] mb-1">
+                Official Email *
+              </label>
+              <input
+                type="email"
+                placeholder="info@apollo.demo"
+                value={formData.email}
+                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                className="w-full px-3 py-2 border border-[#E8ECF3] rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2563EB]"
+                required
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block font-medium text-[#0F172A] mb-1">
+              Departments (comma separated) *
+            </label>
+            <input
+              type="text"
+              placeholder="Cardiology, Pediatrics, Emergency Care"
+              value={formData.departments}
+              onChange={(e) => setFormData({ ...formData, departments: e.target.value })}
+              className="w-full px-3 py-2 border border-[#E8ECF3] rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2563EB]"
+              required
+            />
+          </div>
+
+          <div className="pt-3 flex gap-2">
+            <Button
               type="button"
+              variant="outline"
+              size="sm"
               onClick={onClose}
-              className="flex-1 py-2.5 text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl font-semibold cursor-pointer"
+              disabled={loading}
+              className="flex-1"
             >
               Cancel
-            </button>
+            </Button>
             <Button
               type="submit"
+              variant="primary"
+              size="sm"
               disabled={loading}
-              className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-xl cursor-pointer"
+              className="flex-1"
             >
-              {loading ? 'Creating...' : 'Create Hospital'}
+              {loading ? 'Creating...' : 'Register Facility'}
             </Button>
           </div>
         </form>

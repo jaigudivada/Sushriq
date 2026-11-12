@@ -5,13 +5,10 @@ import { Button } from '../ui/Button';
 import { VitalsForm } from './VitalsForm';
 import {
   PatientVitals,
-  Session,
-  subscribeToHospitalSessions,
-} from '../../lib/firestore';
-import {
   executeReceptionUploadPipeline,
   UploadProgressInfo,
 } from '../../lib/uploadService';
+import { queueApi } from '../../lib/api';
 import { Upload, Camera, FileText, CheckCircle2, AlertCircle, Loader2, X, RefreshCw } from 'lucide-react';
 
 interface FileManagementPanelProps {
@@ -26,7 +23,7 @@ export const FileManagementPanel: React.FC<FileManagementPanelProps> = ({
   hospitalId,
   staffId,
 }) => {
-  const [sessions, setSessions] = useState<Session[]>([]);
+  const [sessions, setSessions] = useState<any[]>([]);
   const [selectedSessionId, setSelectedSessionId] = useState<string>('');
 
   const [documentType, setDocumentType] = useState<
@@ -44,15 +41,23 @@ export const FileManagementPanel: React.FC<FileManagementPanelProps> = ({
   const [uploadProgress, setUploadProgress] = useState<number>(0);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  useEffect(() => {
+  const fetchSessions = async () => {
     if (!hospitalId) return;
-    const unsubscribe = subscribeToHospitalSessions(hospitalId, (list) => {
-      setSessions(list);
-      if (list.length > 0 && !selectedSessionId) {
-        setSelectedSessionId(list[0].id);
+    try {
+      const data = await queueApi.getHospitalQueue(hospitalId);
+      setSessions(data);
+      if (data.length > 0 && !selectedSessionId) {
+        setSelectedSessionId(data[0].id);
       }
-    });
-    return () => unsubscribe();
+    } catch (err) {
+      console.warn('FileManagementPanel queue fetch note:', err);
+    }
+  };
+
+  useEffect(() => {
+    fetchSessions();
+    const interval = setInterval(fetchSessions, 5000);
+    return () => clearInterval(interval);
   }, [hospitalId]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -105,8 +110,8 @@ export const FileManagementPanel: React.FC<FileManagementPanelProps> = ({
       setErrorMessage('Please select an active visit session.');
       return;
     }
-    if (selectedFiles.length === 0) {
-      setErrorMessage('Please select or scan at least one document file first.');
+    if (selectedFiles.length === 0 && Object.keys(vitals).length === 0) {
+      setErrorMessage('Please select at least one document file or input vitals.');
       return;
     }
 
@@ -126,7 +131,7 @@ export const FileManagementPanel: React.FC<FileManagementPanelProps> = ({
         hospitalId,
         staffId,
         sessionId: currentSession.id,
-        patientId: currentSession.patientId,
+        patientId: currentSession.patient_id || currentSession.patientId,
         files: selectedFiles,
         documentType,
         vitals,
@@ -151,11 +156,11 @@ export const FileManagementPanel: React.FC<FileManagementPanelProps> = ({
     }
   };
 
-  const isWorking = stepStatus === 'uploading' || stepStatus === 'ocr' || stepStatus === 'ai' || stepStatus === 'saving';
+  const isWorking = stepStatus === 'uploading' || stepStatus === 'saving';
 
   const sessionOptions = sessions.map((s) => ({
     value: s.id,
-    label: `${s.patientName} (${s.opNumber}) — ${s.doctorName}`,
+    label: `${s.patient_name || s.patientName} (${s.op_number || s.opNumber}) — ${s.doctor_name || s.doctorName || 'Attending'}`,
   }));
 
   const docTypeOptions = [
@@ -166,21 +171,21 @@ export const FileManagementPanel: React.FC<FileManagementPanelProps> = ({
   ];
 
   return (
-    <Card className="bg-white border-slate-200">
+    <Card className="bg-white border-[#E8ECF3] text-left">
       <CardHeader>
-        <CardTitle className="text-base flex items-center gap-2">
-          <Upload className="w-4 h-4 text-blue-600" />
+        <CardTitle className="text-base flex items-center gap-2 text-[#0F172A]">
+          <Upload className="w-4 h-4 text-[#2563EB]" />
           <span>Upload & Scan Patient Medical Documents</span>
         </CardTitle>
         <CardDescription>
-          Scan paper prescriptions or lab reports to run client-side OCR and attach vitals to the patient's record.
+          Attach scanned prescriptions, diagnostic lab reports, and recorded vitals to the patient's active visit record.
         </CardDescription>
       </CardHeader>
 
       <CardContent className="space-y-4">
         {/* Session Selector */}
         <div>
-          <label className="text-xs font-semibold text-slate-700 block mb-1">
+          <label className="text-xs font-semibold text-[#0F172A] block mb-1">
             Target Patient Visit Session:
           </label>
           {sessionOptions.length > 0 ? (
@@ -200,81 +205,72 @@ export const FileManagementPanel: React.FC<FileManagementPanelProps> = ({
 
         {/* Document Type Selector */}
         <div>
-          <label className="text-xs font-semibold text-slate-700 block mb-1">Document Category:</label>
+          <label className="text-xs font-semibold text-[#0F172A] block mb-1">
+            Clinical Document Category:
+          </label>
           <Select
             options={docTypeOptions}
             value={documentType}
-            onChange={(v) => setDocumentType(v as any)}
+            onChange={(val: any) => setDocumentType(val)}
             disabled={isWorking}
           />
         </div>
 
-        {/* File Picker & Camera Capture */}
-        <div className="border-2 border-dashed border-slate-200 hover:border-blue-400 bg-slate-50 rounded-xl p-4 text-center transition-colors">
-          <input
-            type="file"
-            id="file-upload-reception"
-            accept="image/*,.pdf"
-            multiple
-            disabled={isWorking}
-            onChange={handleFileChange}
-            className="hidden"
-          />
-          <label htmlFor="file-upload-reception" className={`block space-y-2 ${isWorking ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}>
-            <div className="w-10 h-10 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center mx-auto">
-              <Camera className="w-5 h-5" />
-            </div>
-            <div className="text-xs font-semibold text-slate-800">
-              Click to select or scan document images / PDF
-            </div>
-            <p className="text-[11px] text-slate-500">Supports JPG, PNG, PDF up to 10MB per file</p>
+        {/* Vitals Form */}
+        <VitalsForm vitals={vitals} onChange={setVitals} />
+
+        {/* File Drag & Drop / Input Zone */}
+        <div>
+          <label className="text-xs font-semibold text-[#0F172A] block mb-1">
+            Select Documents / Scans:
           </label>
+          <div className="border-2 border-dashed border-[#E8ECF3] rounded-xl p-6 text-center hover:border-blue-400 bg-[#F8FAFC] transition-colors relative cursor-pointer">
+            <input
+              type="file"
+              multiple
+              accept="image/jpeg,image/png,application/pdf"
+              onChange={handleFileChange}
+              disabled={isWorking}
+              className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+            />
+            <div className="space-y-1">
+              <Camera className="w-8 h-8 text-[#94A3B8] mx-auto" />
+              <div className="text-xs text-[#0F172A] font-medium">
+                Click or drag files here to upload
+              </div>
+              <p className="text-[11px] text-[#64748B]">
+                Supports JPG, PNG, and PDF files up to 10MB each
+              </p>
+            </div>
+          </div>
         </div>
 
-        {/* Selected Files Pending Upload List with Individual X Remove Button */}
+        {/* Selected Files List */}
         {selectedFiles.length > 0 && (
           <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-700 block">
-                Files Pending Upload ({selectedFiles.length}):
-              </span>
-              {!isWorking && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedFiles([]);
-                    setStepStatus('idle');
-                    setStatusMessage('');
-                    setUploadProgress(0);
-                    setErrorMessage(null);
-                  }}
-                  className="text-[11px] text-slate-400 hover:text-red-600 font-medium"
-                >
-                  Clear All
-                </button>
-              )}
-            </div>
-            <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
-              {selectedFiles.map((f, index) => (
+            <span className="text-xs font-semibold text-[#0F172A] block">
+              Selected Documents ({selectedFiles.length}):
+            </span>
+            <div className="space-y-1.5 max-h-40 overflow-y-auto">
+              {selectedFiles.map((f, idx) => (
                 <div
-                  key={index}
-                  className="flex items-center justify-between p-2.5 bg-blue-50/60 border border-blue-200 rounded-lg text-xs"
+                  key={idx}
+                  className="bg-white border border-[#E8ECF3] p-2 rounded-lg flex items-center justify-between text-xs"
                 >
                   <div className="flex items-center gap-2 truncate">
-                    <FileText className="w-4 h-4 text-blue-600 shrink-0" />
-                    <span className="font-medium text-slate-800 truncate">{f.name}</span>
-                    <span className="text-[10px] text-slate-400">
-                      ({(f.size / (1024 * 1024)).toFixed(2)} MB)
+                    <FileText className="w-3.5 h-3.5 text-[#2563EB] shrink-0" />
+                    <span className="truncate font-medium">{f.name}</span>
+                    <span className="text-[10px] text-[#94A3B8]">
+                      ({Math.round(f.size / 1024)} KB)
                     </span>
                   </div>
                   {!isWorking && (
                     <button
                       type="button"
-                      onClick={() => handleRemoveFile(index)}
-                      className="p-1 text-slate-400 hover:text-red-600 hover:bg-red-100 rounded transition-colors shrink-0"
-                      title="Remove file"
+                      onClick={() => handleRemoveFile(idx)}
+                      className="text-slate-400 hover:text-red-500 p-1 cursor-pointer"
                     >
-                      <X className="w-4 h-4" />
+                      <X className="w-3.5 h-3.5" />
                     </button>
                   )}
                 </div>
@@ -283,68 +279,46 @@ export const FileManagementPanel: React.FC<FileManagementPanelProps> = ({
           </div>
         )}
 
-        {/* Vitals Form */}
-        <VitalsForm vitals={vitals} onChange={setVitals} />
-
-        {/* Error State */}
+        {/* Error Notification */}
         {errorMessage && (
-          <div className="bg-red-50 border border-red-200 text-red-700 text-xs p-3 rounded-lg flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 text-red-500 shrink-0" />
-              <span>{errorMessage}</span>
-            </div>
-            {stepStatus === 'failed' && (
-              <Button
-                size="sm"
-                variant="outline"
-                className="text-xs border-red-300 text-red-700 hover:bg-red-100 shrink-0"
-                onClick={handleProcessAndUpload}
-              >
-                <RefreshCw className="w-3 h-3 mr-1" />
-                Retry Upload
-              </Button>
+          <div className="bg-red-50 border border-red-200 text-red-700 p-3 rounded-lg text-xs flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0 text-red-500" />
+            <span>{errorMessage}</span>
+          </div>
+        )}
+
+        {/* Status / Progress Box */}
+        {statusMessage && (
+          <div
+            className={`p-3 rounded-lg text-xs flex items-center gap-2 ${
+              stepStatus === 'completed'
+                ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                : 'bg-blue-50 text-blue-800 border border-blue-200'
+            }`}
+          >
+            {isWorking ? (
+              <Loader2 className="w-4 h-4 animate-spin shrink-0 text-blue-600" />
+            ) : (
+              <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
             )}
-          </div>
-        )}
-
-        {/* Real Processing Progress Status */}
-        {isWorking && (
-          <div className="bg-blue-50 border border-blue-200 text-blue-900 text-xs p-3 rounded-lg space-y-2">
-            <div className="flex items-center justify-between font-semibold">
-              <div className="flex items-center gap-2">
-                <Loader2 className="w-4 h-4 text-blue-600 animate-spin shrink-0" />
-                <span>{statusMessage}</span>
-              </div>
-              <span className="text-xs text-blue-700 font-mono">{uploadProgress}%</span>
-            </div>
-            <div className="w-full bg-blue-200 h-2 rounded-full overflow-hidden">
-              <div
-                className="bg-blue-600 h-full transition-all duration-200"
-                style={{ width: `${uploadProgress}%` }}
-              />
-            </div>
-          </div>
-        )}
-
-        {/* Completed Success Banner */}
-        {stepStatus === 'completed' && (
-          <div className="bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs p-3 rounded-lg flex items-center gap-2 font-semibold">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
             <span>{statusMessage}</span>
           </div>
         )}
 
-        {/* Process & Upload Button */}
+        {/* Main Action Button */}
         <Button
           type="button"
-          variant="default"
+          variant="primary"
           size="sm"
           className="w-full"
-          disabled={selectedFiles.length === 0 || !selectedSessionId || isWorking}
+          disabled={
+            isWorking ||
+            !selectedSessionId ||
+            (selectedFiles.length === 0 && Object.keys(vitals).length === 0)
+          }
           onClick={handleProcessAndUpload}
         >
-          <FileText className="w-4 h-4 mr-1.5" />
-          <span>Process OCR, AI & Save Record</span>
+          {isWorking ? 'Uploading & Processing...' : 'Upload & Attach to Patient Record'}
         </Button>
       </CardContent>
     </Card>

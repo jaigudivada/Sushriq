@@ -9,13 +9,22 @@ interface RoleTabsProps {
 
 export const RoleTabs: React.FC<RoleTabsProps> = () => {
   return (
-    <TabsList className="mb-4 flex flex-wrap gap-1 bg-[#F8F9FA] p-1 border border-[#E2E4E9] rounded-xl w-full">
-      <TabsTrigger value="patient" className="text-xs font-semibold px-2.5 py-1.5 flex-1">Patient</TabsTrigger>
-      <TabsTrigger value="doctor" className="text-xs font-semibold px-2.5 py-1.5 flex-1">Doctor</TabsTrigger>
-      <TabsTrigger value="receptionist" className="text-xs font-semibold px-2.5 py-1.5 flex-1">Receptionist</TabsTrigger>
-      <TabsTrigger value="main_admin" className="text-xs font-semibold px-2.5 py-1.5 flex-1">Main Admin</TabsTrigger>
-      <TabsTrigger value="hospital_admin" className="text-xs font-semibold px-2.5 py-1.5 flex-1">Hospital Admin</TabsTrigger>
+    <TabsList className="mb-4 grid grid-cols-3 sm:grid-cols-5 gap-1 bg-[#F8FAFC] p-1 border border-[#E8ECF3] rounded-lg w-full">
+      <TabsTrigger value="patient" className="text-[13px] py-1.5 px-2">
+        Patient
+      </TabsTrigger>
+      <TabsTrigger value="doctor" className="text-[13px] py-1.5 px-2">
+        Doctor
+      </TabsTrigger>
+      <TabsTrigger value="receptionist" className="text-[13px] py-1.5 px-2">
+        Reception
+      </TabsTrigger>
+      <TabsTrigger value="main_admin" className="text-[13px] py-1.5 px-2">
+        Admin
+      </TabsTrigger>
+      <TabsTrigger value="hospital_admin" className="text-[13px] py-1.5 px-2">
+        Hospital
+      </TabsTrigger>
     </TabsList>
   );
 };
-

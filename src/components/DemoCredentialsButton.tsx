@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Key, Copy, Check, UserCheck, Shield, Stethoscope, UserCog, User, ChevronDown, Sparkles } from 'lucide-react';
+import { Shield, Stethoscope, UserCog, User, ChevronDown } from 'lucide-react';
 
 export interface DemoAccount {
   id: string;
@@ -18,55 +18,55 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
   {
     id: 'main_admin',
     name: 'Super Main Admin',
-    email: 'admin@medipass.demo',
-    password: 'MediPass@123Main',
+    email: 'admin@sushriq.demo',
+    password: 'Sushriq#Admin2026!',
     role: 'main_admin',
-    description: 'Manage hospitals & hospital admins across the network',
+    description: 'System-wide governance & hospital registry',
     badgeColor: 'bg-purple-100 text-purple-800 border-purple-200',
     icon: Shield,
   },
   {
-    id: 'hospital_admin_fortis',
-    name: 'Hospital Admin (Fortis)',
-    email: 'admin@fortis.demo',
-    password: 'MediPass@123HospAdmin',
+    id: 'hosp_admin_apollo',
+    name: 'Apollo Hospital Admin',
+    email: 'admin@apollo.demo',
+    password: 'Sushriq#Apollo2026!',
     role: 'hospital_admin',
-    hospitalName: 'Fortis Healthcare',
-    description: 'Manage doctors, receptionists & patients at Fortis',
-    badgeColor: 'bg-indigo-100 text-indigo-800 border-indigo-200',
+    hospitalName: 'Apollo Health City',
+    description: 'Hospital & department staff operations',
+    badgeColor: 'bg-blue-100 text-blue-800 border-blue-200',
     icon: UserCog,
   },
   {
-    id: 'doctor_apollo',
-    name: 'Dr. Rajesh Kumar',
-    email: 'dr.rajesh@apollo.demo',
-    password: 'MediPass@123Doctor',
+    id: 'doc_vikram',
+    name: 'Dr. Vikramaditya Reddy',
+    email: 'dr.vikram@apollo.demo',
+    password: 'Doctor#Vikram2026!',
     role: 'doctor',
     hospitalName: 'Apollo Health City',
-    description: 'Cardiologist: View live queue, consult & use Hindsight memory agent',
-    badgeColor: 'bg-blue-100 text-blue-800 border-blue-200',
+    description: 'Cardiology (Tele-consultation enabled)',
+    badgeColor: 'bg-teal-100 text-teal-800 border-teal-200',
     icon: Stethoscope,
   },
   {
-    id: 'receptionist_apollo',
-    name: 'Priya (Receptionist)',
-    email: 'priya@apollo.demo',
-    password: 'MediPass@123Recep',
+    id: 'rec_priya',
+    name: 'Priya Verma (Receptionist)',
+    email: 'reception@apollo.demo',
+    password: 'Reception#Priya2026!',
     role: 'receptionist',
     hospitalName: 'Apollo Health City',
-    description: 'Check in patients, generate OP numbers & upload medical docs',
+    description: 'OPD check-ins, queue & record intake',
     badgeColor: 'bg-amber-100 text-amber-800 border-amber-200',
-    icon: UserCheck,
+    icon: UserCog,
   },
   {
-    id: 'patient_demo',
-    name: 'Jai Gudivada (Patient)',
-    email: 'patient@medipass.demo',
-    phone: '+919876543212',
-    password: 'MediPass@123Patient',
+    id: 'pat_rahul',
+    name: 'Rahul Mehra (Patient)',
+    email: 'rahul.mehra@demo.in',
+    phone: '+91 98765 43210',
+    password: '', // Patient logs in via OTP
     role: 'patient',
-    description: 'Patient: View personal health passport, live visit status & records timeline',
-    badgeColor: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+    description: 'ABHA: ABHA-2026-9021-4412 (OTP: see hint)',
+    badgeColor: 'bg-green-100 text-green-800 border-green-200',
     icon: User,
   },
 ];
@@ -81,17 +81,6 @@ export const DemoCredentialsButton: React.FC<DemoCredentialsButtonProps> = ({
   className = '',
 }) => {
   const [isOpen, setIsOpen] = useState(false);
-  const [copiedId, setCopiedId] = useState<string | null>(null);
-
-  const handleCopy = (e: React.MouseEvent, account: DemoAccount) => {
-    e.stopPropagation();
-    const text = account.phone 
-      ? `Phone: ${account.phone}\nEmail: ${account.email}\nPassword: ${account.password}`
-      : `Email: ${account.email}\nPassword: ${account.password}`;
-    navigator.clipboard.writeText(text);
-    setCopiedId(account.id);
-    setTimeout(() => setCopiedId(null), 2000);
-  };
 
   const handleSelect = (account: DemoAccount) => {
     if (onSelectDemo) {
@@ -105,11 +94,10 @@ export const DemoCredentialsButton: React.FC<DemoCredentialsButtonProps> = ({
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-[#1A1D23] bg-white border border-[#E2E4E9] rounded-xl shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all duration-200"
+        className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#475569] hover:text-[#0F172A] cursor-pointer"
       >
-        <Sparkles className="w-4 h-4 text-amber-500 animate-pulse" />
-        <span>Try Demo Accounts</span>
-        <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
+        <span>Demo accounts</span>
+        <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-150 ${isOpen ? 'rotate-180' : ''}`} />
       </button>
 
       {isOpen && (
@@ -118,18 +106,10 @@ export const DemoCredentialsButton: React.FC<DemoCredentialsButtonProps> = ({
             className="fixed inset-0 z-40"
             onClick={() => setIsOpen(false)}
           />
-          <div className="absolute right-0 mt-2 w-88 sm:w-96 bg-white border border-[#E2E4E9] rounded-2xl shadow-xl z-50 overflow-hidden divide-y divide-gray-100 max-h-[85vh] overflow-y-auto">
-            <div className="p-3.5 bg-gradient-to-r from-blue-50 to-indigo-50 border-b border-blue-100 flex items-center justify-between">
-              <div>
-                <h4 className="text-xs font-bold text-gray-900 flex items-center gap-1.5">
-                  <Key className="w-3.5 h-3.5 text-blue-600" />
-                  Pre-configured Demo Credentials
-                </h4>
-                <p className="text-[11px] text-gray-600">Select any role to auto-fill login details</p>
-              </div>
-              <span className="text-[10px] font-medium bg-blue-600 text-white px-2 py-0.5 rounded-full">
-                5 Roles
-              </span>
+          <div className="absolute right-0 sm:right-auto sm:left-1/2 sm:-translate-x-1/2 mt-2 w-80 bg-white border border-[#E8ECF3] rounded-xl shadow-lg z-50 overflow-hidden divide-y divide-[#E8ECF3] max-h-[75vh] overflow-y-auto">
+            <div className="p-3 bg-[#F8FAFC] flex items-center justify-between text-[13px]">
+              <span className="font-medium text-[#0F172A]">Demo credentials</span>
+              <span className="text-[12px] text-[#94A3B8]">Click to fill</span>
             </div>
 
             <div className="p-2 space-y-2">
@@ -139,70 +119,34 @@ export const DemoCredentialsButton: React.FC<DemoCredentialsButtonProps> = ({
                   <div
                     key={acc.id}
                     onClick={() => handleSelect(acc)}
-                    className="p-3 border border-gray-100 hover:border-blue-200 bg-white hover:bg-blue-50/50 rounded-xl cursor-pointer transition-all duration-150 group"
+                    className="p-2.5 border border-gray-100 hover:border-blue-200 bg-white hover:bg-blue-50/50 rounded-lg cursor-pointer transition-all duration-150 group"
                   >
-                    <div className="flex items-start justify-between gap-2 mb-1.5">
+                    <div className="flex items-start justify-between gap-2 mb-1">
                       <div className="flex items-center gap-2">
-                        <div className="p-1.5 rounded-lg bg-gray-100 text-gray-700 group-hover:bg-blue-100 group-hover:text-blue-700 transition-colors">
-                          <IconComponent className="w-4 h-4" />
+                        <div className="p-1.5 rounded-md bg-gray-100 text-gray-700 group-hover:bg-blue-100 group-hover:text-blue-700 transition-colors">
+                          <IconComponent className="w-3.5 h-3.5" />
                         </div>
                         <div>
                           <div className="text-xs font-semibold text-gray-900 group-hover:text-blue-700">
                             {acc.name}
                           </div>
                           {acc.hospitalName && (
-                            <div className="text-[10px] text-gray-500">
-                              {acc.hospitalName}
-                            </div>
+                            <div className="text-[11px] text-gray-500">{acc.hospitalName}</div>
                           )}
                         </div>
                       </div>
-
-                      <span className={`text-[10px] font-medium px-2 py-0.5 rounded-md border ${acc.badgeColor}`}>
+                      <span className={`text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded border ${acc.badgeColor}`}>
                         {acc.role.replace('_', ' ')}
                       </span>
                     </div>
 
-                    <p className="text-[11px] text-gray-600 mb-2 leading-tight">
+                    <div className="text-[11px] text-gray-500 mb-1.5">
                       {acc.description}
-                    </p>
+                    </div>
 
-                    <div className="flex items-center justify-between pt-1.5 border-t border-gray-100 text-[11px]">
-                      <div className="font-mono text-gray-500 truncate max-w-[200px]">
-                        {acc.email}
-                      </div>
-
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={(e) => handleCopy(e, acc)}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 rounded transition"
-                          title="Copy credentials"
-                        >
-                          {copiedId === acc.id ? (
-                            <>
-                              <Check className="w-3 h-3 text-emerald-600" />
-                              <span className="text-emerald-600 font-bold">Copied</span>
-                            </>
-                          ) : (
-                            <>
-                              <Copy className="w-3 h-3" />
-                              <span>Copy</span>
-                            </>
-                          )}
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleSelect(acc);
-                          }}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold text-white bg-blue-600 hover:bg-blue-700 rounded transition"
-                        >
-                          Fill & Login →
-                        </button>
-                      </div>
+                    <div className="pt-1.5 border-t border-gray-100 flex items-center justify-between text-[11px] font-mono text-gray-600">
+                      <span>{acc.phone || acc.email}</span>
+                      <span className="text-blue-600 font-sans font-medium text-[11px]">Use &rarr;</span>
                     </div>
                   </div>
                 );

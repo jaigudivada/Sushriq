@@ -1,50 +1,42 @@
 import React from 'react';
-import { LoginPanel } from './LoginPanel';
+import { Link } from 'react-router-dom';
 
 export const HeroSection: React.FC = () => {
   return (
-    <section className="relative bg-white pt-10 pb-16 sm:pt-16 sm:pb-20 overflow-hidden">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6">
-        {/* Navigation Header */}
-        <div className="flex items-center justify-between pb-8 mb-10 border-b border-[#E2E4E9] js-hero-item">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-lg bg-[#2563EB] text-white flex items-center justify-center font-bold text-lg">
-              M
-            </div>
-            <span className="text-xl font-bold tracking-tight text-[#1A1D23]">MediPass</span>
-          </div>
+    <section className="py-16 sm:py-24 text-center">
+      <div className="max-w-[760px] mx-auto px-4 space-y-6">
+        
+        {/* Title: max 40px semibold, sentence case, no gradient words */}
+        <h1 className="text-3xl sm:text-[40px] sm:leading-[48px] font-semibold text-[#0F172A] -tracking-[0.01em]">
+          Medical records and hospital access management
+        </h1>
 
-          <div className="flex items-center gap-2 text-xs font-semibold text-gray-500">
-            <span>Portable Health Passport & Access System</span>
-          </div>
+        {/* Subtitle: 15px body, max 60ch */}
+        <p className="text-[15px] sm:text-[16px] leading-6 text-[#475569] max-w-[60ch] mx-auto">
+          A single verification system for patient check-in, prescription history, and staff desk routing across departments.
+        </p>
+
+        {/* Action row: one primary button + one text link */}
+        <div className="flex items-center justify-center gap-6 pt-2">
+          <Link
+            to="/login"
+            className="inline-flex items-center justify-center h-10 px-5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[15px] font-medium transition-colors no-underline cursor-pointer"
+          >
+            Sign in
+          </Link>
+          <a
+            href="#solutions"
+            className="text-[15px] font-medium text-[#2563EB] hover:text-[#1D4ED8] transition-colors no-underline cursor-pointer"
+          >
+            Explore solutions
+          </a>
         </div>
 
-        {/* Hero Content Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
-          {/* Left Column: Product Focus */}
-          <div className="lg:col-span-7 text-left space-y-5">
-            <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#1A1D23] leading-[1.15] js-hero-item">
-              Medical records and hospital access management
-            </h1>
+        {/* Trust points as a single muted line separated by dots */}
+        <p className="text-[13px] text-[#94A3B8] pt-4">
+          Phone OTP verification &middot; Hospital roster access &middot; OPD queue integration
+        </p>
 
-            <p className="text-base sm:text-lg text-[#525866] max-w-xl leading-relaxed js-hero-item">
-              A single verification system for patient check-in, prescription history, and staff desk routing across departments.
-            </p>
-
-            <div className="pt-3 flex flex-wrap items-center gap-6 text-xs font-medium text-[#525866] js-hero-item">
-              <span className="text-[#1A1D23]">Phone OTP Verification</span>
-              <span className="text-[#E2E4E9]">•</span>
-              <span className="text-[#1A1D23]">Hospital Roster Access</span>
-              <span className="text-[#E2E4E9]">•</span>
-              <span className="text-[#1A1D23]">OPD Queue Integration</span>
-            </div>
-          </div>
-
-          {/* Right Column: Hero Embedded Login Panel */}
-          <div className="lg:col-span-5 flex justify-center lg:justify-end js-hero-item">
-            <LoginPanel />
-          </div>
-        </div>
       </div>
     </section>
   );

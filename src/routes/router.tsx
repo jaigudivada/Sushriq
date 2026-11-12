@@ -2,6 +2,7 @@ import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 
 import LandingPage from '../pages/LandingPage';
+import LoginPage from '../pages/LoginPage';
 import PatientDashboard from '../pages/patient/PatientDashboard';
 import DoctorDashboard from '../pages/doctor/DoctorDashboard';
 import DoctorPatientDetail from '../pages/doctor/DoctorPatientDetail';
@@ -9,18 +10,40 @@ import ReceptionDashboard from '../pages/reception/ReceptionDashboard';
 import AdminDashboard from '../pages/admin/AdminDashboard';
 import MainAdminDashboard from '../pages/admin/MainAdminDashboard';
 import HospitalAdminDashboard from '../pages/admin/HospitalAdminDashboard';
+import ProfilePage from '../pages/profile/ProfilePage';
+import ForbiddenPage from '../pages/ForbiddenPage';
+
+import ProcedurePricingPage from '../pages/solutions/ProcedurePricingPage';
+import TeleSpecialistPage from '../pages/solutions/TeleSpecialistPage';
+import EmergencyPassportPage from '../pages/solutions/EmergencyPassportPage';
+import PharmaComparisonPage from '../pages/solutions/PharmaComparisonPage';
+
 import { RequireAuth } from '../components/auth/RequireAuth';
 import { useAuth } from '../context/AuthContext';
 
 export default function AppRoutes() {
-  const { currentPatient, currentStaff, role } = useAuth();
-  const isLoggedIn = !!currentPatient || !!currentStaff;
+  const { user, status } = useAuth();
 
   return (
     <Routes>
-      {/* Public Landing & Login */}
+      {/* Public Pages */}
       <Route path="/" element={<LandingPage />} />
-      <Route path="/login" element={<Navigate to="/" replace />} />
+      <Route path="/login" element={<LoginPage />} />
+
+      {/* Solutions Directory */}
+      <Route path="/pricing-transparency" element={<ProcedurePricingPage />} />
+      <Route path="/pricing" element={<Navigate to="/pricing-transparency" replace />} />
+
+      <Route path="/tele-specialists" element={<TeleSpecialistPage />} />
+      <Route path="/telemedicine" element={<Navigate to="/tele-specialists" replace />} />
+
+      <Route path="/emergency-passport" element={<EmergencyPassportPage />} />
+      <Route path="/passport" element={<Navigate to="/emergency-passport" replace />} />
+
+      <Route path="/pharmacy-comparison" element={<PharmaComparisonPage />} />
+      <Route path="/pharmacy" element={<Navigate to="/pharmacy-comparison" replace />} />
+
+      <Route path="/403" element={<ForbiddenPage />} />
 
       {/* Main Admin Route */}
       <Route
@@ -42,7 +65,7 @@ export default function AppRoutes() {
         }
       />
 
-      {/* General Admin Route */}
+      {/* Admin Landing / Dispatcher */}
       <Route
         path="/admin"
         element={
@@ -70,6 +93,7 @@ export default function AppRoutes() {
           </RequireAuth>
         }
       />
+
       <Route
         path="/doctor/patient/:opNumber"
         element={
@@ -89,11 +113,25 @@ export default function AppRoutes() {
         }
       />
 
-      {/* Catch-all: Redirect based on role or to login */}
+      {/* Common Profile Route */}
+      <Route
+        path="/profile"
+        element={
+          <RequireAuth>
+            <ProfilePage />
+          </RequireAuth>
+        }
+      />
+
+      {/* Catch-all */}
       <Route
         path="*"
         element={
-          isLoggedIn && role ? (
+          status === 'loading' ? (
+            <div className="min-h-screen bg-canvas flex flex-col items-center justify-center font-sans">
+              <div className="w-8 h-8 border-2 border-accent border-t-transparent rounded-full animate-spin" />
+            </div>
+          ) : status === 'authenticated' && user ? (
             <Navigate
               to={
                 {
@@ -103,7 +141,7 @@ export default function AppRoutes() {
                   doctor: '/doctor',
                   receptionist: '/reception',
                   patient: '/patient',
-                }[role] || '/'
+                }[user.role] || '/'
               }
               replace
             />

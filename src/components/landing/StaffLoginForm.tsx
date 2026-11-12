@@ -27,16 +27,15 @@ export const StaffLoginForm: React.FC<StaffLoginFormProps> = ({
     if (presetPassword) setPassword(presetPassword);
   }, [presetEmail, presetPassword]);
 
-  const doLogin = async (emailToUse: string, passToUse: string) => {
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email.trim() || !password) return;
+
     setLoading(true);
     setError(null);
-    setEmail(emailToUse);
-    setPassword(passToUse);
 
     try {
-      const staffMember = await loginStaff(emailToUse.trim(), passToUse);
-      const userRole = staffMember?.role || role;
-
+      const user = await loginStaff(email.trim(), password);
       const routeMap: Record<string, string> = {
         doctor: '/doctor',
         receptionist: '/reception',
@@ -44,42 +43,30 @@ export const StaffLoginForm: React.FC<StaffLoginFormProps> = ({
         hospital_admin: '/admin/hospital',
         admin: '/admin/main',
       };
-      navigate(routeMap[userRole] || '/admin/main', { replace: true });
+      const dest = user.mustChangePassword ? '/profile' : routeMap[user.role] || '/';
+      navigate(dest, { replace: true });
     } catch (err: any) {
-      console.error('[StaffLoginForm] Login error:', err);
-
-      if (err.code === 'auth/operation-not-allowed') {
-        setError('Email/Password sign-in is not enabled in Firebase Console.');
-        setLoading(false);
-        return;
-      }
       setError(err.message || 'Invalid email or password.');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!email.trim() || !password) return;
-    doLogin(email, password);
-  };
-
   const roleTitles: Record<typeof role, string> = {
-    doctor: 'Doctor Portal',
-    receptionist: 'Desk Reception Portal',
-    main_admin: 'Main Admin Portal',
-    hospital_admin: 'Hospital Admin Portal',
-    admin: 'Admin Portal',
+    doctor: 'Doctor portal',
+    receptionist: 'Desk reception portal',
+    main_admin: 'Main admin portal',
+    hospital_admin: 'Hospital admin portal',
+    admin: 'Admin portal',
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 font-sans">
       <form onSubmit={handleSubmit} className="space-y-3">
         <Input
-          label={`${roleTitles[role]} Email`}
+          label={`${roleTitles[role]} email`}
           type="email"
-          placeholder="name@hospital.com"
+          placeholder="name@hospital.demo"
           value={email}
           onChange={(e) => {
             setEmail(e.target.value);
@@ -100,11 +87,21 @@ export const StaffLoginForm: React.FC<StaffLoginFormProps> = ({
           required
         />
 
-        {error && <p className="text-xs text-red-500 font-medium">{error}</p>}
+        {error && (
+          <div className="p-3 rounded-lg text-12 font-medium bg-red-50 text-red-800 border border-red-200">
+            {error}
+          </div>
+        )}
 
-        <Button type="submit" variant="primary" size="lg" className="w-full" disabled={loading}>
-          {loading ? 'Signing in...' : 'Sign in'}
-        </Button>
+        <div className="pt-1">
+          <Button
+            type="submit"
+            className="w-full text-14"
+            disabled={loading}
+          >
+            {loading ? 'Signing in...' : `Sign in as ${role.replace('_', ' ')}`}
+          </Button>
+        </div>
       </form>
     </div>
   );
