@@ -34,7 +34,15 @@ export const AppFooter: React.FC = () => {
         {/* Team Yodha & JAI VERSE credit line */}
         <div className="pt-4 border-t border-[#F1F5F9] flex flex-col sm:flex-row items-start sm:items-center justify-between text-[12px] text-[#64748B] gap-2">
           <div>
-            Built with pride by <span className="font-bold text-[#0A0A0C]">Team Yodha</span> &bull; Powered by <span className="font-bold text-[#FF5C00]">JAI VERSE</span>
+            Built with pride by <span className="font-bold text-[#0A0A0C]">Team Yodha</span> &bull; Powered by{' '}
+            <a
+              href="https://instagram.com/_jai_verse"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-bold text-[#FF5C00] hover:text-[#E04F00] underline underline-offset-2 transition-colors inline-flex items-center"
+            >
+              JAI VERSE
+            </a>
           </div>
           <div>
             &copy; 2026 Sushriq Healthcare &bull; All rights reserved.
