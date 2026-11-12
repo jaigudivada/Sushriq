@@ -36,7 +36,7 @@ export const AppFooter: React.FC = () => {
           <div>
             Built with pride by <span className="font-bold text-[#0A0A0C]">Team Yodha</span> &bull; Powered by{' '}
             <a
-              href="https://instagram.com/_jai_verse"
+              href="https://www.instagram.com/_jai_verse"
               target="_blank"
               rel="noopener noreferrer"
               className="font-bold text-[#FF5C00] hover:text-[#E04F00] underline underline-offset-2 transition-colors inline-flex items-center"
