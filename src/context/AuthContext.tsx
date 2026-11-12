@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { authApi } from '../lib/api';
+import { localDb } from '../lib/localStorageDb';
 
 export type UserRole = 'patient' | 'doctor' | 'receptionist' | 'main_admin' | 'hospital_admin' | 'admin';
 
@@ -28,6 +29,7 @@ export interface AuthContextType {
   requestOtp: (phone: string) => Promise<{ message: string; devOtp?: string }>;
   verifyOtp: (phone: string, code: string) => Promise<{ requiresRegistration?: boolean; phone?: string; user?: UserSession }>;
   registerPatient: (data: any) => Promise<UserSession>;
+  loginAsDemo: (role: UserRole) => UserSession;
   logout: () => Promise<void>;
   refreshAuth: () => Promise<void>;
 }
@@ -35,9 +37,11 @@ export interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<UserSession | null>(null);
-  const [patient, setPatient] = useState<any | null>(null);
-  const [status, setStatus] = useState<AuthStatus>('loading');
+  // Synchronously initialize from local storage session so there is zero flash/delay
+  const initialSession = localDb.getSession();
+  const [user, setUser] = useState<UserSession | null>(initialSession?.user || null);
+  const [patient, setPatient] = useState<any | null>(initialSession?.patient || null);
+  const [status, setStatus] = useState<AuthStatus>(initialSession?.user ? 'authenticated' : 'anonymous');
   const [isHospitalInactive] = useState<boolean>(false);
 
   const fetchSession = useCallback(async () => {
@@ -78,6 +82,65 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const loginAsDemo = (targetRole: UserRole): UserSession => {
+    let targetUser: any = null;
+    let targetPatient: any = null;
+
+    if (targetRole === 'patient') {
+      targetUser = {
+        id: 'pat-rahul',
+        role: 'patient',
+        name: 'Rahul Mehra',
+        email: 'rahul.mehra@demo.in',
+        phone: '+91 98765 43210',
+        status: 'active',
+      };
+      targetPatient = localDb.findPatientById('pat-rahul') || localDb.getPatients()[0];
+    } else if (targetRole === 'doctor') {
+      targetUser = localDb.findUserByEmail('dr.vikram@apollo.demo') || {
+        id: 'doc-vikram',
+        role: 'doctor',
+        name: 'Dr. Vikramaditya Reddy',
+        email: 'dr.vikram@apollo.demo',
+        hospitalId: 'hosp-apollo',
+        status: 'active',
+      };
+    } else if (targetRole === 'receptionist') {
+      targetUser = localDb.findUserByEmail('reception@apollo.demo') || {
+        id: 'rec-priya',
+        role: 'receptionist',
+        name: 'Priya Verma',
+        email: 'reception@apollo.demo',
+        hospitalId: 'hosp-apollo',
+        status: 'active',
+      };
+    } else if (targetRole === 'hospital_admin') {
+      targetUser = localDb.findUserByEmail('admin@apollo.demo') || {
+        id: 'admin-apollo',
+        role: 'hospital_admin',
+        name: 'Apollo Hospital Admin',
+        email: 'admin@apollo.demo',
+        hospitalId: 'hosp-apollo',
+        status: 'active',
+      };
+    } else {
+      // main_admin
+      targetUser = localDb.findUserByEmail('admin@sushriq.demo') || {
+        id: 'admin-main',
+        role: 'main_admin',
+        name: 'Super Main Admin',
+        email: 'admin@sushriq.demo',
+        status: 'active',
+      };
+    }
+
+    localDb.setSession(targetUser, targetPatient);
+    setUser(targetUser);
+    setPatient(targetPatient);
+    setStatus('authenticated');
+    return targetUser;
+  };
+
   const requestOtp = async (phone: string) => {
     return authApi.requestOtp(phone);
   };
@@ -108,7 +171,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       const res = await authApi.registerPatient(data);
       setUser(res.user);
-      setPatient(res.patient || null);
+      setPatient(res.patient);
       setStatus('authenticated');
       return res.user;
     } catch (err) {
@@ -128,34 +191,32 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const role = user?.role || null;
-  const hospitalId = user?.hospitalId || null;
+  const refreshAuth = async () => {
+    await fetchSession();
+  };
 
-  return (
-    <AuthContext.Provider
-      value={{
-        user,
-        patient,
-        status,
-        role,
-        hospitalId,
-        isHospitalInactive,
-        isLoading: status === 'loading',
-        isAuthenticated: status === 'authenticated',
-        loginStaff,
-        requestOtp,
-        verifyOtp,
-        registerPatient,
-        logout,
-        refreshAuth: fetchSession,
-      }}
-    >
-      {children}
-    </AuthContext.Provider>
-  );
+  const value: AuthContextType = {
+    user,
+    patient,
+    status,
+    role: user?.role || null,
+    hospitalId: user?.hospitalId || null,
+    isHospitalInactive,
+    isLoading: status === 'loading',
+    isAuthenticated: status === 'authenticated' && !!user,
+    loginStaff,
+    requestOtp,
+    verifyOtp,
+    registerPatient,
+    loginAsDemo,
+    logout,
+    refreshAuth,
+  };
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 
-export const useAuth = (): AuthContextType => {
+export const useAuth = () => {
   const context = useContext(AuthContext);
   if (!context) {
     throw new Error('useAuth must be used within an AuthProvider');

@@ -35,9 +35,8 @@ export const LoginPanel: React.FC = () => {
         </TabsContent>
       </Tabs>
 
-      <div className="pt-2 text-center border-t border-[#E8ECF3]">
-        <DemoCredentialsButton />
-      </div>
+      {/* Clean static inline demo accounts: NO OVERLAY, NO POPUP, NO GRADIENT */}
+      <DemoCredentialsButton />
     </div>
   );
 };

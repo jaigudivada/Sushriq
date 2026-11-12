@@ -27,31 +27,31 @@ export default function LoginPage() {
   }, [status, user, navigate, location]);
 
   return (
-    <div className="min-h-screen bg-canvas flex flex-col antialiased animate-page-enter">
+    <div className="min-h-screen bg-white flex flex-col antialiased">
       <AppHeader />
 
-      <main className="flex-1 flex items-center justify-center px-4 py-12 sm:py-16">
-        <div className="w-full max-w-[400px] space-y-6 text-center">
-          {/* Logo & Title */}
-          <div className="space-y-1.5">
+      <main className="flex-1 flex items-center justify-center px-4 py-8 sm:py-12">
+        <div className="w-full max-w-[480px] space-y-5 text-center">
+          {/* Logo & Title - NO GRADIENTS */}
+          <div className="space-y-1">
             <Link to="/" className="inline-flex items-center gap-2 no-underline">
-              <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-[#0E9F8E] via-[#2563EB] to-[#5B3FD0] flex items-center justify-center text-white text-xs font-semibold">
+              <div className="w-8 h-8 rounded-lg bg-[#FF5C00] flex items-center justify-center text-white text-sm font-bold shadow-xs">
                 S
               </div>
-              <span className="font-semibold text-17 text-ink tracking-tight">
-                Sushriq
+              <span className="font-bold text-[18px] text-[#0A0A0C] tracking-tight">
+                SUSH<span className="text-[#FF5C00]">RIQ</span>
               </span>
             </Link>
-            <h1 className="text-24 font-semibold text-ink">
-              Sign in
+            <h1 className="text-[22px] font-bold text-[#0A0A0C]">
+              Sign in to Sushriq
             </h1>
-            <p className="text-14 text-muted">
-              Select your role to access your account.
+            <p className="text-[13px] text-[#64748B]">
+              Select your role or click instant demo access below.
             </p>
           </div>
 
-          {/* Form wrapper */}
-          <div className="border border-border rounded-xl p-6 bg-canvas text-left">
+          {/* Form wrapper - NO OVERLAYS */}
+          <div className="border border-[#E5E7EB] rounded-2xl p-5 sm:p-6 bg-white text-left shadow-xs">
             <LoginPanel />
           </div>
         </div>
