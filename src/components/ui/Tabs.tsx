@@ -43,8 +43,8 @@ export const TabsList: React.FC<{ children: React.ReactNode; className?: string 
     <div
       className={clsx(
         isSegmented
-          ? 'flex items-center p-1 bg-[#F8FAFC] border border-[#E8ECF3] rounded-lg gap-1 w-full'
-          : 'flex items-center border-b border-[#E8ECF3] gap-6 w-full overflow-x-auto',
+          ? 'flex items-center p-1 bg-[#F8FAFC] border border-[#E5E7EB] rounded-lg gap-1 w-full'
+          : 'flex items-center border-b border-[#E5E7EB] gap-6 w-full overflow-x-auto',
         className
       )}
     >
@@ -82,12 +82,12 @@ export const TabsTrigger: React.FC<TabsTriggerProps> = ({
         className={clsx(
           'flex-1 flex items-center justify-center gap-1.5 py-1.5 px-3 text-[13px] font-medium rounded-md transition-colors cursor-pointer select-none min-h-[36px]',
           isActive
-            ? 'bg-white text-[#0F172A] shadow-xs'
-            : 'text-[#475569] hover:text-[#0F172A]',
+            ? 'bg-white text-[#0A0A0C] shadow-xs border border-[#E5E7EB]'
+            : 'text-[#475569] hover:text-[#0A0A0C]',
           className
         )}
       >
-        {icon && <span className={clsx(isActive ? 'text-[#2563EB]' : 'text-[#94A3B8]')}>{icon}</span>}
+        {icon && <span className={clsx(isActive ? 'text-[#FF5C00]' : 'text-[#94A3B8]')}>{icon}</span>}
         <span>{children}</span>
       </button>
     );
@@ -102,12 +102,12 @@ export const TabsTrigger: React.FC<TabsTriggerProps> = ({
       className={clsx(
         'relative flex items-center gap-1.5 py-3 text-[14px] font-medium transition-colors cursor-pointer select-none border-b-2 -mb-[1px]',
         isActive
-          ? 'text-[#0F172A] border-[#2563EB]'
-          : 'text-[#475569] hover:text-[#0F172A] border-transparent',
+          ? 'text-[#0A0A0C] border-[#FF5C00]'
+          : 'text-[#475569] hover:text-[#0A0A0C] border-transparent',
         className
       )}
     >
-      {icon && <span className={clsx(isActive ? 'text-[#2563EB]' : 'text-[#94A3B8]')}>{icon}</span>}
+      {icon && <span className={clsx(isActive ? 'text-[#FF5C00]' : 'text-[#94A3B8]')}>{icon}</span>}
       <span>{children}</span>
     </button>
   );

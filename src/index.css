@@ -3,28 +3,32 @@
 @theme {
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 
-  --color-accent: #2563EB;
-  --color-accent-hover: #1D4ED8;
-  --color-accent-tint: #EFF4FF;
+  --color-accent: #FF5C00;
+  --color-accent-hover: #E04F00;
+  --color-accent-tint: #FFF4ED;
 
-  --color-ink: #0F172A;
+  --color-ink: #0A0A0C;
   --color-body: #475569;
   --color-muted: #94A3B8;
-  --color-border: #E8ECF3;
+  --color-border: #E5E7EB;
   --color-canvas: #FFFFFF;
   --color-surface: #F8FAFC;
+  --color-dark: #0A0A0C;
+  --color-dark-surface: #121316;
 }
 
 :root {
-  --accent: #2563EB;
-  --accent-hover: #1D4ED8;
-  --accent-tint: #EFF4FF;
-  --ink: #0F172A;
+  --accent: #FF5C00;
+  --accent-hover: #E04F00;
+  --accent-tint: #FFF4ED;
+  --ink: #0A0A0C;
   --body: #475569;
   --muted: #94A3B8;
-  --border: #E8ECF3;
+  --border: #E5E7EB;
   --canvas: #FFFFFF;
   --surface: #F8FAFC;
+  --dark: #0A0A0C;
+  --dark-surface: #121316;
 }
 
 @layer base {
@@ -40,9 +44,38 @@
   }
 
   h1, h2, h3, h4, h5, h6 {
-    color: #0F172A;
+    color: #0A0A0C;
     font-weight: 600;
   }
+}
+
+/* Technical grid backgrounds matching Aditya Hackathon style */
+.tech-grid {
+  background-image: linear-gradient(to right, rgba(0, 0, 0, 0.04) 1px, transparent 1px),
+                    linear-gradient(to bottom, rgba(0, 0, 0, 0.04) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.tech-grid-dark {
+  background-image: linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+                    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+/* Outline typography accents */
+.font-outline {
+  color: transparent;
+  -webkit-text-stroke: 1.5px #0A0A0C;
+}
+
+.font-outline-light {
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(255, 255, 255, 0.08);
+}
+
+.font-outline-orange {
+  color: transparent;
+  -webkit-text-stroke: 1.5px #FF5C00;
 }
 
 /* Page title standard: 32px/40px semibold (28px mobile) */
@@ -50,7 +83,7 @@
   font-size: 28px;
   line-height: 36px;
   font-weight: 600;
-  color: #0F172A;
+  color: #0A0A0C;
   letter-spacing: -0.01em;
 }
 @media (min-width: 640px) {
@@ -65,7 +98,7 @@
   font-size: 20px;
   line-height: 28px;
   font-weight: 600;
-  color: #0F172A;
+  color: #0A0A0C;
 }
 
 /* Card title standard: 16px/24px medium */
@@ -73,7 +106,7 @@
   font-size: 16px;
   line-height: 24px;
   font-weight: 500;
-  color: #0F172A;
+  color: #0A0A0C;
 }
 
 /* Micro & body typography */
@@ -112,14 +145,14 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #E8ECF3;
+  background: #E5E7EB;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #CBD5E1;
 }
 
-/* Minimal transitions */
+/* Transitions */
 button, input, select, a, [role="tab"] {
   transition-property: color, background-color, border-color;
   transition-duration: 150ms;
