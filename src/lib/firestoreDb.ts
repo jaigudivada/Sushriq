@@ -24,6 +24,13 @@ import {
 let seedPromise: Promise<void> | null = null;
 
 /**
+ * Sanitizes document IDs to prevent path traversal ('/') or empty segment errors.
+ */
+function sanitizeId(raw: string): string {
+  return String(raw || '').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 128) || 'invalid_id';
+}
+
+/**
  * Ensures Firestore has the initial hospitals, staff, doctors, patients, queue,
  * records, and prescriptions seeded once. Safe to call concurrently.
  */
@@ -111,7 +118,7 @@ export const cloudDb = {
   },
 
   async deleteUser(id: string): Promise<void> {
-    await deleteDoc(doc(firestoreDb, 'users', id));
+    await deleteDoc(doc(firestoreDb, 'users', sanitizeId(id)));
   },
 
   // Patients
@@ -123,9 +130,10 @@ export const cloudDb = {
 
   async findPatientById(id: string): Promise<LocalPatient | undefined> {
     await ensureSeeded();
-    const direct = await getDoc(doc(firestoreDb, 'patients', id));
+    const safeId = sanitizeId(id);
+    const direct = await getDoc(doc(firestoreDb, 'patients', safeId));
     if (direct.exists()) return direct.data() as LocalPatient;
-    const q = query(collection(firestoreDb, 'patients'), where('userId', '==', id));
+    const q = query(collection(firestoreDb, 'patients'), where('userId', '==', safeId));
     const snap = await getDocs(q);
     return snap.docs[0]?.data() as LocalPatient | undefined;
   },
@@ -137,7 +145,7 @@ export const cloudDb = {
   },
 
   async addPatient(patient: LocalPatient): Promise<void> {
-    await setDoc(doc(firestoreDb, 'patients', patient.id), patient);
+    await setDoc(doc(firestoreDb, 'patients', sanitizeId(patient.id)), patient);
   },
 
   // Doctors
@@ -155,7 +163,7 @@ export const cloudDb = {
   async setDoctorAvailability(userId: string, isAvailable: boolean): Promise<void> {
     const docMeta = await this.findDoctorByUserId(userId);
     if (docMeta) {
-      await updateDoc(doc(firestoreDb, 'doctors', docMeta.id), {
+      await updateDoc(doc(firestoreDb, 'doctors', sanitizeId(docMeta.id)), {
         isAvailable,
         isOnline: isAvailable,
       });
@@ -170,11 +178,11 @@ export const cloudDb = {
   },
 
   async addHospital(hosp: LocalHospital): Promise<void> {
-    await setDoc(doc(firestoreDb, 'hospitals', hosp.id), hosp);
+    await setDoc(doc(firestoreDb, 'hospitals', sanitizeId(hosp.id)), hosp);
   },
 
   async toggleHospitalStatus(id: string): Promise<void> {
-    const ref = doc(firestoreDb, 'hospitals', id);
+    const ref = doc(firestoreDb, 'hospitals', sanitizeId(id));
     const snap = await getDoc(ref);
     if (snap.exists()) {
       const curr = snap.data().status;
@@ -183,7 +191,7 @@ export const cloudDb = {
   },
 
   async deleteHospital(id: string): Promise<void> {
-    await deleteDoc(doc(firestoreDb, 'hospitals', id));
+    await deleteDoc(doc(firestoreDb, 'hospitals', sanitizeId(id)));
   },
 
   // Queue
@@ -195,12 +203,12 @@ export const cloudDb = {
   },
 
   async addQueueEntry(entry: LocalQueueEntry): Promise<LocalQueueEntry> {
-    await setDoc(doc(firestoreDb, 'queue', entry.id), entry);
+    await setDoc(doc(firestoreDb, 'queue', sanitizeId(entry.id)), entry);
     return entry;
   },
 
   async updateQueueStatus(id: string, status: LocalQueueEntry['status']): Promise<void> {
-    await updateDoc(doc(firestoreDb, 'queue', id), { status });
+    await updateDoc(doc(firestoreDb, 'queue', sanitizeId(id)), { status });
   },
 
   // Records

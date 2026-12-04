@@ -1,6 +1,8 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { authApi } from '../lib/api';
 import { localDb } from '../lib/localStorageDb';
+import { firebaseAuth } from '../lib/firebaseAuth';
+import { signInWithEmailAndPassword } from 'firebase/auth';
 
 export type UserRole = 'patient' | 'doctor' | 'receptionist' | 'main_admin' | 'hospital_admin' | 'admin';
 
@@ -134,11 +136,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       };
     }
 
-    localDb.setSession(targetUser, targetPatient);
-    setUser(targetUser);
+    if (targetUser?.email && targetUser?.password && targetRole !== 'patient') {
+      signInWithEmailAndPassword(firebaseAuth, targetUser.email, targetUser.password).catch(() => {});
+    }
+
+    const { password: _omit, ...safeUser } = targetUser;
+    localDb.setSession(safeUser, targetPatient);
+    setUser(safeUser);
     setPatient(targetPatient);
     setStatus('authenticated');
-    return targetUser;
+    return safeUser;
   };
 
   const requestOtp = async (phone: string) => {

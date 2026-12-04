@@ -1,0 +1,91 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isNonEmptyString(val) {
+      return val is string && val.size() > 0 && val.size() <= 500;
+    }
+
+    // Hospitals directory: signed-in users can read; creation/updates require valid fields
+    match /hospitals/{hospitalId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn()
+        && isNonEmptyString(request.resource.data.name)
+        && isNonEmptyString(request.resource.data.code);
+      allow delete: if isSignedIn();
+    }
+
+    // Staff & user profiles: signed-in users only, no unauthenticated reads
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn()
+        && isNonEmptyString(request.resource.data.name)
+        && isNonEmptyString(request.resource.data.role);
+      allow delete: if isSignedIn();
+    }
+
+    // Doctors directory: signed-in users can read/update availability
+    match /doctors/{doctorId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn()
+        && isNonEmptyString(request.resource.data.name)
+        && isNonEmptyString(request.resource.data.specialty);
+      allow delete: if false;
+    }
+
+    // Patients: signed-in users only, prevent mass deletion
+    match /patients/{patientId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn()
+        && isNonEmptyString(request.resource.data.name)
+        && isNonEmptyString(request.resource.data.phone);
+      allow delete: if false;
+    }
+
+    // OPD Queue: signed-in users can read, check in, and update status
+    match /queue/{queueId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn()
+        && isNonEmptyString(request.resource.data.patientId)
+        && isNonEmptyString(request.resource.data.opNumber);
+      allow delete: if false;
+    }
+
+    // Clinical Records & Cloudinary URLs: append-only (no client deletes)
+    match /records/{recordId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && isNonEmptyString(request.resource.data.patientId)
+        && isNonEmptyString(request.resource.data.title);
+      allow update, delete: if false;
+    }
+
+    // Prescriptions: append-only (no client edits or deletes)
+    match /prescriptions/{rxId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && isNonEmptyString(request.resource.data.patientId)
+        && isNonEmptyString(request.resource.data.rxNumber);
+      allow update, delete: if false;
+    }
+
+    // Tele-consultations & chat messages
+    match /consultations/{consultationId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn();
+      allow delete: if false;
+    }
+
+    match /consultation_messages/{messageId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && isNonEmptyString(request.resource.data.consultationId)
+        && isNonEmptyString(request.resource.data.content);
+      allow update, delete: if false;
+    }
+  }
+}
