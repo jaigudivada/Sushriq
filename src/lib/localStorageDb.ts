@@ -82,6 +82,7 @@ export interface LocalRecord {
   hospitalName: string;
   doctorName: string;
   vitals?: Record<string, any>;
+  fileUrl?: string | null;
   filePath?: string | null;
   fileName?: string | null;
   createdAt: string;

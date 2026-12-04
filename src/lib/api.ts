@@ -5,6 +5,7 @@
  */
 import { localDb, LocalUser, LocalPatient, LocalDoctor, LocalQueueEntry } from './localStorageDb';
 import { PROCEDURE_PRICING_DATABASE, MEDICINE_PRICE_DATABASE } from './healthcareSolutionsData';
+import { uploadFileToCloudinary } from './cloudinary';
 import { firebaseAuth } from './firebaseAuth';
 import {
   signInWithEmailAndPassword,
@@ -490,22 +491,46 @@ export const recordsApi = {
     return localDb.getRecords(patientId);
   },
 
-  async uploadRecord(_formData: FormData) {
+  async uploadRecord(formData: FormData) {
     const id = `rec-${Date.now()}`;
+    const file = formData.get('file') as File | null;
+    const patientId = (formData.get('patientId') as string) || 'pat-rahul';
+    const docType = (formData.get('documentType') as string) || 'Clinical Document';
+    const title = (formData.get('title') as string) || (file ? file.name.replace(/\.[^/.]+$/, '') : 'Clinical Diagnostic Report');
+    const vitalsRaw = formData.get('vitals') as string | null;
+
+    let vitals: Record<string, any> | undefined;
+    if (vitalsRaw) {
+      try {
+        vitals = JSON.parse(vitalsRaw);
+      } catch {
+        vitals = undefined;
+      }
+    }
+
+    let fileUrl: string | null = null;
+    if (file && file instanceof File) {
+      fileUrl = await uploadFileToCloudinary(file, `sushriq_records/${patientId}`);
+    }
+
     const rec = {
       id,
-      patientId: 'pat-rahul',
-      type: 'Patient Uploaded Record',
-      title: 'Clinical Diagnostic Report',
+      patientId,
+      type: docType,
+      title,
       hospitalName: 'Apollo Health City',
       doctorName: 'Attending Physician',
+      vitals,
+      fileUrl,
+      filePath: fileUrl,
+      fileName: file?.name || null,
       createdAt: new Date().toISOString(),
     };
     localDb.addRecord(rec);
     return {
-      message: 'Record uploaded successfully to local storage.',
+      message: fileUrl ? 'Record uploaded to Cloudinary successfully.' : 'Record saved successfully.',
       recordId: id,
-      fileUrl: null,
+      fileUrl,
     };
   },
 };
