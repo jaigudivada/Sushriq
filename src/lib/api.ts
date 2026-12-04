@@ -1,9 +1,11 @@
 /**
- * Sushriq Client API Layer (100% Client-Side LocalStorage Engine)
- * Runs entirely in the browser with ZERO backend/cloud database dependency.
- * All mutations and reads persist in localStorage across sessions.
+ * Sushriq Client API Layer
+ * - Authentication: Firebase Auth (with .demo offline fallback)
+ * - Clinical & Operational Data: Cloud Firestore (synced across all devices)
+ * - Medical Files (PDFs / Images): Cloudinary
  */
-import { localDb, LocalUser, LocalPatient, LocalDoctor, LocalQueueEntry } from './localStorageDb';
+import { localDb, LocalUser, LocalPatient, LocalQueueEntry } from './localStorageDb';
+import { cloudDb } from './firestoreDb';
 import { PROCEDURE_PRICING_DATABASE, MEDICINE_PRICE_DATABASE } from './healthcareSolutionsData';
 import { uploadFileToCloudinary } from './cloudinary';
 import { firebaseAuth } from './firebaseAuth';
@@ -40,34 +42,33 @@ export const authApi = {
 
   async loginStaff(email: string, pass: string) {
     const cleanEmail = email.trim();
-    const localUser = localDb.findUserByEmail(cleanEmail);
+    const cloudUser = await cloudDb.findUserByEmail(cleanEmail).catch(() => undefined);
+    const fallbackUser = cloudUser || localDb.findUserByEmail(cleanEmail);
 
-    // Try Firebase Authentication first for real email accounts
     try {
       const cred = await signInWithEmailAndPassword(firebaseAuth, cleanEmail, pass);
-      const userRecord: LocalUser = localUser || {
+      const userRecord: LocalUser = fallbackUser || {
         id: cred.user.uid,
         role: 'main_admin',
         name: cred.user.displayName || cleanEmail.split('@')[0],
         email: cred.user.email || cleanEmail,
         status: 'active',
       };
-      if (!localUser) {
-        localDb.addUser(userRecord);
+      if (!cloudUser) {
+        await cloudDb.addUser(userRecord).catch(() => {});
       }
       const { password: _hidden, ...safeUser } = userRecord;
       localDb.setSession(safeUser);
       return { user: safeUser };
     } catch (fbErr: any) {
-      // Allow built-in .demo accounts to work offline against localStorage
-      if (cleanEmail.toLowerCase().endsWith('.demo') && localUser && localUser.role !== 'patient') {
-        if (localUser.status === 'inactive') {
+      if (cleanEmail.toLowerCase().endsWith('.demo') && fallbackUser && fallbackUser.role !== 'patient') {
+        if (fallbackUser.status === 'inactive') {
           throw { code: 'ACCOUNT_DISABLED', message: 'This staff account is currently inactive.' };
         }
-        if (localUser.password && localUser.password !== pass) {
+        if (fallbackUser.password && fallbackUser.password !== pass) {
           throw { code: 'INVALID_CREDENTIALS', message: 'Invalid staff email or password.' };
         }
-        const { password: _hidden, ...safeUser } = localUser;
+        const { password: _hidden, ...safeUser } = fallbackUser;
         localDb.setSession(safeUser);
         return { user: safeUser };
       }
@@ -80,7 +81,7 @@ export const authApi = {
     }
   },
 
-  async requestOtp(phone: string) {
+  async requestOtp(_phone: string) {
     return {
       message: 'OTP sent: 123456',
       devOtp: '123456',
@@ -88,11 +89,10 @@ export const authApi = {
   },
 
   async verifyOtp(phone: string, _code: string) {
-    let patient = localDb.findPatientByPhone(phone);
-    let user = localDb.findUserByPhone(phone);
+    let patient = await cloudDb.findPatientByPhone(phone);
+    let user = await cloudDb.findUserByPhone(phone);
 
     if (!patient || !user) {
-      // Create user & patient in localStorage on the fly if new
       const userId = `pat-${Date.now()}`;
       user = {
         id: userId,
@@ -120,8 +120,8 @@ export const authApi = {
           relation: 'Family',
         },
       };
-      localDb.addUser(user);
-      localDb.addPatient(patient);
+      await cloudDb.addUser(user);
+      await cloudDb.addPatient(patient);
     }
 
     localDb.setSession(user, patient);
@@ -168,8 +168,8 @@ export const authApi = {
       },
     };
 
-    localDb.addUser(user);
-    localDb.addPatient(patient);
+    await cloudDb.addUser(user);
+    await cloudDb.addPatient(patient);
     localDb.setSession(user, patient);
     return { user, patient };
   },
@@ -193,10 +193,7 @@ export const authApi = {
   },
 
   async resetPassword(userId: string, newPassword: string) {
-    const ok = localDb.updateUserPassword(userId, newPassword);
-    if (!ok) {
-      throw { code: 'USER_NOT_FOUND', message: 'User account not found.' };
-    }
+    localDb.updateUserPassword(userId, newPassword);
     return { message: 'Password reset successfully.' };
   },
 
@@ -224,25 +221,14 @@ export const authApi = {
       throw { code, message: fbErr?.message || 'Failed to send password reset email.' };
     }
   },
-
-  async confirmPasswordReset(email: string, code: string, newPassword: string) {
-    if (!newPassword || newPassword.length < 6) {
-      throw { code: 'VALIDATION_ERROR', message: 'New password must be at least 6 characters long.' };
-    }
-    const res = localDb.verifyAndResetPassword(email, code, newPassword);
-    if (!res.ok) {
-      throw { code: 'RESET_FAILED', message: res.reason || 'Failed to reset password.' };
-    }
-    return { message: 'Password has been reset. You can now sign in with your new password.' };
-  },
 };
 
 // -------------------------------------------------------------
-// HOSPITALS API
+// HOSPITALS API (Cloud Firestore)
 // -------------------------------------------------------------
 export const hospitalsApi = {
   async list() {
-    return localDb.getHospitals();
+    return cloudDb.getHospitals();
   },
 
   async create(data: {
@@ -265,32 +251,33 @@ export const hospitalsApi = {
       status: 'active' as const,
       departments: data.departments || ['General Medicine', 'Emergency Care'],
     };
-    localDb.addHospital(hosp);
+    await cloudDb.addHospital(hosp);
     return hosp;
   },
 
   async toggleStatus(id: string, _currentStatus: string) {
-    localDb.toggleHospitalStatus(id);
+    await cloudDb.toggleHospitalStatus(id);
     return { message: 'Status updated' };
   },
 
-  async delete(_id: string) {
+  async delete(id: string) {
+    await cloudDb.deleteHospital(id);
     return { message: 'Hospital removed' };
   },
 };
 
 // -------------------------------------------------------------
-// STAFF API
+// STAFF API (Cloud Firestore + Firebase Auth)
 // -------------------------------------------------------------
 export const staffApi = {
   async list(hospitalId?: string, role?: string) {
-    let users = localDb.getUsers().filter((u) => u.role !== 'patient');
+    let users = (await cloudDb.getUsers()).filter((u) => u.role !== 'patient');
     if (hospitalId) users = users.filter((u) => u.hospitalId === hospitalId);
     if (role) users = users.filter((u) => u.role === role);
 
-    const doctors = localDb.getDoctors();
+    const doctors = await cloudDb.getDoctors();
     return users.map((u) => {
-      const doc = doctors.find((d) => d.userId === u.id);
+      const docMeta = doctors.find((d) => d.userId === u.id);
       return {
         id: u.id,
         name: u.name,
@@ -298,8 +285,8 @@ export const staffApi = {
         role: u.role,
         hospital_id: u.hospitalId,
         status: u.status,
-        specialty: doc?.specialty,
-        qualifications: doc?.qualifications,
+        specialty: docMeta?.specialty,
+        qualifications: docMeta?.qualifications,
       };
     });
   },
@@ -318,30 +305,46 @@ export const staffApi = {
       id,
       name: data.name,
       email: data.email,
-      password: data.password,
       role: data.role as any,
       hospitalId: data.hospitalId,
       status: 'active',
     };
-    localDb.addUser(user);
+    await cloudDb.addUser(user);
+
+    // Also register in Firebase Auth so login & password reset work across devices
+    try {
+      const apiKey = firebaseAuth.app.options.apiKey;
+      if (apiKey) {
+        await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${apiKey}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: data.email, password: data.password, returnSecureToken: false }),
+        });
+      }
+    } catch {
+      // ignore if already exists in Firebase Auth
+    }
+
     return user;
   },
 
-  async toggleStatus(_id: string) {
+  async toggleStatus(id: string) {
+    await cloudDb.toggleUserStatus(id);
     return { message: 'Staff status updated' };
   },
 
-  async delete(_id: string) {
+  async delete(id: string) {
+    await cloudDb.deleteUser(id);
     return { message: 'Staff member removed' };
   },
 };
 
 // -------------------------------------------------------------
-// DOCTOR API
+// DOCTOR API (Cloud Firestore)
 // -------------------------------------------------------------
 export const doctorApi = {
   async getDirectory(city?: string, specialty?: string) {
-    let docs = localDb.getDoctors();
+    let docs = await cloudDb.getDoctors();
     if (city && city !== 'All cities') {
       docs = docs.filter((d) => d.city.toLowerCase() === city.toLowerCase());
     }
@@ -354,15 +357,20 @@ export const doctorApi = {
   async getMe() {
     const session = localDb.getSession();
     if (!session || !session.user) return null;
-    return localDb.findDoctorByUserId(session.user.id) || localDb.getDoctors()[0];
+    const docs = await cloudDb.getDoctors();
+    return docs.find((d) => d.userId === session.user.id) || docs[0];
   },
 
-  async setAvailability(_isAvailable: boolean) {
+  async setAvailability(isAvailable: boolean) {
+    const session = localDb.getSession();
+    if (session?.user?.id) {
+      await cloudDb.setDoctorAvailability(session.user.id, isAvailable);
+    }
     return { message: 'Availability updated' };
   },
 
   async getQueue() {
-    return localDb.getQueue();
+    return cloudDb.getQueue();
   },
 
   async getIncoming() {
@@ -371,18 +379,19 @@ export const doctorApi = {
 };
 
 // -------------------------------------------------------------
-// PATIENT API
+// PATIENT API (Cloud Firestore)
 // -------------------------------------------------------------
 export const patientApi = {
   async getMe() {
     const session = localDb.getSession();
     if (!session || !session.user) return null;
-    return localDb.findPatientById(session.user.id) || localDb.getPatients()[0];
+    return (await cloudDb.findPatientById(session.user.id)) || (await cloudDb.getPatients())[0];
   },
 
-  async search(query: string) {
-    const q = query.toLowerCase();
-    return localDb.getPatients().filter(
+  async search(queryText: string) {
+    const q = queryText.toLowerCase();
+    const all = await cloudDb.getPatients();
+    return all.filter(
       (p) =>
         p.name.toLowerCase().includes(q) ||
         p.phone.includes(q) ||
@@ -391,11 +400,11 @@ export const patientApi = {
     );
   },
 
-  async lookupPassport(query: string) {
-    const patients = await this.search(query);
-    const pat = patients[0] || localDb.getPatients()[0];
-    const records = localDb.getRecords(pat.id);
-    const prescriptions = localDb.getPrescriptions(pat.id);
+  async lookupPassport(queryText: string) {
+    const patients = await this.search(queryText);
+    const pat = patients[0] || (await cloudDb.getPatients())[0];
+    const records = await cloudDb.getRecords(pat.id);
+    const prescriptions = await cloudDb.getPrescriptions(pat.id);
 
     return {
       patient: pat,
@@ -411,9 +420,9 @@ export const patientApi = {
   },
 
   async getConsentedSummary(patientId: string) {
-    const pat = localDb.findPatientById(patientId) || localDb.getPatients()[0];
-    const records = localDb.getRecords(pat.id);
-    const prescriptions = localDb.getPrescriptions(pat.id);
+    const pat = (await cloudDb.findPatientById(patientId)) || (await cloudDb.getPatients())[0];
+    const records = await cloudDb.getRecords(pat.id);
+    const prescriptions = await cloudDb.getPrescriptions(pat.id);
 
     return {
       patient: pat,
@@ -425,11 +434,11 @@ export const patientApi = {
 };
 
 // -------------------------------------------------------------
-// QUEUE API (OPD Visits)
+// QUEUE API (OPD Visits - Cloud Firestore)
 // -------------------------------------------------------------
 export const queueApi = {
   async getHospitalQueue(hospitalId?: string) {
-    const queue = localDb.getQueue();
+    const queue = await cloudDb.getQueue();
     if (hospitalId) {
       return queue.filter((q) => q.hospitalId === hospitalId);
     }
@@ -438,19 +447,21 @@ export const queueApi = {
 
   async getActiveSession() {
     const session = localDb.getSession();
+    const queue = await cloudDb.getQueue();
     if (!session || !session.patient) {
-      return localDb.getQueue()[0] || null;
+      return queue[0] || null;
     }
-    const myQueue = localDb.getQueue().find((q) => q.patientId === session.patient.id && q.status !== 'completed');
-    return myQueue || localDb.getQueue()[0] || null;
+    const myQueue = queue.find((q) => q.patientId === session.patient.id && q.status !== 'completed');
+    return myQueue || queue[0] || null;
   },
 
   async getByOpNumber(opNumber: string) {
-    return localDb.getQueue().find((q) => q.opNumber === opNumber) || localDb.getQueue()[0];
+    const queue = await cloudDb.getQueue();
+    return queue.find((q) => q.opNumber === opNumber) || queue[0];
   },
 
   async checkIn(data: { patientId: string; hospitalId: string; doctorId?: string; vitals?: any }) {
-    const patient = localDb.findPatientById(data.patientId);
+    const patient = await cloudDb.findPatientById(data.patientId);
     const newEntry: LocalQueueEntry = {
       id: `queue-${Date.now()}`,
       opNumber: patient?.opNumber || `OP-2026-${Math.floor(1000 + Math.random() * 9000)}`,
@@ -473,22 +484,22 @@ export const queueApi = {
       registeredAt: new Date().toISOString(),
       checkedInAt: new Date().toISOString(),
     };
-    localDb.addQueueEntry(newEntry);
+    await cloudDb.addQueueEntry(newEntry);
     return newEntry;
   },
 
   async updateStatus(id: string, status: string) {
-    localDb.updateQueueStatus(id, status as any);
+    await cloudDb.updateQueueStatus(id, status as any);
     return { message: 'Status updated' };
   },
 };
 
 // -------------------------------------------------------------
-// RECORDS API
+// RECORDS API (Cloud Firestore + Cloudinary)
 // -------------------------------------------------------------
 export const recordsApi = {
   async getPatientRecords(patientId: string) {
-    return localDb.getRecords(patientId);
+    return cloudDb.getRecords(patientId);
   },
 
   async uploadRecord(formData: FormData) {
@@ -520,15 +531,15 @@ export const recordsApi = {
       title,
       hospitalName: 'Apollo Health City',
       doctorName: 'Attending Physician',
-      vitals,
+      ...(vitals ? { vitals } : {}),
       fileUrl,
       filePath: fileUrl,
       fileName: file?.name || null,
       createdAt: new Date().toISOString(),
     };
-    localDb.addRecord(rec);
+    await cloudDb.addRecord(rec);
     return {
-      message: fileUrl ? 'Record uploaded to Cloudinary successfully.' : 'Record saved successfully.',
+      message: fileUrl ? 'Record uploaded to Cloudinary and saved to Firestore.' : 'Record saved to Firestore.',
       recordId: id,
       fileUrl,
     };
@@ -536,7 +547,7 @@ export const recordsApi = {
 };
 
 // -------------------------------------------------------------
-// CONSULTATION API (Tele-Clinic)
+// CONSULTATION API (Tele-Clinic - Cloud Firestore)
 // -------------------------------------------------------------
 export const consultationApi = {
   async request(doctorId: string, consentScope = 'summary_and_prescriptions') {
@@ -551,12 +562,13 @@ export const consultationApi = {
       consentScope,
       createdAt: new Date().toISOString(),
     };
-    localDb.addConsultation(c);
+    await cloudDb.addConsultation(c);
     return c;
   },
 
   async get(id: string) {
-    const c = localDb.getConsultations().find((item) => item.id === id);
+    const all = await cloudDb.getConsultations();
+    const c = all.find((item) => item.id === id);
     if (c) return c;
     return {
       id,
@@ -569,20 +581,23 @@ export const consultationApi = {
     };
   },
 
-  async accept(_id: string) {
+  async accept(id: string) {
+    await cloudDb.updateConsultationStatus(id, 'in_progress').catch(() => {});
     return { message: 'Accepted' };
   },
 
-  async decline(_id: string) {
+  async decline(id: string) {
+    await cloudDb.updateConsultationStatus(id, 'declined').catch(() => {});
     return { message: 'Declined' };
   },
 
-  async end(_id: string) {
+  async end(id: string) {
+    await cloudDb.updateConsultationStatus(id, 'completed', { durationSeconds: 180 }).catch(() => {});
     return { message: 'Call completed', durationSeconds: 180 };
   },
 
   async getMessages(id: string) {
-    return localDb.getMessages(id);
+    return cloudDb.getMessages(id);
   },
 
   async sendMessage(id: string, content: string) {
@@ -593,7 +608,7 @@ export const consultationApi = {
       senderRole: 'patient',
       createdAt: new Date().toISOString(),
     };
-    localDb.addMessage(msg);
+    await cloudDb.addMessage(msg);
     return msg;
   },
 
@@ -612,11 +627,11 @@ export const consultationApi = {
       rxNumber,
       diagnosis: data.diagnosis,
       medications: data.medications,
-      advice: data.advice,
-      followUpDate: data.followUpDate,
+      ...(data.advice ? { advice: data.advice } : {}),
+      ...(data.followUpDate ? { followUpDate: data.followUpDate } : {}),
       createdAt: new Date().toISOString(),
     };
-    localDb.addPrescription(rx);
+    await cloudDb.addPrescription(rx);
     return { message: 'Prescription issued', rxNumber, prescriptionId: rx.id };
   },
 };
@@ -654,9 +669,8 @@ export const catalogApi = {
 // WEBSOCKET FACTORY (Browser-safe Event Dispatcher)
 // -------------------------------------------------------------
 export function createWebSocket(onMessage: (msg: any) => void): WebSocket {
-  // Safe mock WebSocket for client-only / Vercel execution
   const mockWs: any = {
-    readyState: 1, // OPEN
+    readyState: 1,
     send: (data: string) => {
       try {
         const parsed = JSON.parse(data);
@@ -678,7 +692,6 @@ export function createWebSocket(onMessage: (msg: any) => void): WebSocket {
     close: () => {},
   };
 
-  // Try real WebSocket only if backend exists on localhost
   if (typeof window !== 'undefined' && window.location.hostname === 'localhost' && window.location.port !== '5173') {
     try {
       const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
