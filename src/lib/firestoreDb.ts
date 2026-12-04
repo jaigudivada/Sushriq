@@ -9,7 +9,7 @@ import {
   query,
   where,
 } from 'firebase/firestore';
-import { firestoreDb } from './firebaseAuth';
+import { firestoreDb, firebaseAuth } from './firebaseAuth';
 import {
   localDb,
   LocalUser,
@@ -35,6 +35,9 @@ function sanitizeId(raw: string): string {
  * records, and prescriptions seeded once. Safe to call concurrently.
  */
 async function ensureSeeded(): Promise<void> {
+  if (!firebaseAuth.currentUser) {
+    return;
+  }
   if (!seedPromise) {
     seedPromise = (async () => {
       try {
@@ -75,7 +78,8 @@ async function ensureSeeded(): Promise<void> {
           }
         }
       } catch (err) {
-        console.warn('[Firestore] Seed check failed (check Firestore rules/init):', err);
+        seedPromise = null;
+        console.warn('[Firestore] Seed check failed:', err);
       }
     })();
   }

@@ -13,6 +13,7 @@ import {
   signInWithEmailAndPassword,
   sendPasswordResetEmail,
   signOut as firebaseSignOut,
+  updatePassword,
 } from 'firebase/auth';
 
 export interface ApiError {
@@ -42,18 +43,24 @@ export const authApi = {
 
   async loginStaff(email: string, pass: string) {
     const cleanEmail = email.trim();
-    const cloudUser = await cloudDb.findUserByEmail(cleanEmail).catch(() => undefined);
-    const fallbackUser = cloudUser || localDb.findUserByEmail(cleanEmail);
 
     try {
       const cred = await signInWithEmailAndPassword(firebaseAuth, cleanEmail, pass);
-      const userRecord: LocalUser = fallbackUser || {
+      const cloudUser = await cloudDb.findUserByEmail(cleanEmail).catch(() => undefined);
+      const localFallback = localDb.findUserByEmail(cleanEmail);
+      const baseUser = cloudUser || localFallback;
+
+      const userRecord: LocalUser = baseUser || {
         id: cred.user.uid,
         role: 'main_admin',
         name: cred.user.displayName || cleanEmail.split('@')[0],
         email: cred.user.email || cleanEmail,
         status: 'active',
       };
+      if (userRecord.status === 'inactive') {
+        await firebaseSignOut(firebaseAuth).catch(() => {});
+        throw { code: 'ACCOUNT_DISABLED', message: 'This staff account is currently inactive.' };
+      }
       if (!cloudUser) {
         await cloudDb.addUser(userRecord).catch(() => {});
       }
@@ -61,14 +68,18 @@ export const authApi = {
       localDb.setSession(safeUser);
       return { user: safeUser };
     } catch (fbErr: any) {
-      if (cleanEmail.toLowerCase().endsWith('.demo') && fallbackUser && fallbackUser.role !== 'patient') {
-        if (fallbackUser.status === 'inactive') {
+      if (fbErr?.code === 'ACCOUNT_DISABLED') {
+        throw fbErr;
+      }
+      const localUser = localDb.findUserByEmail(cleanEmail);
+      if (cleanEmail.toLowerCase().endsWith('.demo') && localUser && localUser.role !== 'patient') {
+        if (localUser.status === 'inactive') {
           throw { code: 'ACCOUNT_DISABLED', message: 'This staff account is currently inactive.' };
         }
-        if (fallbackUser.password && fallbackUser.password !== pass) {
+        if (localUser.password && localUser.password !== pass) {
           throw { code: 'INVALID_CREDENTIALS', message: 'Invalid staff email or password.' };
         }
-        const { password: _hidden, ...safeUser } = fallbackUser;
+        const { password: _hidden, ...safeUser } = localUser;
         localDb.setSession(safeUser);
         return { user: safeUser };
       }
@@ -187,6 +198,9 @@ export const authApi = {
     const session = localDb.getSession();
     if (!session?.user?.id) {
       throw { code: 'UNAUTHORIZED', message: 'You must be signed in to change your password.' };
+    }
+    if (firebaseAuth.currentUser) {
+      await updatePassword(firebaseAuth.currentUser, newPassword);
     }
     localDb.updateUserPassword(session.user.id, newPassword);
     return { message: 'Password updated successfully.' };
