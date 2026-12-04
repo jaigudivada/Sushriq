@@ -7,6 +7,7 @@ export interface LocalUser {
   name: string;
   email?: string | null;
   phone?: string | null;
+  password?: string;
   hospitalId?: string | null;
   status: 'active' | 'inactive';
   mustChangePassword?: boolean;
@@ -149,6 +150,15 @@ const DEFAULT_USERS: LocalUser[] = [
     role: 'main_admin',
     name: 'Super Main Admin',
     email: 'admin@sushriq.demo',
+    password: 'Sushriq#Admin2026!',
+    status: 'active',
+  },
+  {
+    id: 'admin-jai',
+    role: 'main_admin',
+    name: 'Jai Manikanta (Admin)',
+    email: 'gudivadajaimanikanta@gmail.com',
+    password: 'Sushriq#Admin2026!',
     status: 'active',
   },
   {
@@ -156,6 +166,7 @@ const DEFAULT_USERS: LocalUser[] = [
     role: 'hospital_admin',
     name: 'Apollo Hospital Admin',
     email: 'admin@apollo.demo',
+    password: 'Sushriq#Apollo2026!',
     hospitalId: 'hosp-apollo',
     status: 'active',
   },
@@ -164,6 +175,7 @@ const DEFAULT_USERS: LocalUser[] = [
     role: 'hospital_admin',
     name: 'Fortis Hospital Admin',
     email: 'admin@fortis.demo',
+    password: 'Sushriq#Fortis2026!',
     hospitalId: 'hosp-fortis',
     status: 'active',
   },
@@ -172,6 +184,7 @@ const DEFAULT_USERS: LocalUser[] = [
     role: 'doctor',
     name: 'Dr. Vikramaditya Reddy',
     email: 'dr.vikram@apollo.demo',
+    password: 'Doctor#Vikram2026!',
     hospitalId: 'hosp-apollo',
     status: 'active',
   },
@@ -180,6 +193,7 @@ const DEFAULT_USERS: LocalUser[] = [
     role: 'doctor',
     name: 'Dr. Shalini Kulkarni',
     email: 'dr.shalini@apollo.demo',
+    password: 'Doctor#Shalini2026!',
     hospitalId: 'hosp-apollo',
     status: 'active',
   },
@@ -188,6 +202,7 @@ const DEFAULT_USERS: LocalUser[] = [
     role: 'doctor',
     name: 'Dr. Aniruddha Sengupta',
     email: 'dr.aniruddha@fortis.demo',
+    password: 'Doctor#Aniruddha2026!',
     hospitalId: 'hosp-fortis',
     status: 'active',
   },
@@ -196,6 +211,7 @@ const DEFAULT_USERS: LocalUser[] = [
     role: 'doctor',
     name: 'Dr. Meera Nambiar',
     email: 'dr.meera@fortis.demo',
+    password: 'Doctor#Meera2026!',
     hospitalId: 'hosp-fortis',
     status: 'active',
   },
@@ -204,6 +220,7 @@ const DEFAULT_USERS: LocalUser[] = [
     role: 'receptionist',
     name: 'Priya Verma',
     email: 'reception@apollo.demo',
+    password: 'Reception#Priya2026!',
     hospitalId: 'hosp-apollo',
     status: 'active',
   },
@@ -212,6 +229,7 @@ const DEFAULT_USERS: LocalUser[] = [
     role: 'receptionist',
     name: 'Kavita Sharma',
     email: 'reception@fortis.demo',
+    password: 'Reception#Kavita2026!',
     hospitalId: 'hosp-fortis',
     status: 'active',
   },
@@ -466,7 +484,35 @@ class LocalStorageDatabase {
       this.setItem('prescriptions', DEFAULT_PRESCRIPTIONS);
       this.setItem('consultations', []);
       this.setItem('messages', []);
+      this.setItem('reset_codes', {});
       window.localStorage.setItem('sushriq_v2_initialized', 'true');
+    } else {
+      // Ensure existing staff users in localStorage have their default passwords if missing
+      // and merge any newly added default users (e.g. additional admins)
+      const users = this.getUsers();
+      let changed = false;
+      const updated = users.map((u) => {
+        if (u.role !== 'patient' && !u.password) {
+          const def = DEFAULT_USERS.find((d) => d.id === u.id || d.email?.toLowerCase() === u.email?.toLowerCase());
+          if (def?.password) {
+            changed = true;
+            return { ...u, password: def.password };
+          }
+        }
+        return u;
+      });
+      for (const def of DEFAULT_USERS) {
+        const exists = updated.some(
+          (u) => u.id === def.id || (def.email && u.email?.toLowerCase() === def.email.toLowerCase())
+        );
+        if (!exists) {
+          updated.push(def);
+          changed = true;
+        }
+      }
+      if (changed) {
+        this.setItem('users', updated);
+      }
     }
   }
 
@@ -494,7 +540,7 @@ class LocalStorageDatabase {
   }
 
   public findUserByEmail(email: string): LocalUser | undefined {
-    return this.getUsers().find((u) => u.email?.toLowerCase() === email.toLowerCase());
+    return this.getUsers().find((u) => u.email?.toLowerCase() === email.trim().toLowerCase());
   }
 
   public findUserByPhone(phone: string): LocalUser | undefined {
@@ -506,6 +552,60 @@ class LocalStorageDatabase {
     const users = this.getUsers();
     users.push(user);
     this.setItem('users', users);
+  }
+
+  public updateUserPassword(emailOrId: string, newPassword: string): boolean {
+    const users = this.getUsers();
+    const targetKey = emailOrId.trim().toLowerCase();
+    let updated = false;
+    const nextUsers = users.map((u) => {
+      if (u.id.toLowerCase() === targetKey || u.email?.toLowerCase() === targetKey) {
+        updated = true;
+        return { ...u, password: newPassword, mustChangePassword: false };
+      }
+      return u;
+    });
+    if (updated) {
+      this.setItem('users', nextUsers);
+    }
+    return updated;
+  }
+
+  public createPasswordResetCode(email: string): { code: string; expiresAt: number } | null {
+    const user = this.findUserByEmail(email);
+    if (!user || user.role === 'patient') {
+      return null;
+    }
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+    const expiresAt = Date.now() + 10 * 60 * 1000; // 10 minutes
+    const codes = this.getItem<Record<string, { code: string; expiresAt: number }>>('reset_codes', {});
+    codes[user.email!.toLowerCase()] = { code, expiresAt };
+    this.setItem('reset_codes', codes);
+    return { code, expiresAt };
+  }
+
+  public verifyAndResetPassword(email: string, code: string, newPassword: string): { ok: boolean; reason?: string } {
+    const key = email.trim().toLowerCase();
+    const codes = this.getItem<Record<string, { code: string; expiresAt: number }>>('reset_codes', {});
+    const entry = codes[key];
+    if (!entry) {
+      return { ok: false, reason: 'No active reset request found for this email. Please request a new code.' };
+    }
+    if (Date.now() > entry.expiresAt) {
+      delete codes[key];
+      this.setItem('reset_codes', codes);
+      return { ok: false, reason: 'Verification code has expired. Please request a new code.' };
+    }
+    if (entry.code !== code.trim()) {
+      return { ok: false, reason: 'Invalid 6-digit verification code.' };
+    }
+    const updated = this.updateUserPassword(key, newPassword);
+    if (!updated) {
+      return { ok: false, reason: 'Account not found.' };
+    }
+    delete codes[key];
+    this.setItem('reset_codes', codes);
+    return { ok: true };
   }
 
   // Patients

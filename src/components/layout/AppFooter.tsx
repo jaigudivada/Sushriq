@@ -12,7 +12,7 @@ export const AppFooter: React.FC = () => {
               S
             </div>
             <span className="font-semibold text-[#0A0A0C]">Sushriq</span>
-            <span className="text-[#64748B]">— Unified Healthcare Operating System & Offline-First Tele-Clinic.</span>
+            <span className="text-[#64748B]">— Patient Health Passport &amp; Hospital Access Control.</span>
           </div>
 
           <div className="flex flex-wrap items-center gap-5 text-[#64748B]">

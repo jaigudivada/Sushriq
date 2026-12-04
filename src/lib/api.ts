@@ -5,6 +5,12 @@
  */
 import { localDb, LocalUser, LocalPatient, LocalDoctor, LocalQueueEntry } from './localStorageDb';
 import { PROCEDURE_PRICING_DATABASE, MEDICINE_PRICE_DATABASE } from './healthcareSolutionsData';
+import { firebaseAuth } from './firebaseAuth';
+import {
+  signInWithEmailAndPassword,
+  sendPasswordResetEmail,
+  signOut as firebaseSignOut,
+} from 'firebase/auth';
 
 export interface ApiError {
   code: string;
@@ -31,14 +37,46 @@ export const authApi = {
     };
   },
 
-  async loginStaff(email: string, _pass: string) {
-    const user = localDb.findUserByEmail(email);
-    if (!user) {
-      // Auto-create or reject
-      throw { code: 'INVALID_CREDENTIALS', message: 'Invalid staff email or password.' };
+  async loginStaff(email: string, pass: string) {
+    const cleanEmail = email.trim();
+    const localUser = localDb.findUserByEmail(cleanEmail);
+
+    // Try Firebase Authentication first for real email accounts
+    try {
+      const cred = await signInWithEmailAndPassword(firebaseAuth, cleanEmail, pass);
+      const userRecord: LocalUser = localUser || {
+        id: cred.user.uid,
+        role: 'main_admin',
+        name: cred.user.displayName || cleanEmail.split('@')[0],
+        email: cred.user.email || cleanEmail,
+        status: 'active',
+      };
+      if (!localUser) {
+        localDb.addUser(userRecord);
+      }
+      const { password: _hidden, ...safeUser } = userRecord;
+      localDb.setSession(safeUser);
+      return { user: safeUser };
+    } catch (fbErr: any) {
+      // Allow built-in .demo accounts to work offline against localStorage
+      if (cleanEmail.toLowerCase().endsWith('.demo') && localUser && localUser.role !== 'patient') {
+        if (localUser.status === 'inactive') {
+          throw { code: 'ACCOUNT_DISABLED', message: 'This staff account is currently inactive.' };
+        }
+        if (localUser.password && localUser.password !== pass) {
+          throw { code: 'INVALID_CREDENTIALS', message: 'Invalid staff email or password.' };
+        }
+        const { password: _hidden, ...safeUser } = localUser;
+        localDb.setSession(safeUser);
+        return { user: safeUser };
+      }
+
+      const code = fbErr?.code || 'INVALID_CREDENTIALS';
+      if (code === 'auth/too-many-requests') {
+        throw { code, message: 'Too many failed attempts. Please try again later or reset your password.' };
+      }
+      throw { code, message: 'Invalid staff email or password.' };
     }
-    localDb.setSession(user);
-    return { user };
   },
 
   async requestOtp(phone: string) {
@@ -137,14 +175,64 @@ export const authApi = {
 
   async logout() {
     localDb.clearSession();
+    try {
+      await firebaseSignOut(firebaseAuth);
+    } catch {
+      // ignore
+    }
   },
 
-  async changePassword(_newPassword: string) {
-    return { message: 'Password updated successfully in local storage.' };
+  async changePassword(newPassword: string) {
+    const session = localDb.getSession();
+    if (!session?.user?.id) {
+      throw { code: 'UNAUTHORIZED', message: 'You must be signed in to change your password.' };
+    }
+    localDb.updateUserPassword(session.user.id, newPassword);
+    return { message: 'Password updated successfully.' };
   },
 
-  async resetPassword(_userId: string, _newPassword: string) {
-    return { message: 'Password reset successfully in local storage.' };
+  async resetPassword(userId: string, newPassword: string) {
+    const ok = localDb.updateUserPassword(userId, newPassword);
+    if (!ok) {
+      throw { code: 'USER_NOT_FOUND', message: 'User account not found.' };
+    }
+    return { message: 'Password reset successfully.' };
+  },
+
+  async requestPasswordReset(email: string) {
+    const trimmed = email.trim();
+    if (!trimmed) {
+      throw { code: 'VALIDATION_ERROR', message: 'Please enter your registered email address.' };
+    }
+    try {
+      await sendPasswordResetEmail(firebaseAuth, trimmed);
+      return {
+        message: `Password reset email sent to ${trimmed}. Check your inbox (and spam folder) and click the link to set your new password.`,
+      };
+    } catch (fbErr: any) {
+      const code = fbErr?.code || 'RESET_FAILED';
+      if (code === 'auth/user-not-found') {
+        throw { code, message: 'No Firebase Auth account found with that email address.' };
+      }
+      if (code === 'auth/invalid-email') {
+        throw { code, message: 'Please enter a valid email address.' };
+      }
+      if (code === 'auth/too-many-requests') {
+        throw { code, message: 'Too many requests. Please wait a few minutes before trying again.' };
+      }
+      throw { code, message: fbErr?.message || 'Failed to send password reset email.' };
+    }
+  },
+
+  async confirmPasswordReset(email: string, code: string, newPassword: string) {
+    if (!newPassword || newPassword.length < 6) {
+      throw { code: 'VALIDATION_ERROR', message: 'New password must be at least 6 characters long.' };
+    }
+    const res = localDb.verifyAndResetPassword(email, code, newPassword);
+    if (!res.ok) {
+      throw { code: 'RESET_FAILED', message: res.reason || 'Failed to reset password.' };
+    }
+    return { message: 'Password has been reset. You can now sign in with your new password.' };
   },
 };
 
@@ -229,6 +317,7 @@ export const staffApi = {
       id,
       name: data.name,
       email: data.email,
+      password: data.password,
       role: data.role as any,
       hospitalId: data.hospitalId,
       status: 'active',

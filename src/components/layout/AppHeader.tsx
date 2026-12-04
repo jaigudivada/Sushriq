@@ -57,9 +57,6 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
               <span className="font-bold text-[18px] text-[#0A0A0C] tracking-tight leading-none">
                 SUSH<span className="text-[#FF5C00]">RIQ</span>
               </span>
-              <span className="text-[10px] font-mono uppercase tracking-wider text-[#94A3B8] leading-tight">
-                100% LOCAL
-              </span>
             </div>
           </Link>
 
