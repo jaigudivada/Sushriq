@@ -87,11 +87,10 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
         width="100%"
         height={64}
         borderRadius={32}
-        distortionScale={-180}
-        displace={0.5}
-        backgroundOpacity={0.12}
-        saturation={1.2}
-        blur={11}
+        refraction={false}
+        backgroundOpacity={0.78}
+        saturation={1.4}
+        blur={12}
         className="max-w-[1180px] mx-auto"
       >
         <div className="w-full px-3 sm:px-5 h-full flex items-center justify-between">
