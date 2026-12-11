@@ -471,7 +471,7 @@ export default function BloodBankPage() {
                 <h2 className="text-[16px] font-semibold text-[#0F172A]">
                   Your blood requests ({mySentRequests.length})
                 </h2>
-                <div className="divide-y divide-[#E8ECF3] border border-[#E8ECF3] rounded-xl bg-white">
+                <Card className="divide-y divide-[#E8ECF3]">
                   {mySentRequests.map((req) => (
                     <div key={req.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <div>
@@ -503,7 +503,7 @@ export default function BloodBankPage() {
                       </span>
                     </div>
                   ))}
-                </div>
+                </Card>
               </div>
             )}
           </div>

@@ -65,7 +65,7 @@ export const AppFooter: React.FC = () => {
   })();
 
   return (
-    <footer className="py-8 border-t border-[#E5E7EB] text-[13px] text-[#94A3B8] bg-white">
+    <footer className="py-8 border-t border-white/60 text-[13px] text-[#94A3B8] bg-white/40 backdrop-blur-md">
       <div className="max-w-[1180px] mx-auto px-4 sm:px-6 space-y-4">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">

@@ -541,7 +541,7 @@ export default function AmbulanceServicesPage() {
             <h2 className="text-[16px] font-semibold text-[#0F172A]">
               Your ambulance dispatch bookings ({myBookings.length})
             </h2>
-            <div className="divide-y divide-[#E8ECF3] border border-[#E8ECF3] rounded-xl bg-white">
+            <Card className="divide-y divide-[#E8ECF3]">
               {myBookings.map((b) => (
                 <div
                   key={b.id}
@@ -580,7 +580,7 @@ export default function AmbulanceServicesPage() {
                   </div>
                 </div>
               ))}
-            </div>
+            </Card>
           </div>
         )}
       </div>

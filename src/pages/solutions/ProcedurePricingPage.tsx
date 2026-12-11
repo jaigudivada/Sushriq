@@ -162,46 +162,48 @@ export default function ProcedurePricingPage() {
         {/* 2-Column Clean Layout: Left Procedure List, Right Detail Panel */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 text-left items-start">
           
-          {/* Left Column: Procedure List (rows with 1px dividers, selected has #F8FAFC and left accent border) */}
-          <div className="lg:col-span-5 border border-[#E8ECF3] rounded-xl overflow-hidden divide-y divide-[#E8ECF3]">
-            <div className="p-3.5 bg-[#F8FAFC] text-[13px] font-medium text-[#0F172A]">
-              Available procedures ({filteredProcedures.length})
-            </div>
-            <div className="max-h-[620px] overflow-y-auto divide-y divide-[#E8ECF3]">
-              {filteredProcedures.map((proc) => {
-                const isSelected = selectedProcedure.id === proc.id;
-                return (
-                  <div
-                    key={proc.id}
-                    onClick={() => setSelectedProcedure(proc)}
-                    className={`p-4 cursor-pointer transition-colors ${
-                      isSelected
-                        ? 'bg-[#F8FAFC] border-l-2 border-l-[#2563EB]'
-                        : 'bg-white hover:bg-[#F8FAFC] border-l-2 border-l-transparent'
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="space-y-1">
-                        <span className="text-[15px] font-medium text-[#0F172A] block leading-snug">
-                          {proc.name}
-                        </span>
-                        <span className="text-[13px] text-[#94A3B8] block">
-                          {proc.category} &middot; Stay ~{proc.avgStayDays} {proc.avgStayDays <= 1 ? 'day' : 'days'}
+          {/* Left Column: Procedure List */}
+          <div className="lg:col-span-5">
+            <Card className="overflow-hidden divide-y divide-[#E8ECF3]">
+              <div className="p-3.5 bg-white/40 text-[13px] font-medium text-[#0F172A]">
+                Available procedures ({filteredProcedures.length})
+              </div>
+              <div className="max-h-[620px] overflow-y-auto divide-y divide-[#E8ECF3]">
+                {filteredProcedures.map((proc) => {
+                  const isSelected = selectedProcedure.id === proc.id;
+                  return (
+                    <div
+                      key={proc.id}
+                      onClick={() => setSelectedProcedure(proc)}
+                      className={`p-4 cursor-pointer transition-colors ${
+                        isSelected
+                          ? 'bg-white/60 border-l-2 border-l-[#2563EB]'
+                          : 'hover:bg-white/40 border-l-2 border-l-transparent'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="space-y-1">
+                          <span className="text-[15px] font-medium text-[#0F172A] block leading-snug">
+                            {proc.name}
+                          </span>
+                          <span className="text-[13px] text-[#94A3B8] block">
+                            {proc.category} &middot; Stay ~{proc.avgStayDays} {proc.avgStayDays <= 1 ? 'day' : 'days'}
+                          </span>
+                        </div>
+                        <span className="text-[14px] font-semibold text-[#0F172A] shrink-0 font-mono">
+                          ₹{proc.fairBenchmarkINR.toLocaleString('en-IN')}
                         </span>
                       </div>
-                      <span className="text-[14px] font-semibold text-[#0F172A] shrink-0 font-mono">
-                        ₹{proc.fairBenchmarkINR.toLocaleString('en-IN')}
-                      </span>
                     </div>
+                  );
+                })}
+                {filteredProcedures.length === 0 && (
+                  <div className="p-8 text-center text-[13px] text-[#94A3B8]">
+                    No procedures match your search.
                   </div>
-                );
-              })}
-              {filteredProcedures.length === 0 && (
-                <div className="p-8 text-center text-[13px] text-[#94A3B8]">
-                  No procedures match your search.
-                </div>
-              )}
-            </div>
+                )}
+              </div>
+            </Card>
           </div>
 
           {/* Right Column: Detail Panel */}

@@ -311,13 +311,13 @@ export default function PatientDashboard() {
           </div>
 
           {records.length === 0 ? (
-            <Card className="p-8 text-center text-13 text-[#64748B] bg-white border-[#E8ECF3]">
+            <Card className="p-8 text-center text-13 text-[#64748B]">
               No health records uploaded yet. Your clinical records will appear here after consultation check-in.
             </Card>
           ) : (
-            <div className="border border-[#E8ECF3] rounded-xl divide-y divide-[#E8ECF3] overflow-hidden bg-white shadow-sm">
+            <Card className="divide-y divide-[#E8ECF3] overflow-hidden">
               {records.map((rec) => (
-                <div key={rec.id} className="p-4 space-y-2 hover:bg-[#F8FAFC] transition-colors">
+                <div key={rec.id} className="p-4 space-y-2 hover:bg-white/40 transition-colors">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2 text-13 font-semibold text-[#0F172A]">
                       <span className="capitalize">{rec.type.replace('_', ' ')}</span>
@@ -351,7 +351,7 @@ export default function PatientDashboard() {
                   )}
                 </div>
               ))}
-            </div>
+            </Card>
           )}
         </div>
 

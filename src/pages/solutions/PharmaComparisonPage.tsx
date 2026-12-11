@@ -120,7 +120,7 @@ export default function PharmaComparisonPage() {
               Prescription catalog ({filteredMedicines.length})
             </div>
 
-            <div className="border border-border rounded-xl divide-y divide-border overflow-hidden bg-canvas max-h-[640px] overflow-y-auto">
+            <Card className="divide-y divide-border overflow-hidden max-h-[640px] overflow-y-auto">
               {filteredMedicines.length === 0 ? (
                 <div className="p-6 text-center text-13 text-muted">
                   No medicines match your search.
@@ -135,8 +135,8 @@ export default function PharmaComparisonPage() {
                       onClick={() => setSelectedMedicineId(med.id)}
                       className={`w-full text-left p-3.5 transition-colors cursor-pointer block ${
                         isSelected
-                          ? 'bg-surface border-l-2 border-l-accent'
-                          : 'hover:bg-surface/70'
+                          ? 'bg-white/60 border-l-2 border-l-accent'
+                          : 'hover:bg-white/40'
                       }`}
                     >
                       <div className="flex items-baseline justify-between gap-2">
@@ -159,7 +159,7 @@ export default function PharmaComparisonPage() {
                   );
                 })
               )}
-            </div>
+            </Card>
           </div>
 
           {/* Right Column: Detail Panel (Col 8) */}
