@@ -22,12 +22,20 @@ export default function LoginPage() {
         admin: '/admin/main',
       };
       const roleHome = roleHomeMap[user.role] || '/';
-      const publicOrSharedPaths = ['/profile', '/pricing-transparency', '/tele-specialists', '/emergency-passport', '/pharmacy-comparison'];
+      const roleAllowedSharedPaths: Record<string, string[]> = {
+        patient: ['/profile', '/pricing-transparency', '/tele-specialists', '/emergency-passport', '/pharmacy-comparison'],
+        doctor: ['/profile', '/emergency-passport'],
+        receptionist: ['/profile'],
+        hospital_admin: ['/profile'],
+        main_admin: ['/profile'],
+        admin: ['/profile'],
+      };
+      const allowedForRole = roleAllowedSharedPaths[user.role] || ['/profile'];
       const isFromAllowedForRole =
         from &&
         from !== '/login' &&
         from !== '/' &&
-        (from.startsWith(roleHome) || publicOrSharedPaths.some((p) => from.startsWith(p)));
+        (from.startsWith(roleHome) || allowedForRole.some((p) => from.startsWith(p)));
 
       navigate(isFromAllowedForRole ? from : roleHome, { replace: true });
     }

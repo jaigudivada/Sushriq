@@ -1,7 +1,21 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 
 export const SolutionsPillarsSection: React.FC = () => {
+  const { user, isAuthenticated } = useAuth();
+  const role = isAuthenticated && user ? user.role : null;
+
+  const isPillarAllowed = (id: string) => {
+    if (role === 'patient') return true;
+    if (role === 'doctor') return id === 'emergency-passport';
+    if (role === 'receptionist' || role === 'hospital_admin' || role === 'main_admin' || role === 'admin') {
+      return false;
+    }
+    // Anonymous visitor: public tools only (no emergency passport before login)
+    return id !== 'emergency-passport';
+  };
+
   const pillars = [
     {
       id: 'procedure-pricing',
@@ -62,14 +76,16 @@ export const SolutionsPillarsSection: React.FC = () => {
               <p className="text-[15px] leading-6 text-[#475569]">
                 {pillar.description}
               </p>
-              <div>
-                <Link
-                  to={pillar.linkTo}
-                  className="inline-flex items-center text-[14px] font-medium text-[#2563EB] hover:text-[#1D4ED8] no-underline"
-                >
-                  {pillar.ctaText} &rarr;
-                </Link>
-              </div>
+              {isPillarAllowed(pillar.id) && (
+                <div>
+                  <Link
+                    to={pillar.linkTo}
+                    className="inline-flex items-center text-[14px] font-medium text-[#2563EB] hover:text-[#1D4ED8] no-underline"
+                  >
+                    {pillar.ctaText} &rarr;
+                  </Link>
+                </div>
+              )}
             </div>
           ))}
         </div>
