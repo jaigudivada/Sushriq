@@ -422,7 +422,7 @@ export default function BloodBankPage() {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {matchingUserDonors.map((donor) => (
                       <Card key={donor.id} className="p-4 flex items-center justify-between gap-4">
-                        <div className="space-y-1">
+                        <div className="space-y-1 min-w-0 flex-1">
                           <div className="flex items-center gap-2">
                             <span className="inline-flex items-center justify-center px-2 py-0.5 rounded-md bg-red-50 border border-red-200 text-red-700 text-[12px] font-bold">
                               {donor.bloodGroup}
