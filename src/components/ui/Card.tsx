@@ -18,11 +18,15 @@ export const Card: React.FC<CardProps> = ({
     width="100%"
     height="auto"
     borderRadius={28}
-    distortionScale={-180}
+    borderWidth={0.09}
+    distortionScale={-200}
     displace={0.5}
-    backgroundOpacity={0.12}
-    saturation={1.2}
-    blur={11}
+    redOffset={0}
+    greenOffset={12}
+    blueOffset={24}
+    backgroundOpacity={0.08}
+    saturation={1.25}
+    blur={9}
     className={clsx(
       'glass-surface--card h-full',
       interactive && 'cursor-pointer transition-all'

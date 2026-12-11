@@ -35,11 +35,12 @@ export default function AppRoutes() {
         <Plasma
           color="#FF5C00"
           lightMode={true}
-          opacity={0.14}
+          opacity={0.26}
+          brightness={1.15}
           speed={0.8}
           scale={1.1}
           softness={0.65}
-          shine={0.8}
+          shine={0.9}
           fade={0.35}
           quality={0.65}
           mouseInteractive={true}
