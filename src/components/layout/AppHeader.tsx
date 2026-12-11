@@ -99,14 +99,19 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
           width="auto"
           height={48}
           borderRadius={24}
-          distortionScale={-40}
-          displace={0.25}
+          borderWidth={0.07}
+          distortionScale={-28}
+          displace={0.2}
           redOffset={0}
           greenOffset={2}
           blueOffset={4}
-          backgroundOpacity={0.75}
-          saturation={1.1}
-          blur={16}
+          backgroundOpacity={0.62}
+          saturation={1.15}
+          blur={14}
+          style={{
+            backdropFilter: 'blur(10px) var(--filter-id) saturate(var(--glass-saturation, 1.15))',
+            WebkitBackdropFilter: 'blur(10px) var(--filter-id) saturate(var(--glass-saturation, 1.15))',
+          }}
           className="px-2"
         >
           <nav className="flex items-center justify-center gap-5 lg:gap-6 px-4 h-full">
@@ -167,14 +172,19 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
           width="100%"
           height={60}
           borderRadius={30}
-          distortionScale={-110}
-          displace={0.4}
+          borderWidth={0.07}
+          distortionScale={-28}
+          displace={0.2}
           redOffset={0}
-          greenOffset={6}
-          blueOffset={12}
-          backgroundOpacity={0.14}
+          greenOffset={2}
+          blueOffset={4}
+          backgroundOpacity={0.62}
           saturation={1.15}
-          blur={11}
+          blur={14}
+          style={{
+            backdropFilter: 'blur(10px) var(--filter-id) saturate(var(--glass-saturation, 1.15))',
+            WebkitBackdropFilter: 'blur(10px) var(--filter-id) saturate(var(--glass-saturation, 1.15))',
+          }}
           className="w-full mx-auto"
         >
           <div className="w-full px-3 h-full flex items-center justify-between gap-2">
