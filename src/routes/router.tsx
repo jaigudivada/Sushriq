@@ -20,12 +20,14 @@ import PharmaComparisonPage from '../pages/solutions/PharmaComparisonPage';
 
 import { RequireAuth } from '../components/auth/RequireAuth';
 import { useAuth } from '../context/AuthContext';
+import { SushriqAssistant } from '../components/assistant/SushriqAssistant';
 
 export default function AppRoutes() {
   const { user, status } = useAuth();
 
   return (
-    <Routes>
+    <>
+      <Routes>
       {/* Public Pages */}
       <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<LoginPage />} />
@@ -151,5 +153,7 @@ export default function AppRoutes() {
         }
       />
     </Routes>
+    <SushriqAssistant />
+    </>
   );
 }

@@ -2,7 +2,7 @@
 
 ## 1. Context & Analysis of Existing Codebase
 
-Sushriq was originally engineered as an enterprise-grade clinical intelligence and longitudinal health record platform designed to eliminate the "clinical memory gap" (physician cognitive overload, lost follow-up notes, and lack of historical patient context). It utilizes **Vectorize Hindsight** for semantic memory banks, **Groq LLM** for clinical inference, and **Firebase Firestore** for real-time queue and session routing.
+Sushriq is engineered as a unified clinical record and hospital access platform designed to eliminate fragmented medical histories, opaque procedure billing, and regional specialist wait times. It utilizes **Firebase Authentication**, **Cloud Firestore** for multi-device clinical records and OPD queue sync, and **Cloudinary** for medical document storage.
 
 While this established a strong foundation for clinical reasoning within a participating hospital, critical macro-systemic failures in patient advocacy, pricing opacity, specialty distribution, emergency interoperability, and retail medicine markets remained unaddressed.
 

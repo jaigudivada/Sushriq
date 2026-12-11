@@ -1,0 +1,203 @@
+import React, { useState, useRef, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { AssistantMessage, sendAssistantMessage } from '../../lib/aiAssistant';
+
+export const SushriqAssistant: React.FC = () => {
+  const [isOpen, setIsOpen] = useState(false);
+  const [messages, setMessages] = useState<AssistantMessage[]>([]);
+  const [input, setInput] = useState('');
+  const [loading, setLoading] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const { user, role } = useAuth();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    }
+  }, [messages, isOpen]);
+
+  const handleSend = async (customText?: string) => {
+    const text = (customText ?? input).trim();
+    if (!text || loading) return;
+
+    const userMsg: AssistantMessage = {
+      id: `user-${Date.now()}`,
+      role: 'user',
+      content: text,
+    };
+
+    const nextHistory = [...messages, userMsg];
+    setMessages(nextHistory);
+    if (!customText) setInput('');
+    setLoading(true);
+
+    try {
+      const reply = await sendAssistantMessage(nextHistory, text, role);
+      setMessages((prev) => [...prev, reply]);
+    } catch {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `err-${Date.now()}`,
+          role: 'assistant',
+          content: 'Unable to process your request right now. Please try again.',
+        },
+      ]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleNewChat = () => {
+    setMessages([]);
+    setInput('');
+  };
+
+  const quickPrompts =
+    role === 'patient'
+      ? [
+          'Analyze my medical history and records',
+          'Check my active medicines and allergies',
+          'How do I compare medicine prices?',
+        ]
+      : [
+          'Explore Sushriq features',
+          'How does procedure pricing work?',
+          'How do I access Emergency Passport?',
+        ];
+
+  return (
+    <div className="fixed bottom-5 right-5 z-50 font-sans">
+      {!isOpen ? (
+        <button
+          type="button"
+          onClick={() => setIsOpen(true)}
+          className="h-10 px-4 rounded-lg bg-[#0A0A0C] hover:bg-[#1E293B] text-white text-[13px] font-medium border border-[#0A0A0C] cursor-pointer shadow-sm"
+        >
+          Ask Sushriq
+        </button>
+      ) : (
+        <div className="w-[340px] sm:w-[380px] h-[480px] bg-white border border-[#E5E7EB] rounded-xl flex flex-col overflow-hidden shadow-md">
+          {/* Header: clean, no icons, no badges, no eyebrows */}
+          <div className="px-4 py-3 border-b border-[#E5E7EB] flex items-center justify-between bg-white">
+            <div>
+              <div className="text-[14px] font-semibold text-[#0A0A0C]">Sushriq Assistant</div>
+              <div className="text-[11px] text-[#64748B]">
+                Private one-time session &middot; Not saved
+              </div>
+            </div>
+            <div className="flex items-center gap-3">
+              {messages.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleNewChat}
+                  className="text-[12px] font-medium text-[#64748B] hover:text-[#0A0A0C] bg-transparent border-0 p-0 cursor-pointer"
+                >
+                  New chat
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setIsOpen(false)}
+                className="text-[16px] leading-none font-medium text-[#64748B] hover:text-[#0A0A0C] bg-transparent border-0 px-1 cursor-pointer"
+                aria-label="Close assistant"
+              >
+                &times;
+              </button>
+            </div>
+          </div>
+
+          {/* Messages */}
+          <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-3 bg-[#FAFAFA]">
+            {messages.length === 0 ? (
+              <div className="space-y-3">
+                <p className="text-[13px] text-[#475569] leading-relaxed">
+                  {user
+                    ? `Hello ${user.name}. Ask me to review your medical history, explain records, or navigate Sushriq. This chat clears automatically when you leave.`
+                    : 'Ask me how to navigate Sushriq, compare procedure or medicine prices, or look up an emergency passport. This chat is private and never saved.'}
+                </p>
+                <div className="space-y-1.5 pt-1">
+                  {quickPrompts.map((prompt) => (
+                    <button
+                      key={prompt}
+                      type="button"
+                      onClick={() => handleSend(prompt)}
+                      className="w-full text-left px-3 py-2 rounded-lg bg-white border border-[#E5E7EB] hover:border-[#FF5C00] text-[12px] text-[#0A0A0C] cursor-pointer transition-colors"
+                    >
+                      {prompt}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              messages.map((msg) => (
+                <div
+                  key={msg.id}
+                  className={`flex flex-col ${
+                    msg.role === 'user' ? 'items-end' : 'items-start'
+                  }`}
+                >
+                  <div
+                    className={`max-w-[85%] px-3 py-2 rounded-lg text-[13px] leading-relaxed whitespace-pre-wrap ${
+                      msg.role === 'user'
+                        ? 'bg-[#0A0A0C] text-white'
+                        : 'bg-white border border-[#E5E7EB] text-[#0A0A0C]'
+                    }`}
+                  >
+                    {msg.content}
+                  </div>
+                  {msg.suggestedLinks && msg.suggestedLinks.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 mt-1.5">
+                      {msg.suggestedLinks.map((link) => (
+                        <button
+                          key={link.to}
+                          type="button"
+                          onClick={() => {
+                            setIsOpen(false);
+                            navigate(link.to);
+                          }}
+                          className="px-2.5 py-1 rounded-md bg-white border border-[#E5E7EB] hover:border-[#FF5C00] text-[11px] font-medium text-[#FF5C00] cursor-pointer"
+                        >
+                          Open {link.label} &rarr;
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))
+            )}
+            {loading && (
+              <div className="text-[12px] text-[#64748B]">Thinking...</div>
+            )}
+          </div>
+
+          {/* Input */}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleSend();
+            }}
+            className="p-3 border-t border-[#E5E7EB] bg-white flex items-center gap-2"
+          >
+            <input
+              type="text"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder="Ask about records or pages..."
+              className="flex-1 h-9 px-3 rounded-lg border border-[#E5E7EB] text-[13px] text-[#0A0A0C] focus:outline-none focus:border-[#FF5C00]"
+            />
+            <button
+              type="submit"
+              disabled={loading || !input.trim()}
+              className="h-9 px-3.5 rounded-lg bg-[#FF5C00] hover:bg-[#E04F00] disabled:opacity-50 text-white text-[13px] font-medium cursor-pointer border-0"
+            >
+              Send
+            </button>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+};
