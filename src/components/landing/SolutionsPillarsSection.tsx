@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { Card } from '../ui/Card';
 
 export const SolutionsPillarsSection: React.FC = () => {
   const { user, isAuthenticated } = useAuth();
@@ -63,18 +64,20 @@ export const SolutionsPillarsSection: React.FC = () => {
           </p>
         </div>
 
-        {/* 2-Column Clean Row Grid with Thin Dividers */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-10 border-t border-[#E8ECF3] pt-10">
+        {/* 2-Column Glass Card Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
           {pillars.map((pillar) => (
-            <div key={pillar.id} className="space-y-3 text-left">
-              <h3 className="card-title text-[17px] font-semibold text-[#0F172A]">
-                {pillar.title}
-              </h3>
-              <p className="text-[15px] leading-6 text-[#475569]">
-                {pillar.description}
-              </p>
+            <Card key={pillar.id} className="p-6 flex flex-col justify-between gap-4 text-left">
+              <div className="space-y-2.5">
+                <h3 className="card-title text-[17px] font-semibold text-[#0F172A]">
+                  {pillar.title}
+                </h3>
+                <p className="text-[14px] leading-6 text-[#475569]">
+                  {pillar.description}
+                </p>
+              </div>
               {isPillarAllowed(pillar.id) && (
-                <div>
+                <div className="pt-1">
                   <Link
                     to={pillar.linkTo}
                     className="inline-flex items-center text-[14px] font-medium text-[#2563EB] hover:text-[#1D4ED8] no-underline"
@@ -83,7 +86,7 @@ export const SolutionsPillarsSection: React.FC = () => {
                   </Link>
                 </div>
               )}
-            </div>
+            </Card>
           ))}
         </div>
 

@@ -1,5 +1,6 @@
 import React from 'react';
 import { clsx } from 'clsx';
+import GlassSurface from './GlassSurface';
 
 export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   children: React.ReactNode;
@@ -13,16 +14,24 @@ export const Card: React.FC<CardProps> = ({
   interactive = false,
   ...props
 }) => (
-  <div
+  <GlassSurface
+    width="100%"
+    height="auto"
+    borderRadius={20}
+    distortionScale={-140}
+    displace={0.45}
+    backgroundOpacity={0.35}
+    saturation={1.15}
+    blur={11}
     className={clsx(
-      'bg-white border border-[#E8ECF3] rounded-xl shadow-none',
-      interactive && 'hover:border-[#CBD5E1] hover:bg-[#F8FAFC] cursor-pointer transition-colors',
-      className
+      'glass-surface--card h-full border border-white/60',
+      interactive && 'hover:border-[#CBD5E1] cursor-pointer transition-all'
     )}
-    {...props}
   >
-    {children}
-  </div>
+    <div className={clsx('w-full h-full', className)} {...props}>
+      {children}
+    </div>
+  </GlassSurface>
 );
 
 export const CardHeader: React.FC<{ children: React.ReactNode; className?: string }> = ({

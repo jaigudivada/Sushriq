@@ -29,6 +29,11 @@
   z-index: 1;
 }
 
+.glass-surface--card .glass-surface__content {
+  display: block;
+  padding: 0;
+}
+
 .glass-surface--svg {
   background: light-dark(hsl(0 0% 100% / var(--glass-frost, 0)), hsl(0 0% 0% / var(--glass-frost, 0)));
   backdrop-filter: var(--filter-id, url(#glass-filter)) saturate(var(--glass-saturation, 1));
