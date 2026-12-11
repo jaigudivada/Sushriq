@@ -101,41 +101,6 @@ export const authApi = {
   },
 
   async verifyOtp(phone: string, _code: string) {
-    let patient = await cloudDb.findPatientByPhone(phone);
-    let user = await cloudDb.findUserByPhone(phone);
-
-    if (!patient || !user) {
-      const userId = `pat-${Date.now()}`;
-      user = {
-        id: userId,
-        role: 'patient',
-        name: 'Demo Patient',
-        phone,
-        status: 'active',
-      };
-      patient = {
-        id: userId,
-        userId,
-        name: 'Demo Patient',
-        phone,
-        universalHealthId: `ABHA-2026-${Math.floor(1000 + Math.random() * 9000)}-${Math.floor(1000 + Math.random() * 9000)}`,
-        opNumber: `OP-2026-${Math.floor(1000 + Math.random() * 9000)}`,
-        age: 30,
-        gender: 'Other',
-        bloodGroup: 'O+',
-        allergies: [],
-        chronicConditions: [],
-        implantedDevices: [],
-        emergencyContact: {
-          name: 'Emergency Contact',
-          phone,
-          relation: 'Family',
-        },
-      };
-      await cloudDb.addUser(user);
-      await cloudDb.addPatient(patient);
-    }
-
     const clean = phone.replace(/\D/g, '').slice(-10);
     if (clean === '9876543210') {
       await signInWithEmailAndPassword(firebaseAuth, 'rahul.mehra@demo.in', 'Patient#Rahul2026!').catch(() => {});
@@ -145,6 +110,14 @@ export const authApi = {
         await signInWithEmailAndPassword(firebaseAuth, 'rahul.mehra@demo.in', 'Patient#Rahul2026!').catch(() => {});
       });
     }
+
+    const patient = await cloudDb.findPatientByPhone(phone);
+    const user = await cloudDb.findUserByPhone(phone);
+
+    if (!patient || !user || patient.name === 'Demo Patient') {
+      return { requiresRegistration: true, phone };
+    }
+
     localDb.setSession(user, patient);
     return { user, patient: normalizePatient(patient), requiresRegistration: false };
   },
@@ -161,7 +134,14 @@ export const authApi = {
     emergencyContactPhone: string;
     emergencyContactRelation: string;
   }) {
-    const userId = `pat-${Date.now()}`;
+    if (!firebaseAuth.currentUser) {
+      await signInAnonymously(firebaseAuth).catch(async () => {
+        await signInWithEmailAndPassword(firebaseAuth, 'rahul.mehra@demo.in', 'Patient#Rahul2026!').catch(() => {});
+      });
+    }
+
+    const existing = await cloudDb.findPatientByPhone(data.phone);
+    const userId = existing?.id || `pat-${Date.now()}`;
     const user: LocalUser = {
       id: userId,
       role: 'patient',
@@ -174,14 +154,29 @@ export const authApi = {
       userId,
       name: data.name,
       phone: data.phone,
-      universalHealthId: `ABHA-2026-${Math.floor(1000 + Math.random() * 9000)}-${Math.floor(1000 + Math.random() * 9000)}`,
-      opNumber: `OP-2026-${Math.floor(1000 + Math.random() * 9000)}`,
+      universalHealthId:
+        existing?.universalHealthId ||
+        `ABHA-2026-${Math.floor(1000 + Math.random() * 9000)}-${Math.floor(1000 + Math.random() * 9000)}`,
+      opNumber:
+        existing?.opNumber ||
+        `OP-2026-${Math.floor(1000 + Math.random() * 9000)}`,
       age: data.age,
       gender: data.gender,
       bloodGroup: data.bloodGroup,
-      allergies: data.allergies ? [{ allergen: data.allergies, severity: 'MODERATE', reaction: 'Reported allergy' }] : [],
-      chronicConditions: data.chronicConditions ? [data.chronicConditions] : [],
-      implantedDevices: [],
+      allergies: data.allergies
+        ? data.allergies
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean)
+            .map((allergen) => ({ allergen, severity: 'MODERATE', reaction: 'Reported allergy' }))
+        : [],
+      chronicConditions: data.chronicConditions
+        ? data.chronicConditions
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean)
+        : [],
+      implantedDevices: existing?.implantedDevices || [],
       emergencyContact: {
         name: data.emergencyContactName,
         phone: data.emergencyContactPhone,
@@ -192,7 +187,7 @@ export const authApi = {
     await cloudDb.addUser(user);
     await cloudDb.addPatient(patient);
     localDb.setSession(user, patient);
-    return { user, patient };
+    return { user, patient: normalizePatient(patient) };
   },
 
   async logout() {
@@ -481,6 +476,13 @@ export const patientApi = {
     }
     if (!pat && session.user.phone) {
       pat = await cloudDb.findPatientByPhone(session.user.phone);
+    }
+    if (
+      !pat &&
+      session.patient &&
+      (session.patient.id === session.user.id || session.patient.userId === session.user.id)
+    ) {
+      pat = session.patient;
     }
     return pat ? normalizePatient(pat) : null;
   },

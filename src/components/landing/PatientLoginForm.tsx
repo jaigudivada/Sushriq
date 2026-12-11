@@ -8,7 +8,7 @@ interface PatientLoginFormProps {
   presetPhone?: string;
 }
 
-export const PatientLoginForm: React.FC<PatientLoginFormProps> = ({ presetPhone = '9876543210' }) => {
+export const PatientLoginForm: React.FC<PatientLoginFormProps> = ({ presetPhone = '' }) => {
   const [phoneNumber, setPhoneNumber] = useState(presetPhone);
   const [otpCode, setOtpCode] = useState('123456');
   const [devOtpHint, setDevOtpHint] = useState<string | null>('123456');
@@ -17,18 +17,18 @@ export const PatientLoginForm: React.FC<PatientLoginFormProps> = ({ presetPhone 
   const [error, setError] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
 
-  // Registration Form State
-  const [regName, setRegName] = useState('Rahul Mehra');
-  const [regAge, setRegAge] = useState('34');
+  // Registration Form State (blank for new patient registration)
+  const [regName, setRegName] = useState('');
+  const [regAge, setRegAge] = useState('');
   const [regGender, setRegGender] = useState('Male');
   const [regBloodGroup, setRegBloodGroup] = useState('O+');
-  const [regAllergies, setRegAllergies] = useState('Penicillin');
-  const [regChronic, setRegChronic] = useState('Essential Hypertension');
-  const [regContactName, setRegContactName] = useState('Anjali Mehra');
-  const [regContactPhone, setRegContactPhone] = useState('9876512345');
-  const [regContactRelation, setRegContactRelation] = useState('Spouse');
+  const [regAllergies, setRegAllergies] = useState('');
+  const [regChronic, setRegChronic] = useState('');
+  const [regContactName, setRegContactName] = useState('');
+  const [regContactPhone, setRegContactPhone] = useState('');
+  const [regContactRelation, setRegContactRelation] = useState('Family');
 
-  const { requestOtp, verifyOtp, registerPatient, loginAsDemo } = useAuth();
+  const { requestOtp, verifyOtp, registerPatient } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -69,7 +69,6 @@ export const PatientLoginForm: React.FC<PatientLoginFormProps> = ({ presetPhone 
       setStep('otp');
       setInfoMsg(`OTP code sent for +91 ${phoneNumber}. (Auto-filled: 123456)`);
     } catch {
-      // Direct fallback
       setDevOtpHint('123456');
       setOtpCode('123456');
       setStep('otp');
@@ -86,20 +85,15 @@ export const PatientLoginForm: React.FC<PatientLoginFormProps> = ({ presetPhone 
     setError(null);
 
     try {
-      try {
-        const res = await verifyOtp(phoneNumber, otpCode || '123456');
-        if (res.requiresRegistration) {
-          setStep('register');
-          setInfoMsg('Mobile number verified. Please confirm your patient profile.');
-          return;
-        }
-      } catch {
-        // Fallback to local demo patient
-        loginAsDemo('patient');
+      const res = await verifyOtp(phoneNumber, otpCode || '123456');
+      if (res.requiresRegistration) {
+        setStep('register');
+        setInfoMsg('New mobile number verified. Please enter your details to create your patient account.');
+        return;
       }
       navigate('/patient', { replace: true });
     } catch (err: any) {
-      setError(err.message || 'Verification failed.');
+      setError(err.message || 'Verification failed. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -221,44 +215,105 @@ export const PatientLoginForm: React.FC<PatientLoginFormProps> = ({ presetPhone 
       {/* Step 3: Registration */}
       {step === 'register' && (
         <form onSubmit={handleRegister} className="space-y-3">
+          {infoMsg && (
+            <div className="p-2.5 rounded-lg text-[13px] font-medium bg-[#FFF4ED] text-[#FF5C00] border border-[#FFD8C2]">
+              {infoMsg}
+            </div>
+          )}
+
           <Input
             label="Full Name"
             type="text"
+            placeholder="Enter your full name"
             value={regName}
             onChange={(e) => setRegName(e.target.value)}
             required
+            autoFocus
           />
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-3 gap-2.5">
             <Input
               label="Age"
               type="number"
+              placeholder="28"
+              min={1}
+              max={120}
               value={regAge}
               onChange={(e) => setRegAge(e.target.value)}
               required
             />
+            <div>
+              <label className="block text-[13px] font-medium text-[#0F172A] mb-1">Gender</label>
+              <select
+                value={regGender}
+                onChange={(e) => setRegGender(e.target.value)}
+                className="w-full h-11 px-2.5 rounded-lg border border-[#E5E7EB] bg-white text-[14px] text-[#0F172A] focus:outline-none focus:border-[#2563EB]"
+              >
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-[13px] font-medium text-[#0F172A] mb-1">Blood Group</label>
+              <select
+                value={regBloodGroup}
+                onChange={(e) => setRegBloodGroup(e.target.value)}
+                className="w-full h-11 px-2.5 rounded-lg border border-[#E5E7EB] bg-white text-[14px] text-[#0F172A] focus:outline-none focus:border-[#2563EB]"
+              >
+                <option value="O+">O+</option>
+                <option value="O-">O-</option>
+                <option value="A+">A+</option>
+                <option value="A-">A-</option>
+                <option value="B+">B+</option>
+                <option value="B-">B-</option>
+                <option value="AB+">AB+</option>
+                <option value="AB-">AB-</option>
+              </select>
+            </div>
+          </div>
+
+          <Input
+            label="Known Allergies (optional)"
+            type="text"
+            placeholder="e.g. Penicillin, Dust (leave blank if none)"
+            value={regAllergies}
+            onChange={(e) => setRegAllergies(e.target.value)}
+          />
+
+          <Input
+            label="Chronic Conditions (optional)"
+            type="text"
+            placeholder="e.g. Diabetes, Hypertension (optional)"
+            value={regChronic}
+            onChange={(e) => setRegChronic(e.target.value)}
+          />
+
+          <div className="grid grid-cols-2 gap-2.5">
             <Input
-              label="Blood Group"
+              label="Emergency Contact Name"
               type="text"
-              value={regBloodGroup}
-              onChange={(e) => setRegBloodGroup(e.target.value)}
+              placeholder="Contact person name"
+              value={regContactName}
+              onChange={(e) => setRegContactName(e.target.value)}
+              required
+            />
+            <Input
+              label="Relation"
+              type="text"
+              placeholder="e.g. Parent, Spouse"
+              value={regContactRelation}
+              onChange={(e) => setRegContactRelation(e.target.value)}
               required
             />
           </div>
 
           <Input
-            label="Emergency Contact Name"
-            type="text"
-            value={regContactName}
-            onChange={(e) => setRegContactName(e.target.value)}
-            required
-          />
-
-          <Input
             label="Emergency Contact Phone"
             type="tel"
+            placeholder="10-digit emergency mobile number"
             value={regContactPhone}
-            onChange={(e) => setRegContactPhone(e.target.value)}
+            onChange={(e) => setRegContactPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
             required
           />
 
@@ -274,7 +329,7 @@ export const PatientLoginForm: React.FC<PatientLoginFormProps> = ({ presetPhone 
               className="w-full text-[14px] bg-[#FF5C00] hover:bg-[#E04F00] text-white font-semibold h-10 rounded-lg cursor-pointer"
               disabled={loading}
             >
-              {loading ? 'Creating...' : 'Complete & Sign In'}
+              {loading ? 'Creating Account...' : 'Create Account & Sign In'}
             </Button>
           </div>
         </form>

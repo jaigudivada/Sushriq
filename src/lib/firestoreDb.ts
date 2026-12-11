@@ -117,10 +117,8 @@ export const cloudDb = {
 
   async addUser(user: LocalUser): Promise<void> {
     const { password: _omit, ...safe } = user;
-    if (!hasFirebaseAuth()) {
-      localDb.addUser(user);
-      return;
-    }
+    localDb.addUser(user);
+    if (!hasFirebaseAuth()) return;
     await setDoc(doc(firestoreDb, 'users', sanitizeId(user.id)), safe);
   },
 
