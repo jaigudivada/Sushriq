@@ -136,7 +136,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       };
     }
 
-    if (targetUser?.email && targetUser?.password && targetRole !== 'patient') {
+    if (targetRole === 'patient') {
+      signInWithEmailAndPassword(firebaseAuth, 'rahul.mehra@demo.in', 'Patient#Rahul2026!').catch(() => {});
+    } else if (targetUser?.email && targetUser?.password) {
       signInWithEmailAndPassword(firebaseAuth, targetUser.email, targetUser.password).catch(() => {});
     }
 

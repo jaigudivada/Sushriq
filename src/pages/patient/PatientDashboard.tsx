@@ -71,17 +71,17 @@ export default function PatientDashboard() {
   if (!patient) {
     return (
       <PageContainer roleName="Patient">
-        <div className="text-center py-16 space-y-3 max-w-md mx-auto text-left">
+        <div className="text-center py-16 space-y-3 max-w-md mx-auto">
           <p className="text-15 font-semibold text-[#0F172A]">No patient record loaded</p>
           <p className="text-13 text-[#64748B]">
             Please sign in with your registered mobile phone number to view your health passport and records.
           </p>
-          <a
-            href="/"
-            className="inline-block px-4 py-2 bg-[#2563EB] text-white rounded-md text-13 font-medium hover:bg-blue-700 transition-colors"
+          <Link
+            to="/login"
+            className="inline-block px-4 py-2 bg-[#FF5C00] text-white rounded-md text-13 font-semibold hover:bg-[#E04F00] transition-colors no-underline"
           >
             Sign in with mobile OTP
-          </a>
+          </Link>
         </div>
       </PageContainer>
     );
@@ -108,8 +108,8 @@ export default function PatientDashboard() {
               </div>
               <div className="flex flex-wrap items-center gap-2 text-13 text-[#64748B]">
                 <span>{patient.phone}</span>
-                <span className="font-mono text-xs text-[#2563EB]">
-                  (UHID: {patient.universal_health_id || 'ABHA-2026-9021-4412'})
+                <span className="font-mono text-xs text-[#FF5C00]">
+                  (UHID: {patient.universalHealthId || patient.universal_health_id || 'ABHA-2026-9021-4412'})
                 </span>
                 {allergies.length > 0 && (
                   <>

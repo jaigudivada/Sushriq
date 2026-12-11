@@ -12,7 +12,7 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (status === 'authenticated' && user?.role) {
-      const from = (location.state as any)?.from?.pathname;
+      const from = (location.state as any)?.from?.pathname as string | undefined;
       const roleHomeMap: Record<string, string> = {
         patient: '/patient',
         doctor: '/doctor',
@@ -21,8 +21,15 @@ export default function LoginPage() {
         hospital_admin: '/admin/hospital',
         admin: '/admin/main',
       };
-      const target = from && from !== '/login' && from !== '/' ? from : roleHomeMap[user.role] || '/';
-      navigate(target, { replace: true });
+      const roleHome = roleHomeMap[user.role] || '/';
+      const publicOrSharedPaths = ['/profile', '/pricing-transparency', '/tele-specialists', '/emergency-passport', '/pharmacy-comparison'];
+      const isFromAllowedForRole =
+        from &&
+        from !== '/login' &&
+        from !== '/' &&
+        (from.startsWith(roleHome) || publicOrSharedPaths.some((p) => from.startsWith(p)));
+
+      navigate(isFromAllowedForRole ? from : roleHome, { replace: true });
     }
   }, [status, user, navigate, location]);
 
