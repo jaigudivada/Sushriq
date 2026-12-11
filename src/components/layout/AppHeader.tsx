@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { Menu, X, ArrowRight, ShieldCheck } from 'lucide-react';
+import GlassSurface from '../ui/GlassSurface';
 
 export interface AppHeaderProps {
   roleName?: string;
@@ -81,8 +82,18 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
   })();
 
   return (
-    <header className="bg-white sticky top-0 z-40 border-b border-[#E5E7EB] h-16">
-      <div className="max-w-[1180px] mx-auto px-4 sm:px-6 h-full flex items-center justify-between">
+    <header className="sticky top-0 z-40">
+      <GlassSurface
+        width="100%"
+        height={64}
+        borderRadius={0}
+        distortionScale={-120}
+        displace={0.4}
+        backgroundOpacity={0.65}
+        blur={11}
+        className="border-b border-[#E5E7EB]/80"
+      >
+        <div className="max-w-[1180px] w-full mx-auto px-4 sm:px-6 h-full flex items-center justify-between">
         
         {/* Brand */}
         <div className="flex items-center space-x-8">
@@ -95,7 +106,7 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
           </Link>
 
           {/* Center Navigation Links */}
-          <nav className="hidden md:flex items-center space-x-7 h-16">
+          <nav className="hidden md:flex items-center space-x-7 h-full">
             {navLinks.map((item) => (
               <Link
                 key={item.to}
@@ -157,6 +168,7 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
         </div>
 
       </div>
+      </GlassSurface>
 
       {/* Mobile Nav Dropdown */}
       {mobileMenuOpen && (

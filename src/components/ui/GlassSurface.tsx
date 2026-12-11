@@ -157,7 +157,7 @@ const sourceSize = (node: HTMLImageElement | HTMLVideoElement | HTMLCanvasElemen
   return [node.width, node.height];
 };
 
-const placeAxis = (value: string | undefined, free: number) => {
+const placeAxis = (value: string, free: number) => {
   if (!value) return free / 2;
   if (value.endsWith('%')) return (parseFloat(value) / 100) * free;
   const px = parseFloat(value);
@@ -393,22 +393,13 @@ const SHELL = '*,*::before,*::after{view-transition-name:none!important}[data-gl
 
 const MIRROR_LIMIT = 40000;
 
-const pageStyles: {
-  sheet: CSSStyleSheet | null;
-  base: CSSStyleSheet | null;
-  links: string[];
-  signature: string;
-  checked: number;
-  watcher: MutationObserver | null;
-  users: number;
-  nodes: number;
-} = {
-  sheet: null,
-  base: null,
-  links: [],
+const pageStyles = {
+  sheet: null as CSSStyleSheet | null,
+  base: null as CSSStyleSheet | null,
+  links: [] as string[],
   signature: '',
   checked: 0,
-  watcher: null,
+  watcher: null as MutationObserver | null,
   users: 0,
   nodes: 0,
 };
@@ -418,9 +409,9 @@ const ruleText = (rule: CSSRule): string => {
   try {
     let css = '';
     if (rule.styleSheet) {
-      for (const inner of rule.styleSheet.cssRules) css += ruleText(inner);
+      for (const inner of Array.from(rule.styleSheet.cssRules)) css += ruleText(inner);
     }
-    if (rule.layerName != null) css = `@layer ${rule.layerName}{${css}}`;
+    if ((rule as any).layerName != null) css = `@layer ${(rule as any).layerName}{${css}}`;
     if ((rule as any).supportsText) css = `@supports ${(rule as any).supportsText}{${css}}`;
     const media = rule.media?.mediaText;
     return media && media !== 'all' ? `@media ${media}{${css}}` : css;
@@ -432,7 +423,7 @@ const ruleText = (rule: CSSRule): string => {
 const readPageStyles = (now: number) => {
   if (pageStyles.signature && now - pageStyles.checked < 400) return;
   pageStyles.checked = now;
-  const sheets = [...document.styleSheets, ...(document.adoptedStyleSheets || [])];
+  const sheets = [...Array.from(document.styleSheets), ...Array.from(document.adoptedStyleSheets || [])];
   let signature = '';
   for (const sheet of sheets) {
     let count = -1;
@@ -441,8 +432,8 @@ const readPageStyles = (now: number) => {
     } catch {
       count = -1;
     }
-    const text = (sheet.ownerNode?.firstChild as any)?.length ?? 0;
-    signature += `${sheet.href || ''}:${count}:${text}:${sheet.disabled ? 0 : 1}:${sheet.media?.mediaText}|`;
+    const text = (sheet.ownerNode as any)?.firstChild;
+    signature += `${sheet.href || ''}:${count}:${text?.length ?? 0}:${sheet.disabled ? 0 : 1}:${sheet.media?.mediaText}|`;
   }
   if (signature === pageStyles.signature) return;
   pageStyles.signature = signature;
@@ -458,7 +449,7 @@ const readPageStyles = (now: number) => {
       continue;
     }
     let block = '';
-    for (const rule of rules) block += ruleText(rule);
+    for (const rule of Array.from(rules)) block += ruleText(rule);
     const media = sheet.media?.mediaText;
     css += media && media !== 'all' ? `@media ${media}{${block}}` : block;
   }
@@ -510,7 +501,7 @@ const findBackdrop = (glass: HTMLElement) => {
   while (node && node !== document.body && node !== document.documentElement) {
     const style = getComputedStyle(node);
     if (style.backgroundImage !== 'none' || isOpaque(style.backgroundColor)) return node;
-    for (const media of node.querySelectorAll('img, video, canvas, svg')) {
+    for (const media of Array.from(node.querySelectorAll('img, video, canvas, svg'))) {
       if (glass.contains(media)) continue;
       const rect = media.getBoundingClientRect();
       if (rect.left <= x && rect.right >= x && rect.top <= y && rect.bottom >= y) return node;
@@ -520,15 +511,7 @@ const findBackdrop = (glass: HTMLElement) => {
   return document.body;
 };
 
-const boxLine = (
-  from: Float32Array,
-  to: Float32Array,
-  start: number,
-  stride: number,
-  count: number,
-  lead: number,
-  size: number
-) => {
+const boxLine = (from: Float32Array, to: Float32Array, start: number, stride: number, count: number, lead: number, size: number) => {
   let sum = 0;
   for (let k = Math.max(0, -lead); k < Math.min(count, size - lead); k++) sum += from[start + k * stride];
   for (let i = 0; i < count; i++) {
@@ -540,7 +523,7 @@ const boxLine = (
   }
 };
 
-const calmField = (w: number, h: number, ratio: number, calm: any) => {
+const calmField = (w: number, h: number, ratio: number, calm: { blur: number; inset: number; radius: number }) => {
   const sigma = calm.blur * ratio;
   const size = Math.floor((sigma * 3 * Math.sqrt(2 * Math.PI)) / 4 + 0.5);
   const pad = sigma < 2 ? Math.ceil(sigma * 3) + 1 : Math.ceil(size * 1.5) + 2;
@@ -602,7 +585,7 @@ const calmField = (w: number, h: number, ratio: number, calm: any) => {
   return (i: number, j: number) => field[(j + pad) * gw + i + pad];
 };
 
-const innerOffset = (child: HTMLElement, parent: HTMLElement): [number, number] | null => {
+const innerOffset = (child: HTMLElement, parent: HTMLElement) => {
   if (child.offsetParent === parent && parent === document.body) {
     const rect = parent.getBoundingClientRect();
     return [child.offsetLeft - rect.left - window.scrollX, child.offsetTop - rect.top - window.scrollY];
@@ -625,7 +608,7 @@ const lensMap = (
   url: string,
   width: number,
   height: number,
-  calm: any,
+  calm: { inset: number; radius: number; blur: number; level: number; strength: number } | null,
   reach: number,
   xChannel: number,
   yChannel: number
@@ -654,7 +637,7 @@ const lensMap = (
             const at = (j * w + i) * 4;
             let cx = data[at + xChannel];
             let cy = data[at + yChannel];
-            if (still) {
+            if (still && calm) {
               const hold = calm.strength * still(i, j);
               cx = cx * (1 - hold) + calm.level * 255 * hold;
               cy = cy * (1 - hold) + calm.level * 255 * hold;
@@ -699,8 +682,8 @@ const createMirror = (glass: HTMLElement, host: HTMLElement, pick: () => HTMLEle
   let pairs = new WeakMap<Node, Node>();
   let twins = new WeakMap<Animation, Animation>();
   let extras = new Map<Animation, Animation>();
-  let media: Array<{ from: any; to: HTMLCanvasElement; stamp: number }> = [];
-  let shells: Array<[Element, Element]> = [];
+  let media: Array<{ from: HTMLVideoElement | HTMLCanvasElement; to: HTMLCanvasElement; stamp: number }> = [];
+  let shells: Array<[HTMLElement, HTMLElement]> = [];
   let links: HTMLLinkElement[] = [];
   let copy: HTMLElement | null = null;
   let frame = 0;
@@ -710,7 +693,7 @@ const createMirror = (glass: HTMLElement, host: HTMLElement, pick: () => HTMLEle
   let stale = true;
   let placed = '';
   let linked = '';
-  let nudge: [number, number] = [0, 0];
+  let nudge = [0, 0];
   let beat = 0;
   let tally = 0;
   let weight = 0;
@@ -733,16 +716,17 @@ const createMirror = (glass: HTMLElement, host: HTMLElement, pick: () => HTMLEle
       pairs.set(node, text);
       return text;
     }
+    if (node.nodeType !== 1) return null;
     const el = node as HTMLElement;
-    if (node.nodeType !== 1 || SKIPPED.has(el.tagName) || el.hasAttribute('data-glass-lens')) return null;
-    if (node === glass) {
+    if (SKIPPED.has(el.tagName) || el.hasAttribute('data-glass-lens')) return null;
+    if (el === glass) {
       const blank = el.cloneNode(false) as HTMLElement;
       blank.style.setProperty('visibility', 'hidden', 'important');
-      pairs.set(node, blank);
+      pairs.set(el, blank);
       return blank;
     }
     const tag = el.tagName;
-    let twin: HTMLElement | null = null;
+    let twin: HTMLElement;
     tally++;
     if (tag === 'VIDEO') {
       twin = document.createElement('canvas');
@@ -757,10 +741,12 @@ const createMirror = (glass: HTMLElement, host: HTMLElement, pick: () => HTMLEle
         twin.removeAttribute('srcdoc');
       }
     }
-    pairs.set(node, twin);
-    if (tag === 'VIDEO' || tag === 'CANVAS') media.push({ from: el, to: twin as HTMLCanvasElement, stamp: -1 });
+    pairs.set(el, twin);
+    if (tag === 'VIDEO' || tag === 'CANVAS') {
+      media.push({ from: el as HTMLVideoElement | HTMLCanvasElement, to: twin as HTMLCanvasElement, stamp: -1 });
+    }
     if (tag === 'VIDEO' || tag === 'CANVAS' || tag === 'IFRAME') return twin;
-    for (let child = node.firstChild; child; child = child.nextSibling) {
+    for (let child = el.firstChild; child; child = child.nextSibling) {
       const part = reflect(child);
       if (part) twin.appendChild(part);
     }
@@ -793,9 +779,9 @@ const createMirror = (glass: HTMLElement, host: HTMLElement, pick: () => HTMLEle
       fail();
     }
     if (!copy) return;
-    let top: Element = copy;
+    let top: HTMLElement = copy;
     for (let node = source.parentElement; node; node = node.parentElement) {
-      const shell = node.cloneNode(false) as Element;
+      const shell = node.cloneNode(false) as HTMLElement;
       shell.setAttribute('data-glass-shell', '');
       shell.appendChild(top);
       shells.push([node, shell]);
@@ -817,7 +803,7 @@ const createMirror = (glass: HTMLElement, host: HTMLElement, pick: () => HTMLEle
       if (theirs && mine) nudge = [theirs[0] - mine[0], theirs[1] - mine[1]];
       break;
     }
-    for (const node of source.querySelectorAll('*')) {
+    for (const node of Array.from(source.querySelectorAll('*')) as HTMLElement[]) {
       if (!node.scrollTop && !node.scrollLeft) continue;
       const twin = pairs.get(node) as HTMLElement | undefined;
       if (twin?.nodeType !== 1) continue;
@@ -851,7 +837,7 @@ const createMirror = (glass: HTMLElement, host: HTMLElement, pick: () => HTMLEle
     return box;
   };
 
-  const paintCanvas = (box: DOMRect) => {
+  const paintMedia = (box: DOMRect) => {
     if (!media.length) return;
     media = media.filter((item) => item.from.isConnected && item.to.isConnected);
     for (const item of media) {
@@ -859,11 +845,11 @@ const createMirror = (glass: HTMLElement, host: HTMLElement, pick: () => HTMLEle
       const rect = from.getBoundingClientRect();
       if (rect.right < box.left || rect.left > box.right || rect.bottom < box.top || rect.top > box.bottom) continue;
       const video = from.tagName === 'VIDEO';
-      if (video && from.readyState < 2) continue;
-      const stamp = video ? from.currentTime : -1;
+      if (video && (from as HTMLVideoElement).readyState < 2) continue;
+      const stamp = video ? (from as HTMLVideoElement).currentTime : -1;
       if (video && stamp === item.stamp) continue;
-      const width = video ? from.videoWidth : from.width;
-      const height = video ? from.videoHeight : from.height;
+      const width = video ? (from as HTMLVideoElement).videoWidth : (from as HTMLCanvasElement).width;
+      const height = video ? (from as HTMLVideoElement).videoHeight : (from as HTMLCanvasElement).height;
       if (!width || !height) continue;
       const fit = Math.min(1, 1600 / Math.max(width, height));
       const w = Math.max(1, Math.round(width * fit));
@@ -889,7 +875,7 @@ const createMirror = (glass: HTMLElement, host: HTMLElement, pick: () => HTMLEle
     const seen = new Set<Animation>();
     for (const animation of source.getAnimations({ subtree: true })) {
       const effect = animation.effect as KeyframeEffect | null;
-      const target = effect?.target && effect.target !== glass ? (pairs.get(effect.target) as Element | undefined) : null;
+      const target = effect?.target && effect.target !== glass ? (pairs.get(effect.target) as HTMLElement | undefined) : null;
       if (!target || target.nodeType !== 1) continue;
       const pseudo = effect?.pseudoElement || null;
       let twin = twins.get(animation) || null;
@@ -908,7 +894,7 @@ const createMirror = (glass: HTMLElement, host: HTMLElement, pick: () => HTMLEle
               ) || null;
         } else if (effect) {
           try {
-            const timing: KeyframeEffectOptions = { ...effect.getTiming(), pseudoElement: pseudo || undefined };
+            const timing = { ...effect.getTiming(), pseudoElement: pseudo };
             twin = new Animation(new KeyframeEffect(target, effect.getKeyframes(), timing), animation.timeline);
             extras.set(animation, twin);
           } catch {
@@ -981,12 +967,12 @@ const createMirror = (glass: HTMLElement, host: HTMLElement, pick: () => HTMLEle
       if (target === glass || tag === 'CANVAS' || tag === 'VIDEO' || tag === 'IFRAME') continue;
       for (const node of Array.from(entry.removedNodes)) {
         const old = pairs.get(node);
-        if (old && old.parentNode === twin) twin.removeChild(old);
+        if (old && old.parentNode === twin) (old as ChildNode).remove();
       }
       for (const node of Array.from(entry.addedNodes)) {
         if (node.parentNode !== target) continue;
         const old = pairs.get(node);
-        if (old?.parentNode) old.parentNode.removeChild(old);
+        if (old?.parentNode) (old as ChildNode).remove();
         const part = reflect(node);
         if (!part) continue;
         let anchor: Node | null = null;
@@ -1006,7 +992,7 @@ const createMirror = (glass: HTMLElement, host: HTMLElement, pick: () => HTMLEle
       const shell = shells.find((item) => item[0] === entry.target)?.[1];
       const name = entry.attributeName;
       if (!shell || !name) continue;
-      const value = (entry.target as Element).getAttribute(name);
+      const value = (entry.target as HTMLElement).getAttribute(name);
       if (value === null) shell.removeAttribute(name);
       else shell.setAttribute(name, value);
     }
@@ -1015,19 +1001,19 @@ const createMirror = (glass: HTMLElement, host: HTMLElement, pick: () => HTMLEle
   };
 
   const onInput = (event: Event) => {
-    const t = event.target as HTMLInputElement;
-    const twin = pairs.get(t) as any;
+    const target = event.target as HTMLInputElement;
+    const twin = pairs.get(target) as HTMLInputElement | undefined;
     if (!twin || twin.nodeType !== 1) return;
-    if ('checked' in t) twin.checked = t.checked;
-    if ('value' in t && t.type !== 'file') twin.value = t.value;
+    if ('checked' in target) twin.checked = target.checked;
+    if ('value' in target && target.type !== 'file') twin.value = target.value;
   };
 
   const onScroll = (event: Event) => {
-    const t = event.target as HTMLElement;
-    const twin = pairs.get(t) as HTMLElement | undefined;
+    const target = event.target as HTMLElement;
+    const twin = pairs.get(target) as HTMLElement | undefined;
     if (!twin || twin.nodeType !== 1) return;
-    twin.scrollTop = t.scrollTop;
-    twin.scrollLeft = t.scrollLeft;
+    twin.scrollTop = target.scrollTop;
+    twin.scrollLeft = target.scrollLeft;
   };
 
   const observer = new MutationObserver(record);
@@ -1080,7 +1066,7 @@ const createMirror = (glass: HTMLElement, host: HTMLElement, pick: () => HTMLEle
     if (stale) build();
     const box = place();
     if (!box) return;
-    paintCanvas(box);
+    paintMedia(box);
     if (beat++ % 4 === 0) follow();
   };
 
@@ -1120,7 +1106,7 @@ const createMirror = (glass: HTMLElement, host: HTMLElement, pick: () => HTMLEle
   };
 };
 
-export const GlassSurface: React.FC<GlassSurfaceProps> = ({
+const GlassSurface: React.FC<GlassSurfaceProps> = ({
   children,
   width = 200,
   height = 80,
@@ -1152,8 +1138,8 @@ export const GlassSurface: React.FC<GlassSurfaceProps> = ({
   const blueGradId = `blue-grad-${uniqueId}`;
   const softId = `soft-${uniqueId}`;
 
-  const [engine, setEngine] = useState<{ webkit: boolean; backdrop: boolean; mirror: boolean } | null>(null);
-  const [kind, setKind] = useState('none');
+  const [engine, setEngine] = useState<ReturnType<typeof readEngine> | null>(null);
+  const [kind, setKind] = useState<'none' | 'motion' | 'still' | 'element'>('none');
   const [webglFailed, setWebglFailed] = useState(false);
   const [mirrorFailed, setMirrorFailed] = useState(false);
   const [mapUrl, setMapUrl] = useState('');
@@ -1262,7 +1248,7 @@ export const GlassSurface: React.FC<GlassSurfaceProps> = ({
     const w = element?.offsetWidth || 0;
     const h = element?.offsetHeight || 0;
     let map = '';
-    let trace = null;
+    let trace: any = null;
     if (shapeImage && w && h) {
       const ratio = Math.min(2, window.devicePixelRatio || 1, Math.sqrt(400000 / (w * h)));
       trace = traceRef.current;
