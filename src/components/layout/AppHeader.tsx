@@ -19,28 +19,58 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
     navigate('/');
   };
 
-  const navLinks = [
-    {
-      to: '/pricing-transparency',
-      label: 'Procedure pricing',
-      active: location.pathname.startsWith('/pricing'),
-    },
-    {
-      to: '/tele-specialists',
-      label: 'Tier-2/3 specialists',
-      active: location.pathname.startsWith('/tele'),
-    },
-    {
-      to: '/emergency-passport',
-      label: 'Emergency passport',
-      active: location.pathname.startsWith('/emergency') || location.pathname.startsWith('/passport'),
-    },
-    {
-      to: '/pharmacy-comparison',
-      label: 'Medicine prices',
-      active: location.pathname.startsWith('/pharmacy'),
-    },
-  ];
+  const role = isAuthenticated && user ? user.role : null;
+
+  const navLinks = (() => {
+    if (role === 'doctor') {
+      return [
+        { to: '/doctor', label: 'Doctor desk', active: location.pathname.startsWith('/doctor') },
+        {
+          to: '/emergency-passport',
+          label: 'Emergency passport',
+          active: location.pathname.startsWith('/emergency') || location.pathname.startsWith('/passport'),
+        },
+        { to: '/profile', label: 'My profile', active: location.pathname.startsWith('/profile') },
+      ];
+    }
+    if (role === 'receptionist') {
+      return [
+        { to: '/reception', label: 'Reception desk', active: location.pathname.startsWith('/reception') },
+        { to: '/profile', label: 'My profile', active: location.pathname.startsWith('/profile') },
+      ];
+    }
+    if (role === 'hospital_admin') {
+      return [
+        { to: '/admin/hospital', label: 'Hospital admin', active: location.pathname.startsWith('/admin/hospital') },
+        { to: '/profile', label: 'My profile', active: location.pathname.startsWith('/profile') },
+      ];
+    }
+    if (role === 'main_admin' || role === 'admin') {
+      return [
+        { to: '/admin/main', label: 'System admin', active: location.pathname.startsWith('/admin/main') },
+        { to: '/profile', label: 'My profile', active: location.pathname.startsWith('/profile') },
+      ];
+    }
+    if (role === 'patient') {
+      return [
+        { to: '/patient', label: 'My passport', active: location.pathname.startsWith('/patient') },
+        { to: '/pricing-transparency', label: 'Procedure pricing', active: location.pathname.startsWith('/pricing') },
+        { to: '/tele-specialists', label: 'Tier-2/3 specialists', active: location.pathname.startsWith('/tele') },
+        {
+          to: '/emergency-passport',
+          label: 'Emergency passport',
+          active: location.pathname.startsWith('/emergency') || location.pathname.startsWith('/passport'),
+        },
+        { to: '/pharmacy-comparison', label: 'Medicine prices', active: location.pathname.startsWith('/pharmacy') },
+      ];
+    }
+    // Anonymous public navigation (no Emergency Passport before login)
+    return [
+      { to: '/pricing-transparency', label: 'Procedure pricing', active: location.pathname.startsWith('/pricing') },
+      { to: '/tele-specialists', label: 'Tier-2/3 specialists', active: location.pathname.startsWith('/tele') },
+      { to: '/pharmacy-comparison', label: 'Medicine prices', active: location.pathname.startsWith('/pharmacy') },
+    ];
+  })();
 
   return (
     <header className="bg-white sticky top-0 z-40 border-b border-[#E5E7EB] h-16">

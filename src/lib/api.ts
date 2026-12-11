@@ -408,7 +408,13 @@ export const doctorApi = {
     const session = localDb.getSession();
     if (!session || !session.user) return null;
     const docs = await cloudDb.getDoctors();
-    return docs.find((d) => d.userId === session.user.id) || docs[0];
+    return (
+      docs.find(
+        (d) =>
+          d.userId === session.user.id ||
+          (session.user.name && d.name === session.user.name)
+      ) || null
+    );
   },
 
   async setAvailability(isAvailable: boolean) {
@@ -420,8 +426,27 @@ export const doctorApi = {
   },
 
   async getQueue() {
-    const [queue, patients] = await Promise.all([cloudDb.getQueue(), cloudDb.getPatients()]);
-    return queue.map((q) => normalizeQueueEntry(q, patients));
+    const session = localDb.getSession();
+    if (!session || !session.user) return [];
+    const [queue, patients, docs] = await Promise.all([
+      cloudDb.getQueue(),
+      cloudDb.getPatients(),
+      cloudDb.getDoctors(),
+    ]);
+    const docMeta = docs.find(
+      (d) =>
+        d.userId === session.user.id ||
+        (session.user.name && d.name === session.user.name)
+    );
+    const filtered = queue.filter((q) => {
+      if (q.doctorId && q.doctorId === session.user.id) return true;
+      if (docMeta) {
+        if (q.doctorId && q.doctorId === docMeta.userId) return true;
+        if (q.doctorName && q.doctorName === docMeta.name) return true;
+      }
+      return false;
+    });
+    return filtered.map((q) => normalizeQueueEntry(q, patients));
   },
 
   async getIncoming() {
@@ -431,7 +456,7 @@ export const doctorApi = {
     const match = all.find(
       (c: any) =>
         c.status === 'requested' &&
-        (c.doctorId === session.user.id || c.doctorUserId === session.user.id || !c.doctorId)
+        (c.doctorId === session.user.id || c.doctorUserId === session.user.id)
     );
     return match || null;
   },
@@ -444,7 +469,13 @@ export const patientApi = {
   async getMe() {
     const session = localDb.getSession();
     if (!session || !session.user) return null;
-    const pat = (await cloudDb.findPatientById(session.user.id)) || (await cloudDb.getPatients())[0];
+    let pat = await cloudDb.findPatientById(session.user.id);
+    if (!pat && session.patient?.id) {
+      pat = await cloudDb.findPatientById(session.patient.id);
+    }
+    if (!pat && session.user.phone) {
+      pat = await cloudDb.findPatientByPhone(session.user.phone);
+    }
     return pat ? normalizePatient(pat) : null;
   },
 
@@ -463,8 +494,27 @@ export const patientApi = {
   },
 
   async lookupPassport(queryText: string) {
-    const patients = await this.search(queryText);
-    const pat = patients[0];
+    const session = localDb.getSession();
+    if (!session || !session.user) return null;
+
+    let pat: any = null;
+    if (session.user.role === 'patient') {
+      pat = await this.getMe();
+      if (!pat) return null;
+      const q = queryText.trim().toLowerCase();
+      if (
+        q &&
+        !pat.name.toLowerCase().includes(q) &&
+        !pat.phone.includes(q) &&
+        !pat.opNumber.toLowerCase().includes(q) &&
+        !(pat.universalHealthId || '').toLowerCase().includes(q)
+      ) {
+        return null;
+      }
+    } else {
+      const patients = await this.search(queryText);
+      pat = patients[0];
+    }
     if (!pat) return null;
 
     const [records, prescriptions] = await Promise.all([
@@ -490,7 +540,8 @@ export const patientApi = {
   },
 
   async getConsentedSummary(patientId: string) {
-    const pat = (await cloudDb.findPatientById(patientId)) || (await cloudDb.getPatients())[0];
+    const pat = await cloudDb.findPatientById(patientId);
+    if (!pat) return null;
     const records = await cloudDb.getRecords(pat.id);
     const prescriptions = await cloudDb.getPrescriptions(pat.id);
 
@@ -509,25 +560,25 @@ export const patientApi = {
 // -------------------------------------------------------------
 export const queueApi = {
   async getHospitalQueue(hospitalId?: string) {
+    const session = localDb.getSession();
+    const effectiveHospitalId = hospitalId || session?.user?.hospitalId;
     const [queue, patients] = await Promise.all([cloudDb.getQueue(), cloudDb.getPatients()]);
-    const filtered = hospitalId ? queue.filter((q) => q.hospitalId === hospitalId) : queue;
+    const filtered = effectiveHospitalId ? queue.filter((q) => q.hospitalId === effectiveHospitalId) : queue;
     return filtered.map((q) => normalizeQueueEntry(q, patients));
   },
 
   async getActiveSession() {
     const session = localDb.getSession();
+    if (!session || !session.user) return null;
+    const targetPatientId = session.patient?.id || session.user.id;
     const [queue, patients] = await Promise.all([cloudDb.getQueue(), cloudDb.getPatients()]);
-    if (!session || !session.patient) {
-      return queue[0] ? normalizeQueueEntry(queue[0], patients) : null;
-    }
-    const myQueue = queue.find((q) => q.patientId === session.patient.id && q.status !== 'completed');
-    const chosen = myQueue || queue[0];
-    return chosen ? normalizeQueueEntry(chosen, patients) : null;
+    const myQueue = queue.find((q) => q.patientId === targetPatientId && q.status !== 'completed');
+    return myQueue ? normalizeQueueEntry(myQueue, patients) : null;
   },
 
   async getByOpNumber(opNumber: string) {
     const [queue, patients] = await Promise.all([cloudDb.getQueue(), cloudDb.getPatients()]);
-    const chosen = queue.find((q) => q.opNumber === opNumber) || queue[0];
+    const chosen = queue.find((q) => q.opNumber === opNumber);
     return chosen ? normalizeQueueEntry(chosen, patients) : null;
   },
 

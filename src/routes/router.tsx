@@ -33,24 +33,45 @@ export default function AppRoutes() {
       <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<LoginPage />} />
 
-      {/* Solutions Directory */}
-      <Route path="/pricing-transparency" element={<ProcedurePricingPage />} />
+      {/* Solutions Directory (Public + Patient only; blocked for staff/admins) */}
+      <Route
+        path="/pricing-transparency"
+        element={
+          <RequireAuth allowedRoles={['patient']} allowAnonymous>
+            <ProcedurePricingPage />
+          </RequireAuth>
+        }
+      />
       <Route path="/pricing" element={<Navigate to="/pricing-transparency" replace />} />
 
-      <Route path="/tele-specialists" element={<TeleSpecialistPage />} />
+      <Route
+        path="/tele-specialists"
+        element={
+          <RequireAuth allowedRoles={['patient']} allowAnonymous>
+            <TeleSpecialistPage />
+          </RequireAuth>
+        }
+      />
       <Route path="/telemedicine" element={<Navigate to="/tele-specialists" replace />} />
 
       <Route
         path="/emergency-passport"
         element={
-          <RequireAuth>
+          <RequireAuth allowedRoles={['patient', 'doctor']}>
             <EmergencyPassportPage />
           </RequireAuth>
         }
       />
       <Route path="/passport" element={<Navigate to="/emergency-passport" replace />} />
 
-      <Route path="/pharmacy-comparison" element={<PharmaComparisonPage />} />
+      <Route
+        path="/pharmacy-comparison"
+        element={
+          <RequireAuth allowedRoles={['patient']} allowAnonymous>
+            <PharmaComparisonPage />
+          </RequireAuth>
+        }
+      />
       <Route path="/pharmacy" element={<Navigate to="/pharmacy-comparison" replace />} />
 
       <Route path="/403" element={<ForbiddenPage />} />

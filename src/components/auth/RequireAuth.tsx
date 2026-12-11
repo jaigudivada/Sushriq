@@ -6,13 +6,17 @@ import ForbiddenPage from '../../pages/ForbiddenPage';
 interface RequireAuthProps {
   children: React.ReactElement;
   allowedRoles?: UserRole[];
+  allowAnonymous?: boolean;
 }
 
-export const RequireAuth: React.FC<RequireAuthProps> = ({ children, allowedRoles }) => {
+export const RequireAuth: React.FC<RequireAuthProps> = ({
+  children,
+  allowedRoles,
+  allowAnonymous = false,
+}) => {
   const { user, status } = useAuth();
   const location = useLocation();
 
-  // 1. While session verification is in-flight, ALWAYS render clean loader and NEVER redirect
   if (status === 'loading') {
     return (
       <div className="min-h-screen bg-canvas flex flex-col items-center justify-center font-sans">
@@ -22,20 +26,22 @@ export const RequireAuth: React.FC<RequireAuthProps> = ({ children, allowedRoles
     );
   }
 
-  // 2. Unauthenticated -> Redirect to login with return location
   if (status === 'anonymous' || !user) {
+    if (allowAnonymous) {
+      return children;
+    }
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
-  // 3. Forced Password Change Check (First-time staff login with temporary password)
   if (user.mustChangePassword && location.pathname !== '/profile') {
     return <Navigate to="/profile" replace />;
   }
 
-  // 4. Role Authorization: Show clean 403 page instead of redirect loop or blank screen
   if (allowedRoles && allowedRoles.length > 0) {
     const userRole = user.role;
-    const hasRole = allowedRoles.includes(userRole) || (userRole === 'main_admin' && allowedRoles.includes('admin'));
+    const hasRole =
+      allowedRoles.includes(userRole) ||
+      (userRole === 'main_admin' && allowedRoles.includes('admin'));
 
     if (!hasRole) {
       return <ForbiddenPage />;
