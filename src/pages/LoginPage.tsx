@@ -46,7 +46,7 @@ export default function LoginPage() {
   }, [status, user, navigate, location]);
 
   return (
-    <div className="min-h-screen bg-white flex flex-col antialiased">
+    <div className="min-h-screen bg-transparent flex flex-col antialiased">
       <AppHeader />
 
       <main className="flex-1 flex items-center justify-center px-4 py-8 sm:py-12">

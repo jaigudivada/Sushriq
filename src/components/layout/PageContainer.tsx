@@ -14,7 +14,7 @@ export const PageContainer: React.FC<PageContainerProps> = ({
   hideFooter = false
 }) => {
   return (
-    <div className="min-h-screen bg-white flex flex-col antialiased animate-page-enter">
+    <div className="min-h-screen bg-transparent flex flex-col antialiased animate-page-enter">
       <AppHeader roleName={roleName} />
       <main className="flex-1 max-w-[1120px] w-full mx-auto px-4 sm:px-6 py-8 sm:py-10">
         {children}

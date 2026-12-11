@@ -24,12 +24,28 @@ import AmbulanceProviderDashboard from '../pages/ambulance/AmbulanceProviderDash
 import { RequireAuth } from '../components/auth/RequireAuth';
 import { useAuth } from '../context/AuthContext';
 import { SushriqAssistant } from '../components/assistant/SushriqAssistant';
+import Plasma from '../components/ui/Plasma';
 
 export default function AppRoutes() {
   const { user, status } = useAuth();
 
   return (
     <>
+      <div className="fixed inset-0 z-0 pointer-events-none bg-white">
+        <Plasma
+          color="#FF5C00"
+          lightMode={true}
+          opacity={0.14}
+          speed={0.8}
+          scale={1.1}
+          softness={0.65}
+          shine={0.8}
+          fade={0.35}
+          quality={0.65}
+          mouseInteractive={true}
+        />
+      </div>
+      <div className="relative z-10 min-h-screen">
       <Routes>
       {/* Public Pages */}
       <Route path="/" element={<LandingPage />} />
@@ -212,6 +228,7 @@ export default function AppRoutes() {
         }
       />
     </Routes>
+      </div>
     <SushriqAssistant />
     </>
   );

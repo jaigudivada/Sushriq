@@ -29,7 +29,7 @@ export default function LandingPage() {
   }, [isAuthenticated, role, isLoading, navigate]);
 
   return (
-    <div ref={containerRef} className="min-h-screen bg-white text-[#0F172A] flex flex-col antialiased animate-page-enter">
+    <div ref={containerRef} className="min-h-screen bg-transparent text-[#0F172A] flex flex-col antialiased animate-page-enter">
       <AppHeader />
       <main className="flex-1">
         <HeroSection />
