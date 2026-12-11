@@ -119,10 +119,6 @@ function buildDeterministic24hPrices(cycleDate: string): MedicinePriceRecord[] {
 async function generateAiPrices(
   cycleDate: string
 ): Promise<{ medicines: MedicinePriceRecord[]; source: 'ai_gemini' | 'ai_groq' } | null> {
-  const geminiKey = import.meta.env.VITE_GEMINI_API_KEY;
-  const groqKey = import.meta.env.VITE_GROQ_API_KEY;
-  if (!geminiKey && !groqKey) return null;
-
   const compactInput = MEDICINE_PRICE_DATABASE.map((m) => ({
     id: m.id,
     brandName: m.brandName,
@@ -145,42 +141,15 @@ Rules:
 Input:\n${JSON.stringify(compactInput)}`;
 
   try {
-    let rawText = '';
-    let source: 'ai_gemini' | 'ai_groq' = 'ai_gemini';
+    const res = await fetch('/api/ai/medicine-prices', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt }),
+    });
+    if (!res.ok) return null;
 
-    if (geminiKey) {
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ role: 'user', parts: [{ text: prompt }] }],
-            generationConfig: { responseMimeType: 'application/json', temperature: 0.4 },
-          }),
-        }
-      );
-      const data = await res.json();
-      rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-      source = 'ai_gemini';
-    } else if (groqKey) {
-      const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${groqKey}`,
-        },
-        body: JSON.stringify({
-          model: 'llama-3.3-70b-versatile',
-          messages: [{ role: 'user', content: prompt }],
-          temperature: 0.4,
-        }),
-      });
-      const data = await res.json();
-      rawText = data?.choices?.[0]?.message?.content || '';
-      source = 'ai_groq';
-    }
-
+    const data = await res.json();
+    const rawText = data?.rawText || '';
     const jsonMatch = rawText.match(/\[[\s\S]*\]/);
     if (!jsonMatch) return null;
     const parsed = JSON.parse(jsonMatch[0]);
@@ -188,7 +157,7 @@ Input:\n${JSON.stringify(compactInput)}`;
 
     return {
       medicines: sanitizeMedicineCatalog(parsed, MEDICINE_PRICE_DATABASE),
-      source,
+      source: 'ai_gemini',
     };
   } catch (err) {
     console.warn('[MedicinePriceEngine] AI refresh failed, using deterministic 24h fallback:', err);
