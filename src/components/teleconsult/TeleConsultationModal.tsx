@@ -743,14 +743,14 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
           {/* Right Column: Dynamic Workspace (Chat, Prescription, Patient Summary) */}
           <div className="w-full md:w-5/12 lg:w-1/3 flex flex-col bg-white border-l border-[#E8ECF3]">
             
-            {/* Tabs Header */}
+            {/* Tabs Header: Only Chat & Prescription */}
             <div className="flex border-b border-[#E8ECF3] bg-[#F8FAFC]">
               <button
                 type="button"
                 onClick={() => setActiveTab('video')}
-                className={`flex-1 py-2.5 text-[12px] font-medium border-b-2 text-center transition-colors ${
+                className={`flex-1 py-2.5 text-[12px] font-medium border-b-2 text-center transition-colors cursor-pointer ${
                   activeTab === 'video'
-                    ? 'border-[#2563EB] text-[#2563EB] bg-white'
+                    ? 'border-[#FF5C00] text-[#FF5C00] bg-white'
                     : 'border-transparent text-[#64748B] hover:text-[#0F172A]'
                 }`}
               >
@@ -761,27 +761,15 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setActiveTab('rx')}
-                  className={`flex-1 py-2.5 text-[12px] font-medium border-b-2 text-center transition-colors ${
+                  className={`flex-1 py-2.5 text-[12px] font-medium border-b-2 text-center transition-colors cursor-pointer ${
                     activeTab === 'rx'
-                      ? 'border-[#2563EB] text-[#2563EB] bg-white'
+                      ? 'border-[#FF5C00] text-[#FF5C00] bg-white'
                       : 'border-transparent text-[#64748B] hover:text-[#0F172A]'
                   }`}
                 >
                   Issue e-Rx
                 </button>
               )}
-
-              <button
-                type="button"
-                onClick={() => setActiveTab('summary')}
-                className={`flex-1 py-2.5 text-[12px] font-medium border-b-2 text-center transition-colors ${
-                  activeTab === 'summary'
-                    ? 'border-[#2563EB] text-[#2563EB] bg-white'
-                    : 'border-transparent text-[#64748B] hover:text-[#0F172A]'
-                }`}
-              >
-                Clinical context
-              </button>
             </div>
 
             {/* Tab 1: Live In-Call Chat */}

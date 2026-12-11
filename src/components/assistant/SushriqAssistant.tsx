@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { AssistantMessage, sendAssistantMessage } from '../../lib/aiAssistant';
 
@@ -11,12 +11,17 @@ export const SushriqAssistant: React.FC = () => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const { user, role } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [messages, isOpen]);
+
+  if (location.pathname.startsWith('/teleconsult')) {
+    return null;
+  }
 
   const handleSend = async (customText?: string) => {
     const text = (customText ?? input).trim();
