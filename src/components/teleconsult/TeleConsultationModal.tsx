@@ -193,6 +193,7 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
         { urls: 'stun:stun.l.google.com:19302' },
         { urls: 'stun:stun1.l.google.com:19302' },
         { urls: 'stun:stun.cloudflare.com:3478' },
+        { urls: 'stun:global.stun.twilio.com:3478' },
         {
           urls: 'turn:openrelay.metered.ca:80',
           username: 'openrelayproject',
@@ -288,6 +289,7 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
         try {
           stream = await navigator.mediaDevices.getUserMedia({
             video: {
+              facingMode: 'user',
               width: { ideal: 1280 },
               height: { ideal: 720 },
               frameRate: { ideal: 30, max: 30 },
@@ -300,10 +302,17 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
           });
         } catch {
           try {
-            stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+            stream = await navigator.mediaDevices.getUserMedia({
+              video: { facingMode: 'user' },
+              audio: true,
+            });
           } catch {
-            stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-            if (isMounted) setVideoDisabled(true);
+            try {
+              stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+            } catch {
+              stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+              if (isMounted) setVideoDisabled(true);
+            }
           }
         }
 
@@ -711,15 +720,30 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
         <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
           
           {/* Left Column: Video Feeds & Controls */}
-          <div className="w-full md:w-7/12 lg:w-2/3 bg-[#0B1120] flex flex-col justify-between p-4 relative overflow-hidden">
+          <div className="w-full min-h-[48vh] md:min-h-0 md:w-7/12 lg:w-2/3 bg-[#0B1120] flex flex-col justify-between p-3 sm:p-4 relative overflow-hidden">
             
             {/* Video Streams Canvas */}
-            <div className="flex-1 relative rounded-xl overflow-hidden bg-[#1E293B] flex items-center justify-center">
+            <div className="flex-1 min-h-[240px] relative rounded-xl overflow-hidden bg-[#1E293B] flex items-center justify-center">
               {/* Remote Peer Video Stream */}
               <video
                 ref={remoteVideoRef}
                 autoPlay
                 playsInline
+                onLoadedMetadata={() => {
+                  if (remoteVideoRef.current && remoteVideoRef.current.videoWidth > 0) {
+                    setRemoteStreamActive(true);
+                  }
+                }}
+                onCanPlay={() => {
+                  if (remoteVideoRef.current && remoteVideoRef.current.videoWidth > 0) {
+                    setRemoteStreamActive(true);
+                  }
+                }}
+                onResize={() => {
+                  if (remoteVideoRef.current && remoteVideoRef.current.videoWidth > 0) {
+                    setRemoteStreamActive(true);
+                  }
+                }}
                 onLoadedData={() => {
                   if (remoteVideoRef.current && remoteVideoRef.current.videoWidth > 0) {
                     setRemoteStreamActive(true);
