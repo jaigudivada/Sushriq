@@ -52,10 +52,17 @@ export default function PatientDashboard() {
 
   useEffect(() => {
     loadPatientData();
+    const handleFocus = () => {
+      loadPatientData();
+    };
+    window.addEventListener('focus', handleFocus);
     const interval = setInterval(() => {
-      queueApi.getActiveSession().then(setActiveSession).catch(() => {});
+      loadPatientData();
     }, 6000);
-    return () => clearInterval(interval);
+    return () => {
+      window.removeEventListener('focus', handleFocus);
+      clearInterval(interval);
+    };
   }, []);
 
   if (loading) {

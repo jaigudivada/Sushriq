@@ -125,9 +125,24 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
     }
     const closeTimer = setTimeout(() => {
       onClose();
-    }, 800);
+    }, 300);
     return () => clearTimeout(closeTimer);
   }, [callEnded]);
+
+  // If either peer closes the browser tab/window abruptly, mark consultation ended so Doctor waiting room clears
+  useEffect(() => {
+    const handleTabUnload = () => {
+      if (!callEnded) {
+        consultationApi.end(consultationId).catch(() => {});
+      }
+    };
+    window.addEventListener('pagehide', handleTabUnload);
+    window.addEventListener('beforeunload', handleTabUnload);
+    return () => {
+      window.removeEventListener('pagehide', handleTabUnload);
+      window.removeEventListener('beforeunload', handleTabUnload);
+    };
+  }, [consultationId, callEnded]);
 
   // 2. Timer for Call Duration
   useEffect(() => {
@@ -517,6 +532,16 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
     }
   };
 
+  const handleForceQuit = async () => {
+    try {
+      await consultationApi.end(consultationId);
+    } catch {
+      // ignore
+    }
+    setCallEnded(true);
+    onClose();
+  };
+
   const handleDismissEndRequest = async () => {
     try {
       await cloudDb.updateConsultationSignal(consultationId, {
@@ -667,7 +692,7 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
             <Button
               variant="outline"
               size="sm"
-              onClick={callEnded || (role === 'patient' && endRequestedByPatient) ? onClose : handleEndCall}
+              onClick={callEnded ? onClose : role === 'patient' && endRequestedByPatient ? handleForceQuit : handleEndCall}
               className="text-xs"
             >
               {callEnded ? 'Close' : role === 'patient' && endRequestedByPatient ? 'Force exit' : 'Exit window'}
@@ -862,7 +887,7 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
                 {role === 'patient' && (
                   <button
                     type="button"
-                    onClick={onClose}
+                    onClick={handleForceQuit}
                     className="px-3 py-2 rounded-lg border border-slate-600 bg-slate-800 hover:bg-slate-700 text-slate-200 text-[13px] font-medium cursor-pointer"
                   >
                     Force quit
