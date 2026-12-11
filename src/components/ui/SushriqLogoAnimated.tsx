@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef } from 'react';
+import React, { useCallback, useEffect, useId, useRef } from 'react';
 import gsap from 'gsap';
 import { SUSHRIQ_LOGO_DATA } from './sushriqLogoPaths';
 
@@ -6,139 +6,160 @@ export interface SushriqLogoAnimatedProps {
   className?: string;
   onComplete?: () => void;
   autoPlay?: boolean;
+  playOnClick?: boolean;
 }
 
 export const SushriqLogoAnimated: React.FC<SushriqLogoAnimatedProps> = ({
   className = 'w-full h-auto',
   onComplete,
   autoPlay = true,
+  playOnClick = false,
 }) => {
   const uid = useId().replace(/:/g, '');
   const svgRef = useRef<SVGSVGElement | null>(null);
   const clipRectRef = useRef<SVGRectElement | null>(null);
+  const ctxRef = useRef<gsap.Context | null>(null);
 
   const mapFill = (fill: string) =>
     fill.startsWith('url(#') ? `url(#${uid}_${fill.slice(5, -1)})` : fill;
 
+  const runTimeline = useCallback(
+    (compact = false) => {
+      const svg = svgRef.current;
+      if (!svg) return;
+
+      const prefersReducedMotion =
+        typeof window !== 'undefined' &&
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+      if (prefersReducedMotion) {
+        if (clipRectRef.current) {
+          clipRectRef.current.setAttribute('width', '1420');
+        }
+        onComplete?.();
+        return;
+      }
+
+      ctxRef.current?.revert();
+
+      ctxRef.current = gsap.context(() => {
+        const sEmblem = svg.querySelector('#s-emblem');
+        const sCross = svg.querySelector('#s-cross');
+        const sFigure = svg.querySelector('#s-figure');
+        const sHeart = svg.querySelector('#s-heart');
+        const brandArc = svg.querySelector('#brand-arc');
+        const letterIDot = svg.querySelector('#letter-i-dot');
+        const letters = svg.querySelectorAll('.sushriq-letter');
+
+        gsap.set(sEmblem, {
+          x: compact ? 0 : 540,
+          scale: compact ? 0.9 : 0.86,
+          rotation: compact ? -6 : 0,
+          opacity: compact ? 1 : 0,
+          transformOrigin: compact ? '340px 410px' : '50% 50%',
+        });
+        gsap.set(sCross, { scale: 0.45, opacity: 0, transformOrigin: '345px 572px' });
+        gsap.set(sFigure, { y: 18, opacity: 0 });
+        gsap.set(sHeart, { scale: 0.35, y: 16, opacity: 0, transformOrigin: '570px 125px' });
+
+        gsap.set(clipRectRef.current, { attr: { width: 0 } });
+        gsap.set(letters, { x: -120, opacity: 0 });
+        gsap.set(brandArc, { x: -160, opacity: 0 });
+        gsap.set(letterIDot, {
+          scale: 0.25,
+          y: -24,
+          opacity: 0,
+          transformOrigin: '1458px 432px',
+        });
+
+        const speed = compact ? 0.72 : 1;
+        const tl = gsap.timeline({
+          onComplete: () => {
+            onComplete?.();
+          },
+        });
+
+        tl.to(sEmblem, {
+          scale: 1,
+          rotation: 0,
+          opacity: 1,
+          duration: 0.45 * speed,
+          ease: 'back.out(1.6)',
+        })
+          .to(
+            sCross,
+            { scale: 1, opacity: 1, duration: 0.32 * speed, ease: 'back.out(1.8)' },
+            '-=0.3'
+          )
+          .to(
+            sFigure,
+            { y: 0, opacity: 1, duration: 0.32 * speed, ease: 'power2.out' },
+            '-=0.26'
+          )
+          .to(
+            sHeart,
+            { scale: 1, y: 0, opacity: 1, duration: 0.34 * speed, ease: 'back.out(2)' },
+            '-=0.24'
+          )
+          .to(
+            sEmblem,
+            { x: 0, duration: 0.65 * speed, ease: 'power3.inOut' },
+            compact ? '-=0.2' : '+=0.1'
+          )
+          .to(
+            clipRectRef.current,
+            { attr: { width: 1420 }, duration: 0.75 * speed, ease: 'power3.out' },
+            '<0.05'
+          )
+          .to(
+            letters,
+            {
+              x: 0,
+              opacity: 1,
+              duration: 0.52 * speed,
+              stagger: 0.055 * speed,
+              ease: 'power3.out',
+            },
+            '<0.04'
+          )
+          .to(
+            brandArc,
+            { x: 0, opacity: 1, duration: 0.7 * speed, ease: 'power2.out' },
+            '<0.05'
+          )
+          .to(
+            letterIDot,
+            {
+              scale: 1,
+              y: 0,
+              opacity: 1,
+              duration: 0.34 * speed,
+              ease: 'back.out(2.2)',
+            },
+            '-=0.3'
+          );
+      }, svgRef);
+    },
+    [onComplete]
+  );
+
   useEffect(() => {
-    const svg = svgRef.current;
-    if (!svg) return;
-
-    const prefersReducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-
-    if (!autoPlay || prefersReducedMotion) {
-      if (clipRectRef.current) {
-        clipRectRef.current.setAttribute('width', '1420');
-      }
-      if (prefersReducedMotion && onComplete) {
-        const timer = window.setTimeout(onComplete, 300);
-        return () => window.clearTimeout(timer);
-      }
-      return;
+    if (autoPlay) {
+      runTimeline(false);
+    } else if (clipRectRef.current) {
+      clipRectRef.current.setAttribute('width', '1420');
     }
 
-    const ctx = gsap.context(() => {
-      const sEmblem = svg.querySelector('#s-emblem');
-      const sCross = svg.querySelector('#s-cross');
-      const sFigure = svg.querySelector('#s-figure');
-      const sHeart = svg.querySelector('#s-heart');
-      const brandArc = svg.querySelector('#brand-arc');
-      const letterIDot = svg.querySelector('#letter-i-dot');
-      const letters = svg.querySelectorAll('.sushriq-letter');
+    return () => {
+      ctxRef.current?.revert();
+    };
+  }, [autoPlay, runTimeline]);
 
-      // Initial states
-      gsap.set(sEmblem, {
-        x: 540,
-        scale: 0.86,
-        opacity: 0,
-        transformOrigin: '50% 50%',
-      });
-      gsap.set(sCross, { scale: 0.45, opacity: 0, transformOrigin: '345px 572px' });
-      gsap.set(sFigure, { y: 20, opacity: 0 });
-      gsap.set(sHeart, { scale: 0.35, y: 18, opacity: 0, transformOrigin: '570px 125px' });
-
-      gsap.set(clipRectRef.current, { attr: { width: 0 } });
-      gsap.set(letters, { x: -130, opacity: 0 });
-      gsap.set(brandArc, { x: -180, opacity: 0 });
-      gsap.set(letterIDot, {
-        scale: 0.25,
-        y: -26,
-        opacity: 0,
-        transformOrigin: '1458px 432px',
-      });
-
-      const tl = gsap.timeline({
-        onComplete: () => {
-          onComplete?.();
-        },
-      });
-
-      // Phase 1: The "S" emblem arrives first, centered in frame
-      tl.to(sEmblem, {
-        scale: 1,
-        opacity: 1,
-        duration: 0.5,
-        ease: 'power3.out',
-      })
-        .to(
-          sCross,
-          { scale: 1, opacity: 1, duration: 0.35, ease: 'back.out(1.7)' },
-          '-=0.32'
-        )
-        .to(
-          sFigure,
-          { y: 0, opacity: 1, duration: 0.35, ease: 'power2.out' },
-          '-=0.28'
-        )
-        .to(
-          sHeart,
-          { scale: 1, y: 0, opacity: 1, duration: 0.38, ease: 'back.out(2)' },
-          '-=0.26'
-        )
-        // Phase 2: S glides left while "ushriq" + arc reveal sideways from behind S
-        .to(
-          sEmblem,
-          { x: 0, duration: 0.72, ease: 'power3.inOut' },
-          '+=0.12'
-        )
-        .to(
-          clipRectRef.current,
-          { attr: { width: 1420 }, duration: 0.82, ease: 'power3.out' },
-          '<0.08'
-        )
-        .to(
-          letters,
-          {
-            x: 0,
-            opacity: 1,
-            duration: 0.58,
-            stagger: 0.065,
-            ease: 'power3.out',
-          },
-          '<0.04'
-        )
-        .to(
-          brandArc,
-          { x: 0, opacity: 1, duration: 0.78, ease: 'power2.out' },
-          '<0.06'
-        )
-        .to(
-          letterIDot,
-          {
-            scale: 1,
-            y: 0,
-            opacity: 1,
-            duration: 0.36,
-            ease: 'back.out(2.2)',
-          },
-          '-=0.35'
-        );
-    }, svgRef);
-
-    return () => ctx.revert();
-  }, [autoPlay, onComplete]);
+  const handleClick = () => {
+    if (playOnClick) {
+      runTimeline(true);
+    }
+  };
 
   const renderPaths = (items: ReadonlyArray<{ fill: string; d: string }>, prefix: string) =>
     items.map((item, idx) => (
@@ -150,6 +171,7 @@ export const SushriqLogoAnimated: React.FC<SushriqLogoAnimatedProps> = ({
       ref={svgRef}
       xmlns="http://www.w3.org/2000/svg"
       viewBox="0 0 1920 819"
+      onClick={handleClick}
       className={className}
       role="img"
       aria-label="Sushriq Logo"

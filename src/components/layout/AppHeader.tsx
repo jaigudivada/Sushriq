@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { Menu, X, ArrowRight, ShieldCheck } from 'lucide-react';
 import GlassSurface from '../ui/GlassSurface';
+import { SushriqLogoAnimated } from '../ui/SushriqLogoAnimated';
 
 export interface AppHeaderProps {
   roleName?: string;
@@ -86,11 +87,11 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
       {/* Desktop Header: Logo left (plain) | Nav links center (GlassSurface) | Auth right (plain) */}
       <div className="hidden md:flex max-w-[1180px] mx-auto items-center justify-between gap-4">
         {/* Left: Brand Logo (outside liquidity) */}
-        <Link to="/" className="flex items-center no-underline group shrink-0">
-          <img
-            src="/Sushriq Logo svg.svg"
-            alt="Sushriq"
-            className="h-9 w-auto object-contain transition-transform group-hover:scale-105"
+        <Link to="/" className="flex items-center no-underline group shrink-0" aria-label="Sushriq Home">
+          <SushriqLogoAnimated
+            autoPlay={false}
+            playOnClick
+            className="h-12 lg:h-14 w-auto transition-transform group-hover:scale-[1.03]"
           />
         </Link>
 
@@ -184,11 +185,11 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
           className="w-full mx-auto"
         >
           <div className="w-full px-3 h-full flex items-center justify-between gap-2">
-            <Link to="/" className="flex items-center no-underline shrink-0">
-              <img
-                src="/Sushriq Logo svg.svg"
-                alt="Sushriq"
-                className="h-8 w-auto object-contain"
+            <Link to="/" className="flex items-center no-underline shrink-0" aria-label="Sushriq Home">
+              <SushriqLogoAnimated
+                autoPlay={false}
+                playOnClick
+                className="h-10 w-auto"
               />
             </Link>
             <div className="flex items-center gap-2 shrink-0">
