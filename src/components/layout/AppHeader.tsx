@@ -65,7 +65,7 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
       return [
         { to: '/patient', label: 'My passport', active: location.pathname.startsWith('/patient') },
         { to: '/pricing-transparency', label: 'Procedure pricing', active: location.pathname.startsWith('/pricing') },
-        { to: '/tele-specialists', label: 'Live Consulting', active: location.pathname.startsWith('/tele') },
+        { to: '/live-consulting', label: 'Live Consulting', active: location.pathname.startsWith('/live-consulting') },
         { to: '/pharmacy-comparison', label: 'Medicine prices', active: location.pathname.startsWith('/pharmacy') },
         { to: '/blood-bank', label: 'Blood bank', active: location.pathname.startsWith('/blood-bank') },
         { to: '/ambulance-services', label: 'Ambulance', active: location.pathname.startsWith('/ambulance') },
@@ -74,7 +74,7 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
     // Anonymous public navigation
     return [
       { to: '/pricing-transparency', label: 'Procedure pricing', active: location.pathname.startsWith('/pricing') },
-      { to: '/tele-specialists', label: 'Live Consulting', active: location.pathname.startsWith('/tele') },
+      { to: '/live-consulting', label: 'Live Consulting', active: location.pathname.startsWith('/live-consulting') },
       { to: '/pharmacy-comparison', label: 'Medicine prices', active: location.pathname.startsWith('/pharmacy') },
       { to: '/blood-bank', label: 'Blood bank', active: location.pathname.startsWith('/blood-bank') },
       { to: '/ambulance-services', label: 'Ambulance', active: location.pathname.startsWith('/ambulance') },

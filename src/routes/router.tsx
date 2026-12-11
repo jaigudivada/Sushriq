@@ -64,14 +64,16 @@ export default function AppRoutes() {
       <Route path="/pricing" element={<Navigate to="/pricing-transparency" replace />} />
 
       <Route
-        path="/tele-specialists"
+        path="/live-consulting"
         element={
           <RequireAuth allowedRoles={['patient']} allowAnonymous>
             <TeleSpecialistPage />
           </RequireAuth>
         }
       />
-      <Route path="/telemedicine" element={<Navigate to="/tele-specialists" replace />} />
+      <Route path="/live-consultinng" element={<Navigate to="/live-consulting" replace />} />
+      <Route path="/tele-specialists" element={<Navigate to="/live-consulting" replace />} />
+      <Route path="/telemedicine" element={<Navigate to="/live-consulting" replace />} />
 
       <Route
         path="/pharmacy-comparison"

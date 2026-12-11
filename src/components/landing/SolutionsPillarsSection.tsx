@@ -28,7 +28,7 @@ export const SolutionsPillarsSection: React.FC = () => {
       title: 'Live Consulting',
       description:
         'Direct tele-consultations connecting regional patients with metro specialists from premier medical networks. Reduces multi-week wait times to same-day digital triage with e-prescriptions.',
-      linkTo: '/tele-specialists',
+      linkTo: '/live-consulting',
       ctaText: 'Open Live Consulting',
     },
     {

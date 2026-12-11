@@ -23,7 +23,7 @@ export default function TeleConsultationPage() {
 
   const handleClose = () => {
     window.close();
-    navigate(role === 'doctor' ? '/doctor' : '/tele-specialists', { replace: true });
+    navigate(role === 'doctor' ? '/doctor' : '/live-consulting', { replace: true });
   };
 
   return (

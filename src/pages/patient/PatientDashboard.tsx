@@ -213,7 +213,7 @@ export default function PatientDashboard() {
             </Link>
 
             {/* Option 2 */}
-            <Link to="/tele-specialists" className="no-underline block h-full">
+            <Link to="/live-consulting" className="no-underline block h-full">
               <Card interactive className="p-5 flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between mb-2">
