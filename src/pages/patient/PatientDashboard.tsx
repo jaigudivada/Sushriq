@@ -188,7 +188,7 @@ export default function PatientDashboard() {
               <span>Patient transparency and care services</span>
             </h2>
             <p className="text-13 text-[#64748B] mt-0.5">
-              Direct access to hospital price benchmarks, regional tele-specialists, emergency passport, and medicine prices.
+              Direct access to hospital price benchmarks, regional tele-specialists, medicine prices, blood bank, and ambulance services.
             </p>
           </div>
 

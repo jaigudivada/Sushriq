@@ -43,7 +43,7 @@ export const SolutionsPillarsSection: React.FC = () => {
       id: 'blood-bank',
       title: 'Blood bank & donor network',
       description:
-        'Search verified blood bank inventory by city and blood group, donate blood, or send direct requests to registered Sushriq donors when units are out of stock.',
+        'Search verified blood bank inventory by city and blood group, donate blood, or send direct requests to registered Sushriq donors when units are not available.',
       linkTo: '/blood-bank',
       ctaText: 'Open blood bank',
     },
@@ -60,7 +60,7 @@ export const SolutionsPillarsSection: React.FC = () => {
             Solving critical healthcare challenges
           </h2>
           <p className="text-[15px] leading-6 text-[#475569]">
-            A web-native resolution for procedure billing opacity, regional specialist deficits, emergency record amnesia, and prescription disparities.
+            A web-native resolution for procedure billing opacity, regional specialist deficits, fragmented medical records, and prescription disparities.
           </p>
         </div>
 

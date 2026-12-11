@@ -68,12 +68,13 @@ export const AppFooter: React.FC = () => {
     <footer className="py-8 border-t border-[#E5E7EB] text-[13px] text-[#94A3B8] bg-white">
       <div className="max-w-[1180px] mx-auto px-4 sm:px-6 space-y-4">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded bg-[#FF5C00] flex items-center justify-center text-white text-[11px] font-bold">
-              S
-            </div>
-            <span className="font-semibold text-[#0A0A0C]">Sushriq</span>
-            <span className="text-[#64748B]">— Patient Health Passport &amp; Hospital Access Control.</span>
+          <div className="flex items-center gap-2.5">
+            <img
+              src="/Sushriq Logo svg.svg"
+              alt="Sushriq"
+              className="h-7 w-auto object-contain shrink-0"
+            />
+            <span className="text-[#64748B]">— Patient Health Records &amp; Hospital Access Control.</span>
           </div>
 
           <div className="flex flex-wrap items-center gap-5 text-[#64748B]">

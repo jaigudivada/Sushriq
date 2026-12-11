@@ -238,7 +238,7 @@ export default function BloodBankPage() {
       <div className="space-y-8 text-left font-sans">
         <PageHeader
           title="Blood bank & donor network"
-          subtitle="Search verified blood bank inventory by location, or connect directly with registered Sushriq donors when required units are out of stock."
+          subtitle="Search verified blood bank inventory by location, or connect directly with registered Sushriq donors when required units are not available."
         />
 
         {toastMsg && (
