@@ -96,7 +96,7 @@ export default function AmbulanceServicesPage() {
     return [...inPickupCity].sort((a, b) =>
       a.operatorType === b.operatorType ? 0 : a.operatorType === 'hospital' ? -1 : 1
     );
-  }, [pickupCity, isInterCity]);
+  }, [liveFleet, pickupCity, isInterCity]);
 
   const privateInterCityUnits = cityFleet.filter((u) => u.supportsInterCity);
   const hospitalLocalUnits = cityFleet.filter((u) => !u.supportsInterCity);
@@ -190,15 +190,21 @@ export default function AmbulanceServicesPage() {
         `${selectedUnit.name} requested from ${pickupCity} to ${finalDestHospital}. Dispatch contact: ${selectedUnit.phone}`
       );
       await loadBookings();
+    } catch (err: any) {
+      alert(err?.message || 'Unable to submit ambulance dispatch request. Please try again.');
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleCancelBooking = async (id: string) => {
-    await cloudDb.updateAmbulanceRequestStatus(id, 'cancelled');
-    setToastMsg('Ambulance request cancelled.');
-    await loadBookings();
+    try {
+      await cloudDb.updateAmbulanceRequestStatus(id, 'cancelled');
+      setToastMsg('Ambulance request cancelled.');
+      await loadBookings();
+    } catch (err: any) {
+      alert(err?.message || 'Unable to cancel ambulance request.');
+    }
   };
 
   return (
@@ -581,7 +587,7 @@ export default function AmbulanceServicesPage() {
 
       {/* Dispatch Confirmation Dialog */}
       <Dialog
-        open={bookingModalOpen}
+        isOpen={bookingModalOpen}
         onClose={() => setBookingModalOpen(false)}
         title="Confirm ambulance dispatch"
       >

@@ -3,7 +3,8 @@ import { X } from 'lucide-react';
 import { clsx } from 'clsx';
 
 export interface DialogProps {
-  isOpen: boolean;
+  isOpen?: boolean;
+  open?: boolean;
   onClose: () => void;
   title?: string;
   description?: string;
@@ -13,17 +14,20 @@ export interface DialogProps {
 
 export const Dialog: React.FC<DialogProps> = ({
   isOpen,
+  open,
   onClose,
   title,
   description,
   children,
   maxWidth = 'md'
 }) => {
+  const visible = Boolean(isOpen ?? open);
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
-    if (isOpen) {
+    if (visible) {
       document.addEventListener('keydown', handleKeyDown);
       document.body.style.overflow = 'hidden';
     }
@@ -31,9 +35,9 @@ export const Dialog: React.FC<DialogProps> = ({
       document.removeEventListener('keydown', handleKeyDown);
       document.body.style.overflow = '';
     };
-  }, [isOpen, onClose]);
+  }, [visible, onClose]);
 
-  if (!isOpen) return null;
+  if (!visible) return null;
 
   const widthClasses = {
     sm: 'max-w-sm',

@@ -367,7 +367,7 @@ export const AllUsersManagement: React.FC<AllUsersManagementProps> = ({ hospital
       </div>
 
       {/* View User Details Modal */}
-      <Dialog open={Boolean(viewUser)} onClose={() => setViewUser(null)} title="User Account Details">
+      <Dialog isOpen={Boolean(viewUser)} onClose={() => setViewUser(null)} title="User Account Details">
         {viewUser && (
           <div className="space-y-2 text-[13px] text-left">
             <p><strong>ID:</strong> <span className="font-mono text-xs">{viewUser.id}</span></p>
@@ -389,7 +389,7 @@ export const AllUsersManagement: React.FC<AllUsersManagementProps> = ({ hospital
 
       {/* Create / Edit User Modal */}
       <Dialog
-        open={createOpen || Boolean(editUser)}
+        isOpen={createOpen || Boolean(editUser)}
         onClose={() => {
           setCreateOpen(false);
           setEditUser(null);
@@ -447,7 +447,7 @@ export const AllUsersManagement: React.FC<AllUsersManagementProps> = ({ hospital
 
       {/* Mandatory Confirmation Dialog */}
       <Dialog
-        open={Boolean(confirmAction)}
+        isOpen={Boolean(confirmAction)}
         onClose={() => setConfirmAction(null)}
         title={confirmAction?.title || 'Confirm Action'}
       >

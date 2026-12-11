@@ -670,7 +670,7 @@ export default function BloodBankPage() {
 
       {/* Request Blood Dialog */}
       <Dialog
-        open={requestDialogOpen}
+        isOpen={requestDialogOpen}
         onClose={() => setRequestDialogOpen(false)}
         title={`Request ${selectedBloodGroup} blood`}
       >

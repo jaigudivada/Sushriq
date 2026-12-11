@@ -347,7 +347,7 @@ export default function AmbulanceProviderDashboard() {
 
       {/* Add / Edit Unit Modal */}
       <Dialog
-        open={unitModalOpen}
+        isOpen={unitModalOpen}
         onClose={() => setUnitModalOpen(false)}
         title={editingUnit ? 'Edit ambulance unit' : 'Add ambulance unit'}
       >
