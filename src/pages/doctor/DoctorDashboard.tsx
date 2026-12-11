@@ -87,7 +87,7 @@ export default function DoctorDashboard() {
     const call = targetCall || incomingCall;
     if (!call) return;
     setIsProcessingCall(true);
-    const newTab = window.open(`/teleconsult/${call.id}`, '_blank');
+    const newTab = window.open(`/teleconsult/${call.id}?role=doctor`, '_blank');
     try {
       await consultationApi.accept(call.id);
       setIncomingCall(null);

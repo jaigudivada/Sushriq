@@ -1,10 +1,11 @@
 import React from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { TeleConsultationModal } from '../components/teleconsult/TeleConsultationModal';
 import { useAuth } from '../context/AuthContext';
 
 export default function TeleConsultationPage() {
   const { consultationId } = useParams<{ consultationId: string }>();
+  const [searchParams] = useSearchParams();
   const { user } = useAuth();
   const navigate = useNavigate();
 
@@ -12,7 +13,13 @@ export default function TeleConsultationPage() {
     return null;
   }
 
-  const role: 'patient' | 'doctor' = user?.role === 'doctor' ? 'doctor' : 'patient';
+  const queryRole = searchParams.get('role');
+  const role: 'patient' | 'doctor' =
+    queryRole === 'patient' || queryRole === 'doctor'
+      ? queryRole
+      : user?.role === 'doctor'
+      ? 'doctor'
+      : 'patient';
 
   const handleClose = () => {
     window.close();

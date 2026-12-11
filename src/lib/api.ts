@@ -701,19 +701,26 @@ export const consultationApi = {
     return cloudDb.getMessages(id);
   },
 
-  async sendMessage(id: string, content: string) {
+  async sendMessage(id: string, content: string, senderRoleOverride?: 'patient' | 'doctor') {
     const session = localDb.getSession();
+    const effectiveRole = senderRoleOverride || session?.user?.role || 'patient';
+    const effectiveName =
+      senderRoleOverride === 'doctor'
+        ? 'Doctor'
+        : senderRoleOverride === 'patient'
+        ? 'Patient'
+        : session?.user?.name || 'Participant';
     const now = new Date().toISOString();
     const msg = {
       id: `msg-${Date.now()}`,
       consultationId: id,
       content,
-      senderId: session?.user?.id || 'user',
-      sender_id: session?.user?.id || 'user',
-      senderName: session?.user?.name || 'Participant',
-      sender_name: session?.user?.name || 'Participant',
-      senderRole: session?.user?.role || 'patient',
-      sender_role: session?.user?.role || 'patient',
+      senderId: senderRoleOverride ? `${senderRoleOverride}-${session?.user?.id || 'user'}` : session?.user?.id || 'user',
+      sender_id: senderRoleOverride ? `${senderRoleOverride}-${session?.user?.id || 'user'}` : session?.user?.id || 'user',
+      senderName: session?.user?.role === effectiveRole ? session?.user?.name || effectiveName : effectiveName,
+      sender_name: session?.user?.role === effectiveRole ? session?.user?.name || effectiveName : effectiveName,
+      senderRole: effectiveRole,
+      sender_role: effectiveRole,
       createdAt: now,
       created_at: now,
     };

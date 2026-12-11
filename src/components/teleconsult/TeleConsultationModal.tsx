@@ -512,7 +512,7 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
     setInputMessage('');
 
     try {
-      await consultationApi.sendMessage(consultationId, content);
+      await consultationApi.sendMessage(consultationId, content, role);
     } catch (err) {
       console.error('Failed to send message:', err);
     }
