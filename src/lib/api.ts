@@ -444,8 +444,13 @@ export const patientApi = {
   async getMe() {
     const session = localDb.getSession();
     if (!session || !session.user) return null;
-    const pat = (await cloudDb.findPatientById(session.user.id)) || (await cloudDb.getPatients())[0];
-    return pat ? normalizePatient(pat) : null;
+    const byId = await cloudDb.findPatientById(session.patient?.id || session.user.id);
+    if (byId) return normalizePatient(byId);
+    if (session.user.phone) {
+      const byPhone = await cloudDb.findPatientByPhone(session.user.phone);
+      if (byPhone) return normalizePatient(byPhone);
+    }
+    return session.patient ? normalizePatient(session.patient) : null;
   },
 
   async search(queryText: string) {

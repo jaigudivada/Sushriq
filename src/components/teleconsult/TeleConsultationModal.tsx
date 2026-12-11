@@ -107,9 +107,20 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
     };
   }, []);
 
-  // 2. Timer for Call Duration
+  // 2. Timer for Call Duration & Auto-close tab when call ends
   useEffect(() => {
-    if (callEnded) return;
+    if (callEnded) {
+      if (localStreamRef.current) {
+        localStreamRef.current.getTracks().forEach((t) => t.stop());
+      }
+      if (peerConnectionRef.current && peerConnectionRef.current.signalingState !== 'closed') {
+        peerConnectionRef.current.close();
+      }
+      const closeTimer = setTimeout(() => {
+        onClose();
+      }, 600);
+      return () => clearTimeout(closeTimer);
+    }
     const timer = setInterval(() => {
       setCallDuration((prev) => prev + 1);
     }, 1000);

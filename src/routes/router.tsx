@@ -40,7 +40,14 @@ export default function AppRoutes() {
       <Route path="/tele-specialists" element={<TeleSpecialistPage />} />
       <Route path="/telemedicine" element={<Navigate to="/tele-specialists" replace />} />
 
-      <Route path="/emergency-passport" element={<EmergencyPassportPage />} />
+      <Route
+        path="/emergency-passport"
+        element={
+          <RequireAuth allowedRoles={['patient', 'doctor', 'receptionist', 'hospital_admin', 'main_admin', 'admin']}>
+            <EmergencyPassportPage />
+          </RequireAuth>
+        }
+      />
       <Route path="/passport" element={<Navigate to="/emergency-passport" replace />} />
 
       <Route path="/pharmacy-comparison" element={<PharmaComparisonPage />} />
