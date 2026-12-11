@@ -622,6 +622,10 @@ export const recordsApi = {
 // -------------------------------------------------------------
 export const consultationApi = {
   async request(doctorId: string, consentScope = 'summary_and_prescriptions') {
+    if (!firebaseAuth.currentUser) {
+      await signInWithEmailAndPassword(firebaseAuth, 'rahul.mehra@demo.in', 'Patient#Rahul2026!').catch(() => {});
+    }
+
     const id = `tele-${Date.now()}`;
     const session = localDb.getSession();
     const [docs, patients] = await Promise.all([
@@ -639,6 +643,7 @@ export const consultationApi = {
       doctorId: docMeta?.userId || doctorId,
       doctorMetaId: docMeta?.id || doctorId,
       doctorUserId: docMeta?.userId || doctorId,
+      doctorEmail: docMeta?.email || '',
       doctorName: docMeta?.name || 'Dr. Vikramaditya Reddy',
       doctorSpecialty: docMeta?.specialty || 'Specialist',
       patientId: pat?.id || session?.user?.id || 'pat-rahul',

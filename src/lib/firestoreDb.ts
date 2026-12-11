@@ -358,26 +358,50 @@ export const cloudDb = {
     return msg;
   },
 
-  subscribeDoctorWaitingCalls(doctorId: string, onUpdate: (calls: any[]) => void): () => void {
-    if (!hasFirebaseAuth()) {
-      onUpdate([]);
-      return () => {};
-    }
-    const q = query(
-      collection(firestoreDb, 'consultations'),
-      where('status', 'in', ['requested', 'in_progress'])
-    );
-    return onSnapshot(
-      q,
-      (snap) => {
-        const all = snap.docs
-          .map((d) => d.data())
-          .filter((c: any) => !doctorId || c.doctorId === doctorId || c.doctorUserId === doctorId)
-          .sort((a: any, b: any) => (b.createdAt || '').localeCompare(a.createdAt || ''));
-        onUpdate(all);
-      },
-      () => onUpdate([])
-    );
+  subscribeDoctorWaitingCalls(
+    doctorId: string,
+    onUpdate: (calls: any[]) => void,
+    doctorEmail?: string | null
+  ): () => void {
+    let unsubSnapshot: (() => void) | null = null;
+    const normEmail = doctorEmail?.trim().toLowerCase();
+
+    const unsubAuth = firebaseAuth.onAuthStateChanged((fbUser) => {
+      if (unsubSnapshot) {
+        unsubSnapshot();
+        unsubSnapshot = null;
+      }
+      if (!fbUser) {
+        onUpdate([]);
+        return;
+      }
+
+      const q = query(
+        collection(firestoreDb, 'consultations'),
+        where('status', 'in', ['requested', 'in_progress'])
+      );
+      unsubSnapshot = onSnapshot(
+        q,
+        (snap) => {
+          const all = snap.docs
+            .map((d) => d.data())
+            .filter((c: any) => {
+              if (!doctorId && !normEmail) return true;
+              const matchId = c.doctorId === doctorId || c.doctorUserId === doctorId;
+              const matchEmail = normEmail && c.doctorEmail?.toLowerCase() === normEmail;
+              return matchId || matchEmail;
+            })
+            .sort((a: any, b: any) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+          onUpdate(all);
+        },
+        () => onUpdate([])
+      );
+    });
+
+    return () => {
+      unsubAuth();
+      if (unsubSnapshot) unsubSnapshot();
+    };
   },
 
   subscribeConsultation(consultationId: string, onUpdate: (data: any) => void): () => void {

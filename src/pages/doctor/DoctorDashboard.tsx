@@ -41,15 +41,19 @@ export default function DoctorDashboard() {
   // 2. Real-time Firestore listener for waiting tele-consultation calls
   useEffect(() => {
     if (!user?.id) return;
-    const unsubscribe = cloudDb.subscribeDoctorWaitingCalls(user.id, (calls) => {
-      setWaitingCalls(calls);
-      const latestRequested = calls.find((c) => c.status === 'requested');
-      if (latestRequested && (!activeConsultation || activeConsultation.id !== latestRequested.id)) {
-        setIncomingCall((prev: any) => prev || latestRequested);
-      }
-    });
+    const unsubscribe = cloudDb.subscribeDoctorWaitingCalls(
+      user.id,
+      (calls) => {
+        setWaitingCalls(calls);
+        const latestRequested = calls.find((c) => c.status === 'requested');
+        if (latestRequested && (!activeConsultation || activeConsultation.id !== latestRequested.id)) {
+          setIncomingCall((prev: any) => prev || latestRequested);
+        }
+      },
+      user.email
+    );
     return () => unsubscribe();
-  }, [user?.id, activeConsultation?.id]);
+  }, [user?.id, user?.email, activeConsultation?.id]);
 
   // 3. Toggle Availability
   const handleToggleAvailability = async () => {

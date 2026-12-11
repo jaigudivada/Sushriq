@@ -531,10 +531,10 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
             <Button
               variant="outline"
               size="sm"
-              onClick={callEnded ? onClose : handleEndCall}
+              onClick={callEnded || (role === 'patient' && endRequestedByPatient) ? onClose : handleEndCall}
               className="text-xs"
             >
-              {callEnded ? 'Close' : 'Exit window'}
+              {callEnded ? 'Close' : role === 'patient' && endRequestedByPatient ? 'Force exit' : 'Exit window'}
             </Button>
           </div>
         </div>
