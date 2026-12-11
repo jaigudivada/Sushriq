@@ -201,6 +201,57 @@ async function runSmokeTests() {
     const hasRx = patientRecords.data.records.some((r: any) => r.type === 'prescription');
     assert(hasRx, 'Prescription is immediately visible in patient longitudinal health timeline');
 
+    // 7. Call history stored for both patient and doctor
+    const patCallHist = await request('/api/consultations/history/me', {}, patientCookie);
+    const docCallHist = await request('/api/consultations/history/me', {}, doctorCookie);
+    assert(
+      patCallHist.status === 200 && patCallHist.data.history.some((h: any) => h.consultation_id === consultationId),
+      'Call history stored and visible to patient'
+    );
+    assert(
+      docCallHist.status === 200 && docCallHist.data.history.some((h: any) => h.consultation_id === consultationId),
+      'Call history stored and visible to doctor'
+    );
+
+    // 8. Blood Bank & Ambulance role access: allowed for patient/doctor, 403 for main_admin
+    const patBlood = await request('/api/blood-bank/donors', {}, patientCookie);
+    const docAmb = await request('/api/ambulance/units', {}, doctorCookie);
+    assert(patBlood.status === 200 && docAmb.status === 200, 'Patient and Doctor can access Blood Bank & Ambulance endpoints');
+
+    const mainAdminLogin = await request('/api/auth/staff/login', {
+      method: 'POST',
+      body: JSON.stringify({ email: 'admin@sushriq.demo', password: 'Sushriq#Admin2026!' }),
+    });
+    const mainAdminCookie = mainAdminLogin.setCookie?.split(';')[0] || '';
+    const adminBlood = await request('/api/blood-bank/donors', {}, mainAdminCookie);
+    const adminAmb = await request('/api/ambulance/units', {}, mainAdminCookie);
+    assert(adminBlood.status === 403 && adminAmb.status === 403, 'Main Admin is blocked (403) from Blood Bank & Ambulance endpoints');
+
+    // 9. Main Admin user management + self-protection
+    const allUsersRes = await request('/api/admin/users', {}, mainAdminCookie);
+    assert(allUsersRes.status === 200 && Array.isArray(allUsersRes.data.users), 'Main Admin can list all platform users');
+    const selfToggle = await request('/api/admin/users/admin-main/toggle-status', { method: 'POST' }, mainAdminCookie);
+    const selfDelete = await request('/api/admin/users/admin-main', { method: 'DELETE' }, mainAdminCookie);
+    assert(selfToggle.status === 403 && selfDelete.status === 403, 'Main Admin cannot deactivate or delete their own account');
+
+    // 10. AI Data Isolation
+    const aiPatRes = await request('/api/ai/chat', {
+      method: 'POST',
+      body: JSON.stringify({ question: 'Summarize my medical records' }),
+    }, patientCookie);
+    const aiAdminRes = await request('/api/ai/chat', {
+      method: 'POST',
+      body: JSON.stringify({ question: 'Show patient records' }),
+    }, mainAdminCookie);
+    assert(
+      aiPatRes.status === 200 && aiPatRes.data.scope === 'patient_self',
+      'AI endpoint scopes patient queries strictly to patient_self'
+    );
+    assert(
+      aiAdminRes.status === 200 && aiAdminRes.data.scope === 'non_clinical_role',
+      'AI endpoint isolates non-clinical roles from patient records'
+    );
+
   } catch (err: any) {
     console.error('\n\x1b[31mUnexpected Test Exception:\x1b[0m', err);
     failed++;

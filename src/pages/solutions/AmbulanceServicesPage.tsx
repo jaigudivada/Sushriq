@@ -39,8 +39,9 @@ export default function AmbulanceServicesPage() {
   const [detectingGps, setDetectingGps] = useState(false);
   const [gpsStatus, setGpsStatus] = useState<string | null>(null);
 
-  // Bookings State
+  // Bookings & Live Fleet State
   const [bookings, setBookings] = useState<AmbulanceBookingRecord[]>([]);
+  const [liveFleet, setLiveFleet] = useState<AmbulanceUnit[]>(AMBULANCE_FLEET);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   // Dispatch Modal State
@@ -52,8 +53,12 @@ export default function AmbulanceServicesPage() {
   const [submitting, setSubmitting] = useState(false);
 
   const loadBookings = async () => {
-    const list = await cloudDb.getAmbulanceRequests();
+    const [list, units] = await Promise.all([
+      cloudDb.getAmbulanceRequests(),
+      cloudDb.getAmbulanceUnits(),
+    ]);
     setBookings(list);
+    setLiveFleet(units);
   };
 
   useEffect(() => {
@@ -80,7 +85,7 @@ export default function AmbulanceServicesPage() {
   );
 
   const cityFleet = useMemo(() => {
-    const inPickupCity = AMBULANCE_FLEET.filter((u) => u.baseCity === pickupCity);
+    const inPickupCity = liveFleet.filter((u) => u.baseCity === pickupCity && u.available !== false);
     // When inter-city: prioritize Private Inter-City ambulances at the top
     if (isInterCity) {
       return [...inPickupCity].sort((a, b) =>

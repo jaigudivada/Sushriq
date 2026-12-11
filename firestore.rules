@@ -133,5 +133,25 @@ service cloud.firestore {
         && isNonEmptyString(request.resource.data.destinationHospital);
       allow delete: if false;
     }
+
+    // Managed ambulance fleet units (ambulance providers)
+    match /ambulance_units/{unitId} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if isSignedIn();
+    }
+
+    // System audit log (append-only)
+    match /audit_log/{logId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update, delete: if false;
+    }
+
+    // Tele-consultation video call history
+    match /call_history/{callId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn();
+      allow delete: if false;
+    }
   }
 }

@@ -10,19 +10,32 @@ export const AppFooter: React.FC = () => {
     if (role === 'doctor') {
       return [
         { to: '/doctor', label: 'Doctor desk' },
-        { to: '/emergency-passport', label: 'Emergency passport' },
+        { to: '/blood-bank', label: 'Blood bank' },
+        { to: '/ambulance-services', label: 'Ambulance' },
         { to: '/profile', label: 'My profile' },
       ];
     }
     if (role === 'receptionist') {
       return [
         { to: '/reception', label: 'Reception desk' },
+        { to: '/blood-bank', label: 'Blood bank' },
+        { to: '/ambulance-services', label: 'Ambulance' },
         { to: '/profile', label: 'My profile' },
       ];
     }
     if (role === 'hospital_admin') {
       return [
         { to: '/admin/hospital', label: 'Hospital admin' },
+        { to: '/blood-bank', label: 'Blood bank' },
+        { to: '/ambulance-services', label: 'Ambulance' },
+        { to: '/profile', label: 'My profile' },
+      ];
+    }
+    if (role === 'ambulance_provider') {
+      return [
+        { to: '/ambulance-provider', label: 'Fleet desk' },
+        { to: '/blood-bank', label: 'Blood bank' },
+        { to: '/ambulance-services', label: 'Ambulance' },
         { to: '/profile', label: 'My profile' },
       ];
     }
@@ -37,7 +50,6 @@ export const AppFooter: React.FC = () => {
         { to: '/patient', label: 'My passport' },
         { to: '/pricing-transparency', label: 'Procedure pricing' },
         { to: '/tele-specialists', label: 'Tele-specialists' },
-        { to: '/emergency-passport', label: 'Emergency passport' },
         { to: '/pharmacy-comparison', label: 'Medicine prices' },
         { to: '/blood-bank', label: 'Blood bank' },
         { to: '/ambulance-services', label: 'Ambulance' },

@@ -10,6 +10,7 @@ import { recordRepo } from '../repo/recordRepo.js';
 import { doctorRepo } from '../repo/doctorRepo.js';
 import { patientRepo } from '../repo/patientRepo.js';
 import { auditRepo } from '../repo/auditRepo.js';
+import { db } from '../db.js';
 
 export const consultationRouter = Router();
 
@@ -164,6 +165,32 @@ consultationRouter.post('/:id/end', requireAuth, (req: AuthenticatedRequest, res
   consentRepo.revokeForConsultation(consultation.id);
 
   const updated = consultationRepo.findById(consultation.id);
+  const durationSeconds = updated?.duration_seconds || 0;
+  const rx = db.prepare('SELECT rx_number, diagnosis, medications FROM prescriptions WHERE consultation_id = ?').get(consultation.id) as any;
+
+  db.prepare(`
+    INSERT INTO call_history (
+      id, consultation_id, patient_id, patient_name, doctor_id, doctor_name,
+      started_at, accepted_at, ended_at, duration_seconds, status, prescription_json
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), ?, ?, ?)
+    ON CONFLICT(consultation_id) DO UPDATE SET
+      ended_at = excluded.ended_at,
+      duration_seconds = excluded.duration_seconds,
+      status = excluded.status,
+      prescription_json = COALESCE(excluded.prescription_json, call_history.prescription_json)
+  `).run(
+    `call-${consultation.id}`,
+    consultation.id,
+    consultation.patient_id,
+    consultation.patient_name || 'Patient',
+    consultation.doctor_id,
+    consultation.doctor_name || 'Doctor',
+    consultation.requested_at || new Date().toISOString(),
+    consultation.accepted_at || null,
+    durationSeconds,
+    consultation.accepted_at ? 'completed' : 'missed',
+    rx ? JSON.stringify(rx) : null
+  );
 
   auditRepo.log({
     actor_id: callerId,
@@ -172,14 +199,27 @@ consultationRouter.post('/:id/end', requireAuth, (req: AuthenticatedRequest, res
     action: 'END_CONSULTATION',
     target_resource: 'consultations',
     target_id: consultation.id,
-    details: `Consultation concluded by ${req.user!.name}. Duration: ${updated?.duration_seconds || 0}s. Consent revoked.`,
+    details: `Consultation concluded by ${req.user!.name}. Duration: ${durationSeconds}s. Consent revoked.`,
     ip_address: req.ip,
   });
 
   res.json({
     message: 'Consultation ended.',
-    durationSeconds: updated?.duration_seconds || 0,
+    durationSeconds,
   });
+});
+
+// 5b. Call History for Current Authenticated Patient or Doctor
+consultationRouter.get('/history/me', requireAuth, (req: AuthenticatedRequest, res) => {
+  const uid = req.user!.user_id;
+  const role = req.user!.role;
+  const rows =
+    role === 'doctor'
+      ? db.prepare('SELECT * FROM call_history WHERE doctor_id = ? ORDER BY started_at DESC').all(uid)
+      : role === 'patient'
+      ? db.prepare('SELECT * FROM call_history WHERE patient_id = ? ORDER BY started_at DESC').all(uid)
+      : [];
+  res.json({ history: rows });
 });
 
 // 6. Get Chat Messages

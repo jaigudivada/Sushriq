@@ -166,6 +166,14 @@ export default function PatientDashboard() {
             >
               Update phone
             </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => navigate('/profile')}
+              className="text-13"
+            >
+              Call history
+            </Button>
           </div>
         </div>
 
@@ -217,24 +225,6 @@ export default function PatientDashboard() {
               </p>
               <div className="mt-3 flex items-center text-12 font-medium text-[#2563EB] gap-1">
                 <span>Book slot</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </div>
-            </Link>
-
-            {/* Option 3 */}
-            <Link
-              to="/emergency-passport"
-              className="p-4 bg-white rounded-xl border border-[#E8ECF3] hover:border-blue-300 hover:bg-[#F8FAFC] transition-colors no-underline block shadow-sm"
-            >
-              <div className="flex items-center justify-between mb-2">
-                <h3 className="text-14 font-semibold text-[#0F172A]">Emergency passport</h3>
-                <AlertOctagon className="w-4 h-4 text-[#94A3B8]" />
-              </div>
-              <p className="text-13 text-[#64748B] line-clamp-2">
-                Unified cross-hospital allergy alerts, active medications, and FHIR export.
-              </p>
-              <div className="mt-3 flex items-center text-12 font-medium text-[#2563EB] gap-1">
-                <span>View passport</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </div>
             </Link>

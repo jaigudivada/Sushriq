@@ -219,7 +219,12 @@ export default function BloodBankPage() {
     reqId: string,
     status: 'accepted' | 'declined'
   ) => {
-    await cloudDb.updateBloodRequestStatus(reqId, status);
+    const contactPhone = donorPhone.trim() || user?.phone || patient?.phone || '';
+    await cloudDb.updateBloodRequestStatus(
+      reqId,
+      status,
+      status === 'accepted' ? contactPhone : undefined
+    );
     setToastMsg(
       status === 'accepted'
         ? 'Thank you! Blood request accepted — your contact details are shared with the requester.'
@@ -476,6 +481,14 @@ export default function BloodBankPage() {
                         <div className="text-[12px] text-[#64748B]">
                           {req.hospitalName} ({req.city}) &middot; Urgency: {req.urgency}
                         </div>
+                        {req.status === 'accepted' && req.donorPhone && (
+                          <div className="text-[12px] text-emerald-700 font-medium pt-0.5">
+                            Donor contact:{' '}
+                            <a href={`tel:${req.donorPhone}`} className="underline text-emerald-800">
+                              {req.donorPhone}
+                            </a>
+                          </div>
+                        )}
                       </div>
                       <span
                         className={`px-2.5 py-0.5 rounded-full text-[12px] font-medium capitalize self-start sm:self-center ${

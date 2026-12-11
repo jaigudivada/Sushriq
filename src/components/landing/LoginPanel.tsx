@@ -33,6 +33,10 @@ export const LoginPanel: React.FC = () => {
         <TabsContent value="hospital_admin">
           <StaffLoginForm role="hospital_admin" />
         </TabsContent>
+
+        <TabsContent value="ambulance_provider">
+          <StaffLoginForm role="ambulance_provider" />
+        </TabsContent>
       </Tabs>
 
       {/* Clean static inline demo accounts: NO OVERLAY, NO POPUP, NO GRADIENT */}

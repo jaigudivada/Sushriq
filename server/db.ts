@@ -220,5 +220,89 @@ export function initDatabase() {
       ip_address TEXT,
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
+
+    -- 16. Blood Donors
+    CREATE TABLE IF NOT EXISTS blood_donors (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      name TEXT NOT NULL,
+      blood_group TEXT NOT NULL,
+      city TEXT NOT NULL,
+      phone TEXT NOT NULL,
+      is_available INTEGER NOT NULL DEFAULT 1,
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    -- 17. Blood Requests
+    CREATE TABLE IF NOT EXISTS blood_requests (
+      id TEXT PRIMARY KEY,
+      requester_id TEXT NOT NULL,
+      requester_name TEXT NOT NULL,
+      requester_phone TEXT NOT NULL,
+      target_type TEXT NOT NULL,
+      target_id TEXT NOT NULL,
+      target_name TEXT NOT NULL,
+      target_user_id TEXT,
+      donor_phone TEXT,
+      city TEXT NOT NULL,
+      blood_group TEXT NOT NULL,
+      units_needed INTEGER NOT NULL DEFAULT 1,
+      urgency TEXT NOT NULL DEFAULT 'urgent',
+      hospital_name TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'pending',
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    -- 18. Ambulance Fleet Units
+    CREATE TABLE IF NOT EXISTS ambulance_units (
+      id TEXT PRIMARY KEY,
+      provider_user_id TEXT NOT NULL,
+      operator_type TEXT NOT NULL DEFAULT 'private',
+      name TEXT NOT NULL,
+      operator_name TEXT NOT NULL,
+      base_city TEXT NOT NULL,
+      vehicle_type TEXT NOT NULL,
+      supports_inter_city INTEGER NOT NULL DEFAULT 1,
+      base_fare REAL NOT NULL DEFAULT 2000,
+      per_km_rate REAL NOT NULL DEFAULT 35,
+      phone TEXT NOT NULL,
+      available INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    -- 19. Ambulance Dispatch Requests
+    CREATE TABLE IF NOT EXISTS ambulance_requests (
+      id TEXT PRIMARY KEY,
+      requester_id TEXT NOT NULL,
+      requester_name TEXT NOT NULL,
+      requester_phone TEXT NOT NULL,
+      ambulance_id TEXT NOT NULL,
+      ambulance_name TEXT NOT NULL,
+      pickup_city TEXT NOT NULL,
+      pickup_address TEXT NOT NULL,
+      destination_city TEXT NOT NULL,
+      destination_hospital TEXT NOT NULL,
+      is_inter_city INTEGER NOT NULL DEFAULT 0,
+      estimated_km INTEGER NOT NULL DEFAULT 10,
+      estimated_fare REAL NOT NULL DEFAULT 1000,
+      status TEXT NOT NULL DEFAULT 'dispatched',
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    -- 20. Video Call History
+    CREATE TABLE IF NOT EXISTS call_history (
+      id TEXT PRIMARY KEY,
+      consultation_id TEXT NOT NULL UNIQUE,
+      patient_id TEXT NOT NULL,
+      patient_name TEXT NOT NULL,
+      doctor_id TEXT NOT NULL,
+      doctor_name TEXT NOT NULL,
+      started_at TEXT NOT NULL,
+      accepted_at TEXT,
+      ended_at TEXT,
+      duration_seconds INTEGER NOT NULL DEFAULT 0,
+      status TEXT NOT NULL DEFAULT 'missed',
+      prescription_json TEXT
+    );
   `);
 }

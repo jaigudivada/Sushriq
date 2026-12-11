@@ -2,11 +2,12 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { authApi } from '../../lib/api';
+import { AMBULANCE_CITIES } from '../../lib/ambulanceData';
 import { Input } from '../ui/Input';
 import { Button } from '../ui/Button';
 
 interface StaffLoginFormProps {
-  role: 'doctor' | 'receptionist' | 'main_admin' | 'hospital_admin' | 'admin';
+  role: 'doctor' | 'receptionist' | 'main_admin' | 'hospital_admin' | 'ambulance_provider' | 'admin';
   presetEmail?: string;
   presetPassword?: string;
 }
@@ -15,6 +16,7 @@ const DEFAULT_CREDENTIALS: Record<string, { email: string; pass: string }> = {
   doctor: { email: 'dr.vikram@apollo.demo', pass: 'Doctor#Vikram2026!' },
   receptionist: { email: 'reception@apollo.demo', pass: 'Reception#Priya2026!' },
   hospital_admin: { email: 'admin@apollo.demo', pass: 'Sushriq#Apollo2026!' },
+  ambulance_provider: { email: 'godavari.ems@sushriq.demo', pass: 'Ambulance#Godavari2026!' },
   main_admin: { email: 'admin@sushriq.demo', pass: 'Sushriq#Admin2026!' },
   admin: { email: 'admin@sushriq.demo', pass: 'Sushriq#Admin2026!' },
 };
@@ -31,11 +33,16 @@ export const StaffLoginForm: React.FC<StaffLoginFormProps> = ({
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  // Forgot password inline state (Firebase sendPasswordResetEmail — no overlays)
-  const [mode, setMode] = useState<'login' | 'forgot_email'>('login');
+  // Forgot password & Ambulance Provider Registration state
+  const [mode, setMode] = useState<'login' | 'forgot_email' | 'register_ambulance'>('login');
   const [resetEmail, setResetEmail] = useState('');
+  const [regName, setRegName] = useState('');
+  const [regPhone, setRegPhone] = useState('');
+  const [regCity, setRegCity] = useState(AMBULANCE_CITIES[0].name);
+  const [regEmail, setRegEmail] = useState('');
+  const [regPassword, setRegPassword] = useState('');
 
-  const { loginStaff } = useAuth();
+  const { loginStaff, refreshAuth } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -64,12 +71,38 @@ export const StaffLoginForm: React.FC<StaffLoginFormProps> = ({
         receptionist: '/reception',
         main_admin: '/admin/main',
         hospital_admin: '/admin/hospital',
+        ambulance_provider: '/ambulance-provider',
         admin: '/admin/main',
       };
       const dest = routeMap[user.role] || '/';
       navigate(dest, { replace: true });
     } catch (err: any) {
       setError(err.message || 'Invalid email or password.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleRegisterAmbulance = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!regName.trim() || !regEmail.trim() || regPassword.length < 6 || !regPhone.trim()) {
+      setError('Please fill in operator name, email, phone, and a password (min 6 chars).');
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    try {
+      await authApi.registerAmbulanceProvider({
+        name: regName.trim(),
+        email: regEmail.trim(),
+        phone: regPhone.trim(),
+        city: regCity,
+        password: regPassword,
+      });
+      await refreshAuth();
+      navigate('/ambulance-provider', { replace: true });
+    } catch (err: any) {
+      setError(err.message || 'Failed to register ambulance provider.');
     } finally {
       setLoading(false);
     }
@@ -106,8 +139,97 @@ export const StaffLoginForm: React.FC<StaffLoginFormProps> = ({
     receptionist: 'Desk Receptionist',
     main_admin: 'Main Admin',
     hospital_admin: 'Hospital Admin',
+    ambulance_provider: 'Ambulance Provider',
     admin: 'Admin',
   };
+
+  if (mode === 'register_ambulance') {
+    return (
+      <div className="space-y-4">
+        <div className="space-y-1">
+          <h3 className="text-[15px] font-semibold text-[#0A0A0C]">Register ambulance fleet account</h3>
+          <p className="text-[13px] text-[#64748B]">
+            Create an ambulance provider account to list vehicles and accept local or inter-city dispatch requests.
+          </p>
+        </div>
+
+        <form onSubmit={handleRegisterAmbulance} className="space-y-3">
+          <Input
+            label="Operator / Fleet Name"
+            type="text"
+            placeholder="e.g. Godavari Critical EMS"
+            value={regName}
+            onChange={(e) => setRegName(e.target.value)}
+            required
+          />
+          <div className="grid grid-cols-2 gap-2.5">
+            <Input
+              label="Contact Phone"
+              type="tel"
+              placeholder="10-digit mobile"
+              value={regPhone}
+              onChange={(e) => setRegPhone(e.target.value)}
+              required
+            />
+            <div>
+              <label className="block text-[13px] font-medium text-[#0A0A0C] mb-1">Base City</label>
+              <select
+                value={regCity}
+                onChange={(e) => setRegCity(e.target.value)}
+                className="w-full h-11 px-2.5 rounded-lg border border-[#E5E7EB] bg-white text-[14px] text-[#0F172A]"
+              >
+                {AMBULANCE_CITIES.map((c) => (
+                  <option key={c.code} value={c.name}>{c.name}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+          <Input
+            label="Provider Email"
+            type="email"
+            placeholder="dispatch@ems.com"
+            value={regEmail}
+            onChange={(e) => setRegEmail(e.target.value)}
+            required
+          />
+          <Input
+            label="Password (min 6 chars)"
+            type="password"
+            placeholder="Create password"
+            value={regPassword}
+            onChange={(e) => setRegPassword(e.target.value)}
+            required
+            minLength={6}
+          />
+          {error && (
+            <div className="p-2.5 rounded-lg text-[13px] font-medium bg-red-50 text-red-800 border border-red-200">
+              {error}
+            </div>
+          )}
+          <div className="flex gap-2 pt-1">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => {
+                setMode('login');
+                setError(null);
+              }}
+              className="h-10 px-3 text-[13px]"
+            >
+              Back
+            </Button>
+            <Button
+              type="submit"
+              className="flex-1 text-[14px] bg-[#FF5C00] hover:bg-[#E04F00] text-white font-semibold h-10 rounded-lg cursor-pointer"
+              disabled={loading}
+            >
+              {loading ? 'Creating...' : 'Register & Sign In'}
+            </Button>
+          </div>
+        </form>
+      </div>
+    );
+  }
 
   if (mode === 'forgot_email') {
     return (
@@ -214,7 +336,7 @@ export const StaffLoginForm: React.FC<StaffLoginFormProps> = ({
           </div>
         )}
 
-        <div className="pt-1">
+        <div className="pt-1 space-y-2.5">
           <Button
             type="submit"
             className="w-full text-[14px] bg-[#FF5C00] hover:bg-[#E04F00] text-white font-semibold h-10 rounded-lg cursor-pointer"
@@ -222,6 +344,21 @@ export const StaffLoginForm: React.FC<StaffLoginFormProps> = ({
           >
             {loading ? 'Authenticating...' : `Sign in as ${roleTitles[role]}`}
           </Button>
+          {role === 'ambulance_provider' && (
+            <div className="text-center pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setError(null);
+                  setSuccessMsg(null);
+                  setMode('register_ambulance');
+                }}
+                className="text-[13px] font-medium text-[#2563EB] hover:text-[#1D4ED8] bg-transparent border-0 cursor-pointer"
+              >
+                New ambulance operator? Register fleet account
+              </button>
+            </div>
+          )}
         </div>
       </form>
     </div>

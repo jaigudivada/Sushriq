@@ -3,6 +3,7 @@ import { PageContainer } from '../../components/layout/PageContainer';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/Tabs';
 import { HospitalsManagement } from './tabs/HospitalsManagement';
 import { HospitalAdminsManagement } from './tabs/HospitalAdminsManagement';
+import { AllUsersManagement } from './tabs/AllUsersManagement';
 import { MainAdminStats } from './components/MainAdminStats';
 import { hospitalsApi } from '../../lib/api';
 
@@ -41,6 +42,9 @@ export const MainAdminDashboard: React.FC = () => {
               <TabsTrigger value="admins">
                 Hospital administrators
               </TabsTrigger>
+              <TabsTrigger value="users">
+                All users &amp; audit log
+              </TabsTrigger>
             </TabsList>
 
             <TabsContent value="hospitals">
@@ -52,6 +56,10 @@ export const MainAdminDashboard: React.FC = () => {
 
             <TabsContent value="admins">
               <HospitalAdminsManagement hospitals={hospitals} />
+            </TabsContent>
+
+            <TabsContent value="users">
+              <AllUsersManagement hospitals={hospitals} />
             </TabsContent>
           </Tabs>
         </div>

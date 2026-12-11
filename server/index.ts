@@ -16,6 +16,9 @@ import { queueRouter } from './routes/queueRoutes.js';
 import { recordRouter } from './routes/recordRoutes.js';
 import { consultationRouter } from './routes/consultationRoutes.js';
 import { catalogRouter } from './routes/catalogRoutes.js';
+import { emergencyServicesRouter } from './routes/emergencyServicesRoutes.js';
+import { adminUsersRouter } from './routes/adminUsersRoutes.js';
+import { aiRouter } from './routes/aiRoutes.js';
 import { initWebSocketServer } from './ws.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -65,6 +68,9 @@ app.use('/api/queue', queueRouter);
 app.use('/api/records', recordRouter);
 app.use('/api/consultations', consultationRouter);
 app.use('/api/catalog', catalogRouter);
+app.use('/api/admin/users', adminUsersRouter);
+app.use('/api/ai', aiRouter);
+app.use('/api', emergencyServicesRouter);
 
 // Health Check
 app.get('/api/health', (_req, res) => {
@@ -101,7 +107,7 @@ app.use((err: any, _req: express.Request, res: express.Response, _next: express.
 export const server = http.createServer(app);
 initWebSocketServer(server);
 
-if (process.env.NODE_ENV !== 'test') {
+if (process.env.NODE_ENV !== 'test' && !process.argv[1]?.includes('smoke')) {
   server.listen(PORT, () => {
     console.log(`\x1b[32m✔ Sushriq Local Backend active at http://localhost:${PORT}\x1b[0m`);
     console.log(`\x1b[34m✔ WebSockets mounted at ws://localhost:${PORT}/ws\x1b[0m`);

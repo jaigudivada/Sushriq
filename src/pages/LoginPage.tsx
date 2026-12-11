@@ -21,14 +21,16 @@ export default function LoginPage() {
         receptionist: '/reception',
         main_admin: '/admin/main',
         hospital_admin: '/admin/hospital',
+        ambulance_provider: '/ambulance-provider',
         admin: '/admin/main',
       };
       const roleHome = roleHomeMap[user.role] || '/';
       const roleAllowedSharedPaths: Record<string, string[]> = {
-        patient: ['/profile', '/pricing-transparency', '/tele-specialists', '/emergency-passport', '/pharmacy-comparison', '/blood-bank', '/ambulance-services'],
-        doctor: ['/profile', '/emergency-passport'],
-        receptionist: ['/profile'],
-        hospital_admin: ['/profile'],
+        patient: ['/profile', '/pricing-transparency', '/tele-specialists', '/pharmacy-comparison', '/blood-bank', '/ambulance-services'],
+        doctor: ['/profile', '/blood-bank', '/ambulance-services'],
+        receptionist: ['/profile', '/blood-bank', '/ambulance-services'],
+        hospital_admin: ['/profile', '/blood-bank', '/ambulance-services'],
+        ambulance_provider: ['/profile', '/blood-bank', '/ambulance-services'],
         main_admin: ['/profile'],
         admin: ['/profile'],
       };

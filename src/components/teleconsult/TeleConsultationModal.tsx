@@ -534,7 +534,7 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
 
   const handleForceQuit = async () => {
     try {
-      await consultationApi.end(consultationId);
+      await consultationApi.end(consultationId, 'ended_early');
     } catch {
       // ignore
     }

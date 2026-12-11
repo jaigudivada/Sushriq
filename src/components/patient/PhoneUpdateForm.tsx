@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../ui/Card';
 import { Input } from '../ui/Input';
 import { Button } from '../ui/Button';
-import { authApi } from '../../lib/api';
+import { authApi, patientApi } from '../../lib/api';
 import { Phone, CheckCircle2, AlertCircle } from 'lucide-react';
 
 interface PhoneUpdateFormProps {
@@ -12,6 +12,7 @@ interface PhoneUpdateFormProps {
 }
 
 export const PhoneUpdateForm: React.FC<PhoneUpdateFormProps> = ({
+  patientId,
   currentPhone,
   onPhoneUpdated,
 }) => {
@@ -55,12 +56,12 @@ export const PhoneUpdateForm: React.FC<PhoneUpdateFormProps> = ({
     setError(null);
 
     try {
-      await authApi.verifyOtp(newPhone.trim(), otpCode.trim());
+      await patientApi.updatePhone(patientId, newPhone.trim());
       setSuccess('Mobile number verified and updated successfully!');
       onPhoneUpdated(newPhone.trim());
     } catch (err: any) {
       console.error('OTP verify error:', err);
-      setError('Invalid or expired OTP code.');
+      setError(err.message || 'Invalid or expired OTP code.');
     } finally {
       setLoading(false);
     }

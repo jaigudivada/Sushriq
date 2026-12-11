@@ -27,7 +27,7 @@ import {
   BloodRequestRecord,
   SEED_BLOOD_DONORS,
 } from './bloodBankData';
-import { AmbulanceBookingRecord } from './ambulanceData';
+import { AmbulanceBookingRecord, AmbulanceUnit, AMBULANCE_FLEET } from './ambulanceData';
 
 let seedPromise: Promise<void> | null = null;
 
@@ -128,7 +128,23 @@ export const cloudDb = {
     await setDoc(doc(firestoreDb, 'users', sanitizeId(user.id)), safe);
   },
 
+  async updateUser(id: string, patch: Partial<LocalUser>): Promise<void> {
+    const users = localDb.getUsers();
+    const existing = users.find((u) => u.id === id);
+    if (existing) {
+      localDb.addUser({ ...existing, ...patch });
+    }
+    if (!hasFirebaseAuth()) return;
+    const { password: _omit, ...safePatch } = patch as any;
+    await setDoc(doc(firestoreDb, 'users', sanitizeId(id)), safePatch, { merge: true }).catch(() => {});
+  },
+
   async toggleUserStatus(id: string): Promise<void> {
+    const users = localDb.getUsers();
+    const localMatch = users.find((u) => u.id === id);
+    if (localMatch) {
+      localDb.addUser({ ...localMatch, status: localMatch.status === 'active' ? 'inactive' : 'active' });
+    }
     if (!hasFirebaseAuth()) return;
     const ref = doc(firestoreDb, 'users', sanitizeId(id));
     const snap = await getDoc(ref);
@@ -139,6 +155,17 @@ export const cloudDb = {
   },
 
   async deleteUser(id: string): Promise<void> {
+    const users = localDb.getUsers().filter((u) => u.id !== id);
+    try {
+      const raw = localStorage.getItem('sushriq_local_db_v1');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        parsed.users = users;
+        localStorage.setItem('sushriq_local_db_v1', JSON.stringify(parsed));
+      }
+    } catch {
+      // ignore
+    }
     if (!hasFirebaseAuth()) return;
     await deleteDoc(doc(firestoreDb, 'users', sanitizeId(id)));
   },
@@ -636,7 +663,8 @@ export const cloudDb = {
 
   async updateBloodRequestStatus(
     id: string,
-    status: 'pending' | 'accepted' | 'fulfilled' | 'declined'
+    status: 'pending' | 'accepted' | 'fulfilled' | 'declined',
+    donorPhone?: string
   ): Promise<void> {
     const localKey = 'sushriq_blood_requests_v1';
     try {
@@ -646,6 +674,7 @@ export const cloudDb = {
         const item = list.find((r) => r.id === id);
         if (item) {
           item.status = status;
+          if (donorPhone) item.donorPhone = donorPhone;
           localStorage.setItem(localKey, JSON.stringify(list));
         }
       }
@@ -653,7 +682,10 @@ export const cloudDb = {
       // ignore
     }
     if (hasFirebaseAuth()) {
-      await updateDoc(doc(firestoreDb, 'blood_requests', sanitizeId(id)), { status }).catch(() => {});
+      await updateDoc(doc(firestoreDb, 'blood_requests', sanitizeId(id)), {
+        status,
+        ...(donorPhone ? { donorPhone } : {}),
+      }).catch(() => {});
     }
   },
 
@@ -723,6 +755,193 @@ export const cloudDb = {
     }
     if (hasFirebaseAuth()) {
       await updateDoc(doc(firestoreDb, 'ambulance_requests', sanitizeId(id)), { status }).catch(() => {});
+    }
+  },
+
+  async getAmbulanceUnits(): Promise<AmbulanceUnit[]> {
+    const localKey = 'sushriq_ambulance_units_v1';
+    const readLocal = (): AmbulanceUnit[] => {
+      try {
+        const raw = localStorage.getItem(localKey);
+        if (raw) return JSON.parse(raw);
+      } catch {
+        // ignore
+      }
+      return AMBULANCE_FLEET;
+    };
+
+    if (!hasFirebaseAuth()) {
+      return readLocal();
+    }
+
+    try {
+      const snap = await getDocs(collection(firestoreDb, 'ambulance_units'));
+      if (snap.empty) {
+        await Promise.all(
+          AMBULANCE_FLEET.map((u) =>
+            setDoc(doc(firestoreDb, 'ambulance_units', sanitizeId(u.id)), u).catch(() => {})
+          )
+        );
+        localStorage.setItem(localKey, JSON.stringify(AMBULANCE_FLEET));
+        return AMBULANCE_FLEET;
+      }
+      const list = snap.docs.map((d) => d.data() as AmbulanceUnit);
+      localStorage.setItem(localKey, JSON.stringify(list));
+      return list;
+    } catch {
+      return readLocal();
+    }
+  },
+
+  async upsertAmbulanceUnit(unit: AmbulanceUnit): Promise<void> {
+    const localKey = 'sushriq_ambulance_units_v1';
+    try {
+      const raw = localStorage.getItem(localKey);
+      const list: AmbulanceUnit[] = raw ? JSON.parse(raw) : [...AMBULANCE_FLEET];
+      const idx = list.findIndex((u) => u.id === unit.id);
+      if (idx >= 0) list[idx] = unit;
+      else list.unshift(unit);
+      localStorage.setItem(localKey, JSON.stringify(list));
+    } catch {
+      // ignore
+    }
+    if (hasFirebaseAuth()) {
+      await setDoc(doc(firestoreDb, 'ambulance_units', sanitizeId(unit.id)), unit).catch(() => {});
+    }
+  },
+
+  async deleteAmbulanceUnit(id: string): Promise<void> {
+    const localKey = 'sushriq_ambulance_units_v1';
+    try {
+      const raw = localStorage.getItem(localKey);
+      if (raw) {
+        const list: AmbulanceUnit[] = JSON.parse(raw).filter((u: AmbulanceUnit) => u.id !== id);
+        localStorage.setItem(localKey, JSON.stringify(list));
+      }
+    } catch {
+      // ignore
+    }
+    if (hasFirebaseAuth()) {
+      await deleteDoc(doc(firestoreDb, 'ambulance_units', sanitizeId(id))).catch(() => {});
+    }
+  },
+
+  // -------------------------------------------------------------
+  // AUDIT LOG (Firestore + LocalStorage)
+  // -------------------------------------------------------------
+  async addAuditLog(entry: {
+    actorId: string;
+    actorName: string;
+    actorRole: string;
+    action: string;
+    targetId: string;
+    targetLabel: string;
+    details?: string;
+  }): Promise<void> {
+    const record = {
+      id: `audit-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      ...entry,
+      at: new Date().toISOString(),
+    };
+    const localKey = 'sushriq_audit_log_v1';
+    try {
+      const raw = localStorage.getItem(localKey);
+      const list = raw ? JSON.parse(raw) : [];
+      list.unshift(record);
+      localStorage.setItem(localKey, JSON.stringify(list.slice(0, 200)));
+    } catch {
+      // ignore
+    }
+    if (hasFirebaseAuth()) {
+      await setDoc(doc(firestoreDb, 'audit_log', sanitizeId(record.id)), record).catch(() => {});
+    }
+  },
+
+  async getAuditLogs(): Promise<any[]> {
+    const localKey = 'sushriq_audit_log_v1';
+    const readLocal = () => {
+      try {
+        const raw = localStorage.getItem(localKey);
+        return raw ? JSON.parse(raw) : [];
+      } catch {
+        return [];
+      }
+    };
+    if (!hasFirebaseAuth()) return readLocal();
+    try {
+      const snap = await getDocs(collection(firestoreDb, 'audit_log'));
+      const list = snap.docs
+        .map((d) => d.data())
+        .sort((a: any, b: any) => (b.at || '').localeCompare(a.at || ''));
+      localStorage.setItem(localKey, JSON.stringify(list.slice(0, 200)));
+      return list;
+    } catch {
+      return readLocal();
+    }
+  },
+
+  // -------------------------------------------------------------
+  // VIDEO CALL HISTORY (Firestore + LocalStorage)
+  // -------------------------------------------------------------
+  async upsertCallHistory(entry: {
+    id: string;
+    consultationId: string;
+    patientId: string;
+    patientName: string;
+    doctorId: string;
+    doctorName: string;
+    startedAt: string;
+    acceptedAt?: string | null;
+    endedAt?: string | null;
+    durationSeconds: number;
+    status: 'completed' | 'missed' | 'declined' | 'ended_early';
+    prescription?: {
+      rxNumber: string;
+      diagnosis: string;
+      medications: Array<{ name: string; dosage: string; frequency: string; duration: string }>;
+    } | null;
+  }): Promise<void> {
+    const localKey = 'sushriq_call_history_v1';
+    let merged = entry;
+    try {
+      const raw = localStorage.getItem(localKey);
+      const list: any[] = raw ? JSON.parse(raw) : [];
+      const idx = list.findIndex((c) => c.id === entry.id || c.consultationId === entry.consultationId);
+      if (idx >= 0) {
+        merged = { ...list[idx], ...entry };
+        list[idx] = merged;
+      } else {
+        list.unshift(merged);
+      }
+      localStorage.setItem(localKey, JSON.stringify(list.slice(0, 200)));
+    } catch {
+      // ignore
+    }
+    if (hasFirebaseAuth()) {
+      await setDoc(doc(firestoreDb, 'call_history', sanitizeId(merged.id)), merged, { merge: true }).catch(() => {});
+    }
+  },
+
+  async getCallHistory(): Promise<any[]> {
+    const localKey = 'sushriq_call_history_v1';
+    const readLocal = () => {
+      try {
+        const raw = localStorage.getItem(localKey);
+        return raw ? JSON.parse(raw) : [];
+      } catch {
+        return [];
+      }
+    };
+    if (!hasFirebaseAuth()) return readLocal();
+    try {
+      const snap = await getDocs(collection(firestoreDb, 'call_history'));
+      const list = snap.docs
+        .map((d) => d.data())
+        .sort((a: any, b: any) => (b.startedAt || '').localeCompare(a.startedAt || ''));
+      localStorage.setItem(localKey, JSON.stringify(list.slice(0, 200)));
+      return list;
+    } catch {
+      return readLocal();
     }
   },
 };

@@ -1,11 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { PageContainer } from '../../components/layout/PageContainer';
 import { Card, CardContent } from '../../components/ui/Card';
 import { Input } from '../../components/ui/Input';
 import { Button } from '../../components/ui/Button';
 import { useAuth } from '../../context/AuthContext';
-import { authApi } from '../../lib/api';
-import { User, ShieldCheck, Key } from 'lucide-react';
+import { authApi, consultationApi } from '../../lib/api';
+import { User, Key, Video } from 'lucide-react';
 
 export default function ProfilePage() {
   const { user } = useAuth();
@@ -13,6 +13,26 @@ export default function ProfilePage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [callHistory, setCallHistory] = useState<any[]>([]);
+  const [loadingCalls, setLoadingCalls] = useState(false);
+
+  useEffect(() => {
+    if (!user || (user.role !== 'patient' && user.role !== 'doctor')) return;
+    let cancelled = false;
+    setLoadingCalls(true);
+    consultationApi
+      .getMyCallHistory()
+      .then((list) => {
+        if (!cancelled) setCallHistory(list);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setLoadingCalls(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id, user?.role]);
 
   const handleUpdatePassword = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -50,6 +70,13 @@ export default function ProfilePage() {
   }
 
   const initials = user.name.split(' ').map((n: string) => n[0]).join('').slice(0, 2);
+
+  const formatDuration = (secs: number) => {
+    if (!secs || secs <= 0) return '0s';
+    const m = Math.floor(secs / 60);
+    const s = secs % 60;
+    return m > 0 ? `${m}m ${s}s` : `${s}s`;
+  };
 
   return (
     <PageContainer roleName="My Profile">
@@ -109,6 +136,72 @@ export default function ProfilePage() {
             </div>
           </CardContent>
         </Card>
+
+        {/* Video Call History (Patient & Doctor only, scoped to current user) */}
+        {(user.role === 'patient' || user.role === 'doctor') && (
+          <Card className="bg-white border-[#E8ECF3]">
+            <CardContent className="p-5 space-y-4">
+              <h2 className="text-14 font-semibold text-[#0F172A] flex items-center gap-2">
+                <Video className="w-4 h-4 text-[#2563EB]" />
+                <span>Video Consultation Call History ({callHistory.length})</span>
+              </h2>
+
+              {loadingCalls ? (
+                <p className="text-13 text-[#64748B]">Loading call history...</p>
+              ) : callHistory.length === 0 ? (
+                <p className="text-13 text-[#64748B]">
+                  No video consultation calls recorded for your account yet.
+                </p>
+              ) : (
+                <div className="divide-y divide-[#E8ECF3] border border-[#E8ECF3] rounded-lg">
+                  {callHistory.map((call) => (
+                    <div key={call.id} className="p-3.5 space-y-1.5 text-13">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-[#0F172A]">
+                          {user.role === 'doctor'
+                            ? `Patient: ${call.patientName}`
+                            : `Doctor: ${call.doctorName}`}
+                        </span>
+                        <span
+                          className={`text-[11px] font-medium px-2 py-0.5 rounded-full capitalize border ${
+                            call.status === 'completed'
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              : call.status === 'declined' || call.status === 'missed'
+                              ? 'bg-red-50 text-red-700 border-red-200'
+                              : 'bg-amber-50 text-amber-800 border-amber-200'
+                          }`}
+                        >
+                          {String(call.status || 'completed').replace('_', ' ')}
+                        </span>
+                      </div>
+                      <div className="text-[12px] text-[#64748B] flex flex-wrap gap-x-3 gap-y-0.5">
+                        <span>
+                          Start: {call.startedAt ? new Date(call.startedAt).toLocaleString() : '—'}
+                        </span>
+                        {call.endedAt && (
+                          <span>End: {new Date(call.endedAt).toLocaleString()}</span>
+                        )}
+                        <span>Duration: {formatDuration(call.durationSeconds)}</span>
+                      </div>
+                      {call.prescription && (
+                        <div className="mt-1.5 p-2.5 rounded bg-[#F8FAFC] border border-[#E8ECF3] text-[12px] space-y-0.5">
+                          <div className="font-medium text-[#0F172A]">
+                            Prescription {call.prescription.rxNumber}: {call.prescription.diagnosis}
+                          </div>
+                          <div className="text-[#475569]">
+                            {(call.prescription.medications || [])
+                              .map((m: any) => `${m.name} ${m.dosage} (${m.frequency})`)
+                              .join('; ')}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
 
         {/* Change Password Form (For Staff) */}
         {user.role !== 'patient' && (

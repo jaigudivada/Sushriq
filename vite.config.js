@@ -31,7 +31,8 @@ function localAiMiddleware() {
             req.url === '/api/ai/chat'
               ? {
                   ...(body.systemPrompt ? { systemInstruction: { parts: [{ text: body.systemPrompt }] } } : {}),
-                  contents: body.contents || [],
+                  contents: (body.contents || []).slice(-12),
+                  generationConfig: { temperature: 0.3, maxOutputTokens: 1024 },
                 }
               : {
                   contents: [{ role: 'user', parts: [{ text: body.prompt || '' }] }],
@@ -39,7 +40,7 @@ function localAiMiddleware() {
                 };
 
           const upstream = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`,
+            `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
             {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },

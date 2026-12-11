@@ -53,6 +53,14 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
     label: 'Super Admin',
     subtext: 'System Governance',
   },
+  {
+    id: 'amb-godavari',
+    name: 'Godavari Private EMS',
+    email: 'godavari.ems@sushriq.demo',
+    role: 'ambulance_provider',
+    label: 'Ambulance',
+    subtext: 'Godavari EMS (RJY)',
+  },
 ];
 
 interface DemoCredentialsProps {
@@ -72,6 +80,7 @@ export const DemoCredentialsButton: React.FC<DemoCredentialsProps> = ({ classNam
       receptionist: '/reception',
       main_admin: '/admin/main',
       hospital_admin: '/admin/hospital',
+      ambulance_provider: '/ambulance-provider',
       admin: '/admin/main',
     };
     navigate(routeMap[role] || '/', { replace: true });

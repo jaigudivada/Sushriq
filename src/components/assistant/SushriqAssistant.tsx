@@ -81,7 +81,7 @@ export const SushriqAssistant: React.FC = () => {
       : [
           'Explore Sushriq features',
           'How does procedure pricing work?',
-          'How do I access Emergency Passport?',
+          'How do Blood Bank and Ambulance services work?',
         ];
 
   return (

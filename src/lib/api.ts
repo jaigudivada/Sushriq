@@ -11,6 +11,7 @@ import { uploadFileToCloudinary } from './cloudinary';
 import { firebaseAuth } from './firebaseAuth';
 import {
   signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
   signInAnonymously,
   sendPasswordResetEmail,
   signOut as firebaseSignOut,
@@ -203,6 +204,47 @@ export const authApi = {
     }
   },
 
+  async registerAmbulanceProvider(data: {
+    name: string;
+    email: string;
+    phone: string;
+    city: string;
+    password: string;
+  }) {
+    const cleanEmail = data.email.trim().toLowerCase();
+    if (!cleanEmail || !data.password || data.password.length < 6 || !data.name.trim()) {
+      throw { code: 'INVALID_INPUT', message: 'Please provide operator name, valid email, and password (min 6 chars).' };
+    }
+
+    let uid = `amb-${Date.now()}`;
+    try {
+      const cred = await createUserWithEmailAndPassword(firebaseAuth, cleanEmail, data.password);
+      uid = cred.user.uid;
+    } catch (err: any) {
+      if (err?.code === 'auth/email-already-in-use') {
+        throw { code: err.code, message: 'An account with this email already exists. Please sign in.' };
+      }
+      if (!cleanEmail.endsWith('.demo')) {
+        throw { code: err?.code || 'SIGNUP_FAILED', message: err?.message || 'Registration failed.' };
+      }
+    }
+
+    const user: LocalUser = {
+      id: uid,
+      role: 'ambulance_provider',
+      name: data.name.trim(),
+      email: cleanEmail,
+      phone: data.phone.trim(),
+      city: data.city,
+      password: data.password,
+      status: 'active',
+    };
+    await cloudDb.addUser(user);
+    const { password: _hidden, ...safeUser } = user;
+    localDb.setSession(safeUser);
+    return { user: safeUser };
+  },
+
   async changePassword(newPassword: string) {
     const session = localDb.getSession();
     if (!session?.user?.id) {
@@ -362,6 +404,224 @@ export const staffApi = {
   },
 };
 
+// -------------------------------------------------------------
+// MAIN ADMIN FULL USER MANAGEMENT API
+// -------------------------------------------------------------
+export const adminUsersApi = {
+  async listAll(roleFilter?: string, search?: string) {
+    const session = localDb.getSession();
+    if (!session?.user || (session.user.role !== 'main_admin' && session.user.role !== 'admin')) {
+      throw { code: 'FORBIDDEN', message: 'Main Admin access required.' };
+    }
+    const [users, doctors, patients] = await Promise.all([
+      cloudDb.getUsers(),
+      cloudDb.getDoctors(),
+      cloudDb.getPatients(),
+    ]);
+
+    const q = (search || '').trim().toLowerCase();
+    return users
+      .filter((u) => (!roleFilter || roleFilter === 'all' ? true : u.role === roleFilter))
+      .filter((u) => {
+        if (!q) return true;
+        return (
+          u.name.toLowerCase().includes(q) ||
+          (u.email || '').toLowerCase().includes(q) ||
+          (u.phone || '').toLowerCase().includes(q) ||
+          u.role.toLowerCase().includes(q)
+        );
+      })
+      .map((u) => {
+        const docMeta = doctors.find((d) => d.userId === u.id);
+        const patMeta = patients.find((p) => p.userId === u.id || p.id === u.id);
+        return {
+          ...u,
+          specialty: docMeta?.specialty,
+          qualifications: docMeta?.qualifications,
+          opNumber: patMeta?.opNumber,
+          universalHealthId: patMeta?.universalHealthId,
+          bloodGroup: patMeta?.bloodGroup,
+        };
+      });
+  },
+
+  async createUser(data: {
+    name: string;
+    role: LocalUser['role'];
+    email?: string;
+    phone?: string;
+    password?: string;
+    hospitalId?: string;
+    city?: string;
+    bloodGroup?: string;
+  }) {
+    const session = localDb.getSession();
+    if (!session?.user || (session.user.role !== 'main_admin' && session.user.role !== 'admin')) {
+      throw { code: 'FORBIDDEN', message: 'Main Admin access required.' };
+    }
+    if (!data.name.trim()) {
+      throw { code: 'INVALID_INPUT', message: 'User name is required.' };
+    }
+
+    const id = `${data.role === 'patient' ? 'pat' : 'user'}-${Date.now()}`;
+    const user: LocalUser = {
+      id,
+      name: data.name.trim(),
+      role: data.role,
+      email: data.email?.trim() || null,
+      phone: data.phone?.trim() || null,
+      password: data.password || 'Sushriq#Temp2026!',
+      hospitalId: data.hospitalId || null,
+      city: data.city || null,
+      status: 'active',
+      mustChangePassword: data.role !== 'patient',
+    };
+    await cloudDb.addUser(user);
+
+    if (data.role === 'patient') {
+      await cloudDb.addPatient({
+        id,
+        userId: id,
+        name: user.name,
+        phone: user.phone || '9000000000',
+        universalHealthId: `ABHA-2026-${Math.floor(1000 + Math.random() * 9000)}-${Math.floor(1000 + Math.random() * 9000)}`,
+        opNumber: `OP-2026-${Math.floor(1000 + Math.random() * 9000)}`,
+        age: 30,
+        gender: 'Other',
+        bloodGroup: data.bloodGroup || 'O+',
+        allergies: [],
+        chronicConditions: [],
+        implantedDevices: [],
+        emergencyContact: { name: 'Emergency Contact', phone: user.phone || '', relation: 'Family' },
+      });
+    } else if (user.email && data.password) {
+      try {
+        const apiKey = firebaseAuth.app.options.apiKey;
+        if (apiKey) {
+          await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${apiKey}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: user.email, password: data.password, returnSecureToken: false }),
+          });
+        }
+      } catch {
+        // ignore if already exists
+      }
+    }
+
+    await cloudDb.addAuditLog({
+      actorId: session.user.id,
+      actorName: session.user.name,
+      actorRole: session.user.role,
+      action: 'USER_CREATED',
+      targetId: user.id,
+      targetLabel: `${user.name} (${user.role})`,
+    });
+    return user;
+  },
+
+  async updateUser(
+    id: string,
+    patch: { name?: string; email?: string; phone?: string; role?: LocalUser['role']; hospitalId?: string | null; city?: string | null }
+  ) {
+    const session = localDb.getSession();
+    if (!session?.user || (session.user.role !== 'main_admin' && session.user.role !== 'admin')) {
+      throw { code: 'FORBIDDEN', message: 'Main Admin access required.' };
+    }
+    await cloudDb.updateUser(id, patch);
+    await cloudDb.addAuditLog({
+      actorId: session.user.id,
+      actorName: session.user.name,
+      actorRole: session.user.role,
+      action: 'USER_UPDATED',
+      targetId: id,
+      targetLabel: patch.name || id,
+      details: JSON.stringify(patch),
+    });
+    return { message: 'User updated' };
+  },
+
+  async toggleStatus(id: string, targetLabel?: string) {
+    const session = localDb.getSession();
+    if (!session?.user || (session.user.role !== 'main_admin' && session.user.role !== 'admin')) {
+      throw { code: 'FORBIDDEN', message: 'Main Admin access required.' };
+    }
+    if (session.user.id === id) {
+      throw { code: 'SELF_ACTION_FORBIDDEN', message: 'Main Admin cannot deactivate their own account.' };
+    }
+    await cloudDb.toggleUserStatus(id);
+    await cloudDb.addAuditLog({
+      actorId: session.user.id,
+      actorName: session.user.name,
+      actorRole: session.user.role,
+      action: 'USER_STATUS_TOGGLED',
+      targetId: id,
+      targetLabel: targetLabel || id,
+    });
+    return { message: 'User status updated' };
+  },
+
+  async resetCredentials(id: string, target: { email?: string | null; name?: string }, newTempPassword?: string) {
+    const session = localDb.getSession();
+    if (!session?.user || (session.user.role !== 'main_admin' && session.user.role !== 'admin')) {
+      throw { code: 'FORBIDDEN', message: 'Main Admin access required.' };
+    }
+    const tempPass = newTempPassword?.trim() || `Sushriq#${Math.floor(1000 + Math.random() * 9000)}`;
+    await cloudDb.updateUser(id, { password: tempPass, mustChangePassword: true });
+
+    let resetEmailSent = false;
+    if (target.email && !target.email.endsWith('.demo')) {
+      try {
+        await sendPasswordResetEmail(firebaseAuth, target.email);
+        resetEmailSent = true;
+      } catch {
+        // ignore if Firebase email not registered
+      }
+    }
+
+    await cloudDb.addAuditLog({
+      actorId: session.user.id,
+      actorName: session.user.name,
+      actorRole: session.user.role,
+      action: 'CREDENTIALS_RESET',
+      targetId: id,
+      targetLabel: target.name || id,
+      details: resetEmailSent ? 'Firebase reset email sent + temp password flagged' : 'Temporary password updated',
+    });
+
+    return {
+      message: resetEmailSent
+        ? `Password reset email sent to ${target.email} and temporary password updated.`
+        : `Temporary password set to: ${tempPass}`,
+      tempPassword: tempPass,
+    };
+  },
+
+  async deleteUser(id: string, targetLabel?: string) {
+    const session = localDb.getSession();
+    if (!session?.user || (session.user.role !== 'main_admin' && session.user.role !== 'admin')) {
+      throw { code: 'FORBIDDEN', message: 'Main Admin access required.' };
+    }
+    if (session.user.id === id) {
+      throw { code: 'SELF_ACTION_FORBIDDEN', message: 'Main Admin cannot delete their own account.' };
+    }
+    await cloudDb.deleteUser(id);
+    await cloudDb.addAuditLog({
+      actorId: session.user.id,
+      actorName: session.user.name,
+      actorRole: session.user.role,
+      action: 'USER_DELETED',
+      targetId: id,
+      targetLabel: targetLabel || id,
+    });
+    return { message: 'User deleted' };
+  },
+
+  async getAuditLogs() {
+    return cloudDb.getAuditLogs();
+  },
+};
+
 function normalizePatient(pat: LocalPatient) {
   return {
     ...pat,
@@ -505,50 +765,23 @@ export const patientApi = {
       .map(normalizePatient);
   },
 
-  async lookupPassport(queryText: string) {
-    const session = localDb.getSession();
-    if (!session || !session.user) return null;
-
-    let pat: any = null;
-    if (session.user.role === 'patient') {
-      pat = await this.getMe();
-      if (!pat) return null;
-      const q = queryText.trim().toLowerCase();
-      if (
-        q &&
-        !pat.name.toLowerCase().includes(q) &&
-        !pat.phone.includes(q) &&
-        !pat.opNumber.toLowerCase().includes(q) &&
-        !(pat.universalHealthId || '').toLowerCase().includes(q)
-      ) {
-        return null;
-      }
-    } else {
-      const patients = await this.search(queryText);
-      pat = patients[0];
+  async updatePhone(patientId: string, newPhone: string) {
+    const clean = newPhone.trim();
+    if (!clean || clean.replace(/\D/g, '').length < 10) {
+      throw { code: 'INVALID_PHONE', message: 'Please enter a valid 10-digit mobile number.' };
     }
-    if (!pat) return null;
-
-    const [records, prescriptions] = await Promise.all([
-      cloudDb.getRecords(pat.id),
-      cloudDb.getPrescriptions(pat.id),
-    ]);
-
-    return {
-      ...pat,
-      severeAllergies: (pat.allergies || []).map((a: any) =>
-        typeof a === 'string' ? a : `${a.allergen} (${a.severity} — ${a.reaction})`
-      ),
-      activeMedications: prescriptions.flatMap((rx) =>
-        (rx.medications || []).map((m) => `${m.name} ${m.dosage} — ${m.frequency}`)
-      ),
-      recentHospitalAdmissions: records.map((r) => ({
-        hospital: r.hospitalName,
-        date: r.createdAt ? r.createdAt.slice(0, 10) : '2026',
-        reason: r.title,
-        doctor: r.doctorName,
-      })),
-    };
+    const session = localDb.getSession();
+    if (!session?.user) {
+      throw { code: 'UNAUTHORIZED', message: 'You must be signed in.' };
+    }
+    const pat = await cloudDb.findPatientById(patientId || session.user.id);
+    if (pat) {
+      await cloudDb.addPatient({ ...pat, phone: clean });
+    }
+    const updatedUser = { ...session.user, phone: clean };
+    await cloudDb.addUser(updatedUser);
+    localDb.setSession(updatedUser, pat ? { ...pat, phone: clean } : session.patient);
+    return { message: 'Phone updated successfully', phone: clean };
   },
 
   async getConsentedSummary(patientId: string) {
@@ -721,6 +954,20 @@ export const consultationApi = {
       createdAt: new Date().toISOString(),
     };
     await cloudDb.addConsultation(c);
+    await cloudDb.upsertCallHistory({
+      id: `call-${id}`,
+      consultationId: id,
+      patientId: c.patientId,
+      patientName: c.patientName,
+      doctorId: c.doctorId,
+      doctorName: c.doctorName,
+      startedAt: c.createdAt,
+      acceptedAt: null,
+      endedAt: null,
+      durationSeconds: 0,
+      status: 'missed',
+      prescription: null,
+    });
     return c;
   },
 
@@ -741,18 +988,96 @@ export const consultationApi = {
   },
 
   async accept(id: string) {
-    await cloudDb.updateConsultationStatus(id, 'in_progress').catch(() => {});
+    const acceptedAt = new Date().toISOString();
+    await cloudDb.updateConsultationStatus(id, 'in_progress', { acceptedAt }).catch(() => {});
+    const all = await cloudDb.getConsultations().catch(() => []);
+    const c = all.find((item: any) => item.id === id);
+    if (c) {
+      await cloudDb.upsertCallHistory({
+        id: `call-${id}`,
+        consultationId: id,
+        patientId: c.patientId,
+        patientName: c.patientName || c.patient_name || 'Patient',
+        doctorId: c.doctorId,
+        doctorName: c.doctorName || 'Doctor',
+        startedAt: c.createdAt || acceptedAt,
+        acceptedAt,
+        endedAt: null,
+        durationSeconds: 0,
+        status: 'ended_early',
+      });
+    }
     return { message: 'Accepted' };
   },
 
   async decline(id: string) {
-    await cloudDb.updateConsultationStatus(id, 'declined').catch(() => {});
+    const endedAt = new Date().toISOString();
+    await cloudDb.updateConsultationStatus(id, 'declined', { endedAt }).catch(() => {});
+    const all = await cloudDb.getConsultations().catch(() => []);
+    const c = all.find((item: any) => item.id === id);
+    if (c) {
+      await cloudDb.upsertCallHistory({
+        id: `call-${id}`,
+        consultationId: id,
+        patientId: c.patientId,
+        patientName: c.patientName || c.patient_name || 'Patient',
+        doctorId: c.doctorId,
+        doctorName: c.doctorName || 'Doctor',
+        startedAt: c.createdAt || endedAt,
+        acceptedAt: null,
+        endedAt,
+        durationSeconds: 0,
+        status: 'declined',
+      });
+    }
     return { message: 'Declined' };
   },
 
-  async end(id: string) {
-    await cloudDb.updateConsultationStatus(id, 'ended', { endedAt: new Date().toISOString() }).catch(() => {});
-    return { message: 'Call completed', durationSeconds: 180 };
+  async end(id: string, reason?: 'completed' | 'ended_early' | 'missed') {
+    const endedAt = new Date().toISOString();
+    await cloudDb.updateConsultationStatus(id, 'ended', { endedAt }).catch(() => {});
+
+    const [allConsults, existingCalls] = await Promise.all([
+      cloudDb.getConsultations().catch(() => []),
+      cloudDb.getCallHistory().catch(() => []),
+    ]);
+    const c = allConsults.find((item: any) => item.id === id);
+    const prevCall = existingCalls.find((h: any) => h.consultationId === id || h.id === `call-${id}`);
+
+    const acceptedMs = Date.parse(c?.acceptedAt || prevCall?.acceptedAt || '');
+    const startMs = Date.parse(c?.createdAt || prevCall?.startedAt || '');
+    const endMs = Date.parse(endedAt);
+    const durationSeconds =
+      Number.isFinite(acceptedMs) && acceptedMs > 0
+        ? Math.max(1, Math.round((endMs - acceptedMs) / 1000))
+        : 0;
+
+    let finalStatus: 'completed' | 'missed' | 'declined' | 'ended_early' = 'completed';
+    if (prevCall?.status === 'declined' || c?.status === 'declined') {
+      finalStatus = 'declined';
+    } else if (!Number.isFinite(acceptedMs) || acceptedMs <= 0) {
+      finalStatus = 'missed';
+    } else if (reason === 'ended_early' || durationSeconds < 10) {
+      finalStatus = 'ended_early';
+    } else {
+      finalStatus = reason || 'completed';
+    }
+
+    await cloudDb.upsertCallHistory({
+      id: `call-${id}`,
+      consultationId: id,
+      patientId: c?.patientId || prevCall?.patientId || 'pat-rahul',
+      patientName: c?.patientName || c?.patient_name || prevCall?.patientName || 'Patient',
+      doctorId: c?.doctorId || prevCall?.doctorId || 'doc-vikram',
+      doctorName: c?.doctorName || prevCall?.doctorName || 'Doctor',
+      startedAt: c?.createdAt || prevCall?.startedAt || (Number.isFinite(startMs) ? new Date(startMs).toISOString() : endedAt),
+      acceptedAt: c?.acceptedAt || prevCall?.acceptedAt || null,
+      endedAt,
+      durationSeconds,
+      status: finalStatus,
+    });
+
+    return { message: 'Call completed', durationSeconds, status: finalStatus };
   },
 
   async getMessages(id: string) {
@@ -825,7 +1150,52 @@ export const consultationApi = {
       createdAt: now,
     });
 
+    // Attach issued prescription to call history record
+    const existingCalls = await cloudDb.getCallHistory().catch(() => []);
+    const prevCall = existingCalls.find((h: any) => h.consultationId === id || h.id === `call-${id}`);
+    await cloudDb.upsertCallHistory({
+      id: `call-${id}`,
+      consultationId: id,
+      patientId,
+      patientName: consult?.patientName || consult?.patient_name || prevCall?.patientName || 'Patient',
+      doctorId,
+      doctorName,
+      startedAt: consult?.createdAt || prevCall?.startedAt || now,
+      acceptedAt: consult?.acceptedAt || prevCall?.acceptedAt || now,
+      endedAt: prevCall?.endedAt || null,
+      durationSeconds: prevCall?.durationSeconds || 0,
+      status: prevCall?.status || 'completed',
+      prescription: {
+        rxNumber,
+        diagnosis: data.diagnosis,
+        medications: data.medications,
+      },
+    });
+
     return { message: 'Prescription issued and saved to patient history', rxNumber, prescriptionId: rx.id };
+  },
+
+  async getMyCallHistory() {
+    const session = localDb.getSession();
+    if (!session?.user) return [];
+    const all = await cloudDb.getCallHistory();
+    if (session.user.role === 'doctor') {
+      return all.filter(
+        (c) =>
+          c.doctorId === session.user.id ||
+          (session.user.name && c.doctorName === session.user.name)
+      );
+    }
+    if (session.user.role === 'patient') {
+      const targetPatId = session.patient?.id || session.user.id;
+      return all.filter(
+        (c) =>
+          c.patientId === targetPatId ||
+          c.patientId === session.user.id ||
+          (session.user.name && c.patientName === session.user.name)
+      );
+    }
+    return [];
   },
 };
 

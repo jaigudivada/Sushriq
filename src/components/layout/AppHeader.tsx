@@ -25,23 +25,32 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
     if (role === 'doctor') {
       return [
         { to: '/doctor', label: 'Doctor desk', active: location.pathname.startsWith('/doctor') },
-        {
-          to: '/emergency-passport',
-          label: 'Emergency passport',
-          active: location.pathname.startsWith('/emergency') || location.pathname.startsWith('/passport'),
-        },
+        { to: '/blood-bank', label: 'Blood bank', active: location.pathname.startsWith('/blood-bank') },
+        { to: '/ambulance-services', label: 'Ambulance', active: location.pathname.startsWith('/ambulance-services') },
         { to: '/profile', label: 'My profile', active: location.pathname.startsWith('/profile') },
       ];
     }
     if (role === 'receptionist') {
       return [
         { to: '/reception', label: 'Reception desk', active: location.pathname.startsWith('/reception') },
+        { to: '/blood-bank', label: 'Blood bank', active: location.pathname.startsWith('/blood-bank') },
+        { to: '/ambulance-services', label: 'Ambulance', active: location.pathname.startsWith('/ambulance-services') },
         { to: '/profile', label: 'My profile', active: location.pathname.startsWith('/profile') },
       ];
     }
     if (role === 'hospital_admin') {
       return [
         { to: '/admin/hospital', label: 'Hospital admin', active: location.pathname.startsWith('/admin/hospital') },
+        { to: '/blood-bank', label: 'Blood bank', active: location.pathname.startsWith('/blood-bank') },
+        { to: '/ambulance-services', label: 'Ambulance', active: location.pathname.startsWith('/ambulance-services') },
+        { to: '/profile', label: 'My profile', active: location.pathname.startsWith('/profile') },
+      ];
+    }
+    if (role === 'ambulance_provider') {
+      return [
+        { to: '/ambulance-provider', label: 'Fleet desk', active: location.pathname.startsWith('/ambulance-provider') },
+        { to: '/blood-bank', label: 'Blood bank', active: location.pathname.startsWith('/blood-bank') },
+        { to: '/ambulance-services', label: 'Ambulance', active: location.pathname === '/ambulance-services' },
         { to: '/profile', label: 'My profile', active: location.pathname.startsWith('/profile') },
       ];
     }
@@ -56,17 +65,12 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
         { to: '/patient', label: 'My passport', active: location.pathname.startsWith('/patient') },
         { to: '/pricing-transparency', label: 'Procedure pricing', active: location.pathname.startsWith('/pricing') },
         { to: '/tele-specialists', label: 'Tier-2/3 specialists', active: location.pathname.startsWith('/tele') },
-        {
-          to: '/emergency-passport',
-          label: 'Emergency passport',
-          active: location.pathname.startsWith('/emergency') || location.pathname.startsWith('/passport'),
-        },
         { to: '/pharmacy-comparison', label: 'Medicine prices', active: location.pathname.startsWith('/pharmacy') },
         { to: '/blood-bank', label: 'Blood bank', active: location.pathname.startsWith('/blood-bank') },
         { to: '/ambulance-services', label: 'Ambulance', active: location.pathname.startsWith('/ambulance') },
       ];
     }
-    // Anonymous public navigation (no Emergency Passport before login)
+    // Anonymous public navigation
     return [
       { to: '/pricing-transparency', label: 'Procedure pricing', active: location.pathname.startsWith('/pricing') },
       { to: '/tele-specialists', label: 'Tier-2/3 specialists', active: location.pathname.startsWith('/tele') },

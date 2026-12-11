@@ -4,7 +4,7 @@ import { localDb } from '../lib/localStorageDb';
 import { firebaseAuth } from '../lib/firebaseAuth';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 
-export type UserRole = 'patient' | 'doctor' | 'receptionist' | 'main_admin' | 'hospital_admin' | 'admin';
+export type UserRole = 'patient' | 'doctor' | 'receptionist' | 'main_admin' | 'hospital_admin' | 'ambulance_provider' | 'admin';
 
 export interface UserSession {
   id: string;
@@ -123,6 +123,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         name: 'Apollo Hospital Admin',
         email: 'admin@apollo.demo',
         hospitalId: 'hosp-apollo',
+        status: 'active',
+      };
+    } else if (targetRole === 'ambulance_provider') {
+      targetUser = localDb.findUserByEmail('godavari.ems@sushriq.demo') || {
+        id: 'amb-godavari',
+        role: 'ambulance_provider',
+        name: 'Godavari Private EMS Network',
+        email: 'godavari.ems@sushriq.demo',
+        phone: '+91 98481 90108',
+        city: 'Rajahmundry (RJY)',
         status: 'active',
       };
     } else {

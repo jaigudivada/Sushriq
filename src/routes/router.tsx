@@ -16,10 +16,10 @@ import ForbiddenPage from '../pages/ForbiddenPage';
 import ProcedurePricingPage from '../pages/solutions/ProcedurePricingPage';
 import TeleSpecialistPage from '../pages/solutions/TeleSpecialistPage';
 import TeleConsultationPage from '../pages/TeleConsultationPage';
-import EmergencyPassportPage from '../pages/solutions/EmergencyPassportPage';
 import PharmaComparisonPage from '../pages/solutions/PharmaComparisonPage';
 import BloodBankPage from '../pages/solutions/BloodBankPage';
 import AmbulanceServicesPage from '../pages/solutions/AmbulanceServicesPage';
+import AmbulanceProviderDashboard from '../pages/ambulance/AmbulanceProviderDashboard';
 
 import { RequireAuth } from '../components/auth/RequireAuth';
 import { useAuth } from '../context/AuthContext';
@@ -35,7 +35,7 @@ export default function AppRoutes() {
       <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<LoginPage />} />
 
-      {/* Solutions Directory (Public + Patient only; blocked for staff/admins) */}
+      {/* Solutions Directory */}
       <Route
         path="/pricing-transparency"
         element={
@@ -57,16 +57,6 @@ export default function AppRoutes() {
       <Route path="/telemedicine" element={<Navigate to="/tele-specialists" replace />} />
 
       <Route
-        path="/emergency-passport"
-        element={
-          <RequireAuth allowedRoles={['patient', 'doctor']}>
-            <EmergencyPassportPage />
-          </RequireAuth>
-        }
-      />
-      <Route path="/passport" element={<Navigate to="/emergency-passport" replace />} />
-
-      <Route
         path="/pharmacy-comparison"
         element={
           <RequireAuth allowedRoles={['patient']} allowAnonymous>
@@ -79,7 +69,7 @@ export default function AppRoutes() {
       <Route
         path="/blood-bank"
         element={
-          <RequireAuth allowedRoles={['patient']} allowAnonymous>
+          <RequireAuth allowedRoles={['patient', 'doctor', 'receptionist', 'hospital_admin', 'ambulance_provider']} allowAnonymous>
             <BloodBankPage />
           </RequireAuth>
         }
@@ -88,12 +78,21 @@ export default function AppRoutes() {
       <Route
         path="/ambulance-services"
         element={
-          <RequireAuth allowedRoles={['patient']} allowAnonymous>
+          <RequireAuth allowedRoles={['patient', 'doctor', 'receptionist', 'hospital_admin', 'ambulance_provider']} allowAnonymous>
             <AmbulanceServicesPage />
           </RequireAuth>
         }
       />
       <Route path="/ambulance" element={<Navigate to="/ambulance-services" replace />} />
+
+      <Route
+        path="/ambulance-provider"
+        element={
+          <RequireAuth allowedRoles={['ambulance_provider']}>
+            <AmbulanceProviderDashboard />
+          </RequireAuth>
+        }
+      />
 
       <Route path="/403" element={<ForbiddenPage />} />
 

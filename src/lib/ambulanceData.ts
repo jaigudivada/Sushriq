@@ -102,6 +102,7 @@ export const AMBULANCE_CITIES: CityLocationMeta[] = [
 
 export interface AmbulanceUnit {
   id: string;
+  providerUserId?: string;
   operatorType: 'hospital' | 'private';
   name: string;
   operatorName: string;

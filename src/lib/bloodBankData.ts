@@ -46,6 +46,7 @@ export interface BloodRequestRecord {
   targetId: string;
   targetName: string;
   targetUserId?: string;
+  donorPhone?: string;
   city: string;
   bloodGroup: BloodGroup;
   unitsNeeded: number;

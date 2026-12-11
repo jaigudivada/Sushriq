@@ -7,13 +7,10 @@ export const SolutionsPillarsSection: React.FC = () => {
   const role = isAuthenticated && user ? user.role : null;
 
   const isPillarAllowed = (id: string) => {
-    if (role === 'patient') return true;
-    if (role === 'doctor') return id === 'emergency-passport';
-    if (role === 'receptionist' || role === 'hospital_admin' || role === 'main_admin' || role === 'admin') {
-      return false;
-    }
-    // Anonymous visitor: public tools only (no emergency passport before login)
-    return id !== 'emergency-passport';
+    if (role === 'main_admin' || role === 'admin') return false;
+    if (id === 'blood-bank' || id === 'ambulance-services') return true;
+    if (role === 'patient' || !role) return true;
+    return false;
   };
 
   const pillars = [
@@ -34,20 +31,20 @@ export const SolutionsPillarsSection: React.FC = () => {
       ctaText: 'Open tele-specialists',
     },
     {
-      id: 'emergency-passport',
-      title: 'Universal emergency health passport',
-      description:
-        'Consolidated clinical summary accessible in seconds by OP number, ABHA ID, or phone. Surfaces critical drug allergies and active regimens across hospital silos.',
-      linkTo: '/emergency-passport',
-      ctaText: 'Open emergency passport',
-    },
-    {
       id: 'pharmacy-comparison',
       title: 'Prescription medicine prices',
       description:
         'Real-time side-by-side pricing across pharmacy chains and government Jan Aushadhi outlets, paired with bioequivalent generic alternatives that lower annual prescription expenses.',
       linkTo: '/pharmacy-comparison',
       ctaText: 'Open medicine prices',
+    },
+    {
+      id: 'blood-bank',
+      title: 'Blood bank & donor network',
+      description:
+        'Search verified blood bank inventory by city and blood group, donate blood, or send direct requests to registered Sushriq donors when units are out of stock.',
+      linkTo: '/blood-bank',
+      ctaText: 'Open blood bank',
     },
   ];
 

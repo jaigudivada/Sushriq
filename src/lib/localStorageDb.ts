@@ -3,12 +3,13 @@ import { PROCEDURE_PRICING_DATABASE, MEDICINE_PRICE_DATABASE } from './healthcar
 // Types
 export interface LocalUser {
   id: string;
-  role: 'patient' | 'doctor' | 'receptionist' | 'main_admin' | 'hospital_admin' | 'admin';
+  role: 'patient' | 'doctor' | 'receptionist' | 'main_admin' | 'hospital_admin' | 'ambulance_provider' | 'admin';
   name: string;
   email?: string | null;
   phone?: string | null;
   password?: string;
   hospitalId?: string | null;
+  city?: string | null;
   status: 'active' | 'inactive';
   mustChangePassword?: boolean;
 }
@@ -240,6 +241,16 @@ const DEFAULT_USERS: LocalUser[] = [
     name: 'Rahul Mehra',
     email: 'rahul.mehra@demo.in',
     phone: '+91 98765 43210',
+    status: 'active',
+  },
+  {
+    id: 'amb-godavari',
+    role: 'ambulance_provider',
+    name: 'Godavari Private EMS Network',
+    email: 'godavari.ems@sushriq.demo',
+    phone: '+91 98481 90108',
+    password: 'Ambulance#Godavari2026!',
+    city: 'Rajahmundry (RJY)',
     status: 'active',
   },
 ];
