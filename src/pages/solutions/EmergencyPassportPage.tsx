@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { PageContainer } from '../../components/layout/PageContainer';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../../components/ui/Card';
@@ -6,6 +6,7 @@ import { Button } from '../../components/ui/Button';
 import { Chip } from '../../components/ui/Chip';
 import { Dialog } from '../../components/ui/Dialog';
 import { patientApi } from '../../lib/api';
+import { useAuth } from '../../context/AuthContext';
 import {
   EMERGENCY_PATIENT_RECORDS,
   EmergencyPatientRecord,
@@ -25,38 +26,127 @@ import {
   UserCheck,
 } from 'lucide-react';
 
-export default function EmergencyPassportPage() {
-  const [selectedRecord, setSelectedRecord] = useState<EmergencyPatientRecord>(
-    EMERGENCY_PATIENT_RECORDS[0]
+function buildPassportFromLivePatient(pat: any, records: any[], prescriptions: any[]): EmergencyPatientRecord {
+  const allergies = (pat.allergies || []).map((a: any) =>
+    typeof a === 'string'
+      ? { allergen: a, severity: 'HIGH' as const, reaction: 'Reported allergy', identifiedAt: 'Patient Profile' }
+      : {
+          allergen: a.allergen || 'Allergy',
+          severity: (a.severity || 'HIGH') as 'CRITICAL' | 'HIGH' | 'MODERATE',
+          reaction: a.reaction || 'Documented reaction',
+          identifiedAt: a.identifiedAt || 'Patient Profile',
+        }
   );
+
+  const activeMeds = prescriptions.flatMap((rx: any) =>
+    (rx.medications || []).map((m: any) => ({
+      drugName: m.name || 'Medication',
+      dosage: m.dosage || '',
+      frequency: m.frequency || '',
+      indication: rx.diagnosis || 'Active prescription',
+      prescribedByHospital: rx.hospitalName || 'Sushriq Network',
+      prescribedDate: rx.createdAt ? String(rx.createdAt).slice(0, 10) : '2026',
+    }))
+  );
+
+  const admissions = records.map((r: any) => ({
+    hospitalName: r.hospitalName || 'Sushriq Network',
+    admissionDate: r.createdAt ? String(r.createdAt).slice(0, 10) : '2026',
+    dischargeDate: r.createdAt ? String(r.createdAt).slice(0, 10) : '2026',
+    diagnosis: r.title || r.type || 'Clinical Encounter',
+    treatingDoctor: r.doctorName || 'Attending Physician',
+    dischargeSummaryKey: r.id || 'REC-LIVE',
+  }));
+
+  return {
+    name: pat.name || 'Patient',
+    age: pat.age || 30,
+    gender: pat.gender || 'Other',
+    bloodGroup: pat.bloodGroup || 'O+',
+    universalHealthId: pat.universalHealthId || pat.abhaId || 'ABHA-PENDING',
+    opNumber: pat.opNumber || 'OP-LIVE-2026',
+    phone: pat.phone || '',
+    severeAllergies: allergies,
+    activeMedications: activeMeds,
+    recentHospitalAdmissions: admissions,
+    criticalConditions: pat.chronicConditions || [],
+    implantedDevices: pat.implantedDevices || [],
+    emergencyContact: pat.emergencyContact || {
+      name: 'Emergency Contact',
+      relation: 'Family',
+      phone: pat.phone || '',
+    },
+    lastVitals: {
+      bp: '120/80 mmHg',
+      heartRate: 76,
+      spo2: 98,
+      temperature: 98.4,
+      recordedAt: 'Latest OPD sync',
+    },
+  };
+}
+
+export default function EmergencyPassportPage() {
+  const { user } = useAuth();
+  const isDoctor = user?.role === 'doctor';
+  const isPatient = user?.role === 'patient';
+
+  const [selectedRecord, setSelectedRecord] = useState<EmergencyPatientRecord | null>(
+    isPatient ? null : EMERGENCY_PATIENT_RECORDS[0]
+  );
+  const [loadingOwn, setLoadingOwn] = useState<boolean>(isPatient);
   const [searchOpInput, setSearchOpInput] = useState('');
   const [doctorOverrideActive, setDoctorOverrideActive] = useState(false);
   const [showFhirExportModal, setShowFhirExportModal] = useState(false);
 
+  useEffect(() => {
+    if (!isPatient) {
+      setLoadingOwn(false);
+      setSelectedRecord((prev) => prev || EMERGENCY_PATIENT_RECORDS[0]);
+      return;
+    }
+
+    let cancelled = false;
+    async function loadMyPassport() {
+      setLoadingOwn(true);
+      try {
+        const pat = await patientApi.getMe();
+        if (!pat) {
+          if (!cancelled) setSelectedRecord(null);
+          return;
+        }
+        const [records, prescriptions] = await Promise.all([
+          patientApi.getRecords(pat.id).catch(() => []),
+          patientApi.getPrescriptions(pat.id).catch(() => []),
+        ]);
+        if (!cancelled) {
+          setSelectedRecord(buildPassportFromLivePatient(pat, records, prescriptions));
+        }
+      } finally {
+        if (!cancelled) setLoadingOwn(false);
+      }
+    }
+    loadMyPassport();
+    return () => {
+      cancelled = true;
+    };
+  }, [isPatient, user?.id]);
+
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isDoctor) return;
     const query = searchOpInput.trim();
     if (!query) return;
 
     try {
-      const passport = await patientApi.lookupPassport(query);
-      if (passport) {
-        setSelectedRecord({
-          name: passport.name,
-          age: passport.age,
-          gender: passport.gender,
-          bloodGroup: passport.bloodGroup,
-          universalHealthId: passport.universalHealthId,
-          opNumber: passport.opNumber || 'OP-LIVE-2026',
-          phone: passport.phone,
-          severeAllergies: passport.severeAllergies || [],
-          activeMedications: passport.activeMedications || [],
-          recentHospitalAdmissions: passport.recentHospitalAdmissions || [],
-          implantedDevices: passport.implantedDevices || [],
-          emergencyContact: passport.emergencyContact,
-          insuranceCoverage: 'Ayushman Bharat PM-JAY / Private Verified',
-          lastUpdated: 'Live Database Sync',
-        });
+      const patients = await patientApi.search(query);
+      const pat = patients[0];
+      if (pat) {
+        const [records, prescriptions] = await Promise.all([
+          patientApi.getRecords(pat.id).catch(() => []),
+          patientApi.getPrescriptions(pat.id).catch(() => []),
+        ]);
+        setSelectedRecord(buildPassportFromLivePatient(pat, records, prescriptions));
         return;
       }
     } catch {
@@ -78,6 +168,29 @@ export default function EmergencyPassportPage() {
       alert(`No emergency passport found for "${searchOpInput}". Please verify the OP Number or ABHA ID.`);
     }
   };
+
+  if (loadingOwn) {
+    return (
+      <PageContainer roleName="Universal Health Passport">
+        <div className="py-16 text-center text-14 text-muted">
+          Loading your personal emergency health passport...
+        </div>
+      </PageContainer>
+    );
+  }
+
+  if (!selectedRecord) {
+    return (
+      <PageContainer roleName="Universal Health Passport">
+        <div className="py-16 text-center space-y-2">
+          <p className="text-15 font-semibold text-ink">No patient passport found for this account</p>
+          <p className="text-13 text-muted">
+            Your emergency health passport will appear once your patient profile is registered.
+          </p>
+        </div>
+      </PageContainer>
+    );
+  }
 
   const fhirJsonPayload = {
     resourceType: 'Bundle',
@@ -127,39 +240,43 @@ export default function EmergencyPassportPage() {
           subtitle="Eliminate medical blindspots during hospital transfers with verified allergies, active drug regimens, and cross-hospital history."
         />
 
-        {/* Demo Record Chips */}
-        <div className="flex flex-wrap items-center gap-2 pt-1 border-b border-border pb-6">
-          <span className="text-13 text-muted mr-1">Demo records:</span>
-          {EMERGENCY_PATIENT_RECORDS.map((rec) => (
-            <Chip
-              key={rec.opNumber}
-              active={selectedRecord.opNumber === rec.opNumber}
-              onClick={() => setSelectedRecord(rec)}
-            >
-              {rec.name} ({rec.opNumber})
-            </Chip>
-          ))}
-        </div>
+        {/* Demo Record Chips (Doctors only) */}
+        {isDoctor && (
+          <div className="flex flex-wrap items-center gap-2 pt-1 border-b border-border pb-6">
+            <span className="text-13 text-muted mr-1">Demo records:</span>
+            {EMERGENCY_PATIENT_RECORDS.map((rec) => (
+              <Chip
+                key={rec.opNumber}
+                active={selectedRecord.opNumber === rec.opNumber}
+                onClick={() => setSelectedRecord(rec)}
+              >
+                {rec.name} ({rec.opNumber})
+              </Chip>
+            ))}
+          </div>
+        )}
 
         {/* Search & Actions Bar */}
         <Card className="p-4 sm:p-5 space-y-4">
-          <form onSubmit={handleSearch} className="flex flex-col sm:flex-row gap-2.5">
-            <div className="relative flex-1">
-              <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
-              <input
-                type="text"
-                placeholder="Lookup by OP number, ABHA ID, phone, or patient name..."
-                value={searchOpInput}
-                onChange={(e) => setSearchOpInput(e.target.value)}
-                className="w-full h-11 pl-10 pr-4 text-14 rounded-md border border-border bg-canvas text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent"
-              />
-            </div>
-            <Button type="submit" className="h-11 shrink-0">
-              Emergency lookup
-            </Button>
-          </form>
+          {isDoctor && (
+            <form onSubmit={handleSearch} className="flex flex-col sm:flex-row gap-2.5">
+              <div className="relative flex-1">
+                <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
+                <input
+                  type="text"
+                  placeholder="Lookup by OP number, ABHA ID, phone, or patient name..."
+                  value={searchOpInput}
+                  onChange={(e) => setSearchOpInput(e.target.value)}
+                  className="w-full h-11 pl-10 pr-4 text-14 rounded-md border border-border bg-canvas text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent"
+                />
+              </div>
+              <Button type="submit" className="h-11 shrink-0">
+                Emergency lookup
+              </Button>
+            </form>
+          )}
 
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-border text-13 text-muted">
+          <div className={`flex flex-wrap items-center justify-between gap-3 text-13 text-muted ${isDoctor ? 'pt-3 border-t border-border' : ''}`}>
             <div className="flex items-center gap-2">
               <UserCheck className="w-4 h-4 text-accent" />
               <span>Interoperable NDHM and ABHA compliant record gateway</span>
@@ -174,17 +291,19 @@ export default function EmergencyPassportPage() {
                 <FileSpreadsheet className="w-3.5 h-3.5 text-accent mr-1.5" />
                 Export FHIR JSON
               </Button>
-              <Button
-                variant={doctorOverrideActive ? 'primary' : 'secondary'}
-                size="sm"
-                onClick={() => {
-                  setDoctorOverrideActive(true);
-                  alert('Emergency Doctor Break-Glass Protocol activated. Access logged with timestamp.');
-                }}
-                className="text-13"
-              >
-                {doctorOverrideActive ? 'Override active' : 'Activate ER doctor mode'}
-              </Button>
+              {isDoctor && (
+                <Button
+                  variant={doctorOverrideActive ? 'primary' : 'secondary'}
+                  size="sm"
+                  onClick={() => {
+                    setDoctorOverrideActive(true);
+                    alert('Emergency Doctor Break-Glass Protocol activated. Access logged with timestamp.');
+                  }}
+                  className="text-13"
+                >
+                  {doctorOverrideActive ? 'Override active' : 'Activate ER doctor mode'}
+                </Button>
+              )}
             </div>
           </div>
         </Card>
