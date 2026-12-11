@@ -16,17 +16,17 @@ export const HeroSection: React.FC = () => {
           A single verification system for patient check-in, prescription history, and staff desk routing across departments.
         </p>
 
-        {/* Action row: one primary button + one text link */}
-        <div className="flex items-center justify-center gap-6 pt-2">
+        {/* Action row: one primary CTA + one outline secondary CTA */}
+        <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
           <Link
             to="/login"
-            className="inline-flex items-center justify-center h-10 px-5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[15px] font-medium transition-colors no-underline cursor-pointer"
+            className="inline-flex items-center justify-center h-10 px-6 rounded-full bg-[#FF5C00] hover:bg-[#E04F00] text-white text-[14px] font-semibold shadow-xs transition-colors no-underline cursor-pointer"
           >
             Sign in
           </Link>
           <a
             href="#solutions"
-            className="text-[15px] font-medium text-[#2563EB] hover:text-[#1D4ED8] transition-colors no-underline cursor-pointer"
+            className="inline-flex items-center justify-center h-10 px-6 rounded-full border border-[#CBD5E1] bg-white/70 backdrop-blur-sm hover:bg-white hover:border-[#94A3B8] text-[#0F172A] text-[14px] font-medium transition-colors no-underline cursor-pointer"
           >
             Explore solutions
           </a>

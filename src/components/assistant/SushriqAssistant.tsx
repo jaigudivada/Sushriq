@@ -86,12 +86,13 @@ export const SushriqAssistant: React.FC = () => {
         ];
 
   return (
-    <div className="fixed bottom-5 right-5 z-50 font-sans">
+    <div className="fixed bottom-6 right-6 z-50 font-sans">
       {!isOpen ? (
         <button
           type="button"
           onClick={() => setIsOpen(true)}
-          className="h-11 pl-2 pr-4 rounded-xl bg-[#0A0A0C] hover:bg-[#1E293B] text-white text-[13px] font-medium border border-[#0A0A0C] cursor-pointer shadow-sm inline-flex items-center gap-2"
+          aria-label="Open Sushriq AI Assistant"
+          className="h-11 pl-2.5 pr-5 rounded-full bg-[#0A0A0C] hover:bg-[#1E293B] text-white text-[13px] font-medium border border-white/15 cursor-pointer shadow-lg shadow-black/15 inline-flex items-center gap-2 transition-transform hover:scale-[1.02]"
         >
           <BotAvatar type="hexagon" state="working" size={30} shading="plastic" theme="dark" />
           <span>Ask Sushriq</span>

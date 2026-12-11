@@ -49,7 +49,7 @@ export const AppFooter: React.FC = () => {
       return [
         { to: '/patient', label: 'My passport' },
         { to: '/pricing-transparency', label: 'Procedure pricing' },
-        { to: '/tele-specialists', label: 'Tele-specialists' },
+        { to: '/tele-specialists', label: 'Tier-2/3 specialists' },
         { to: '/pharmacy-comparison', label: 'Medicine prices' },
         { to: '/blood-bank', label: 'Blood bank' },
         { to: '/ambulance-services', label: 'Ambulance' },
@@ -57,7 +57,7 @@ export const AppFooter: React.FC = () => {
     }
     return [
       { to: '/pricing-transparency', label: 'Procedure pricing' },
-      { to: '/tele-specialists', label: 'Tele-specialists' },
+      { to: '/tele-specialists', label: 'Tier-2/3 specialists' },
       { to: '/pharmacy-comparison', label: 'Medicine prices' },
       { to: '/blood-bank', label: 'Blood bank' },
       { to: '/ambulance-services', label: 'Ambulance' },
