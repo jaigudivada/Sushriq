@@ -82,18 +82,19 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
   })();
 
   return (
-    <header className="sticky top-0 z-40">
+    <header className="sticky top-3 z-40 px-3 sm:px-6">
       <GlassSurface
         width="100%"
         height={64}
-        borderRadius={0}
-        distortionScale={-120}
-        displace={0.4}
-        backgroundOpacity={0.65}
+        borderRadius={32}
+        distortionScale={-180}
+        displace={0.5}
+        backgroundOpacity={0.12}
+        saturation={1.2}
         blur={11}
-        className="border-b border-[#E5E7EB]/80"
+        className="max-w-[1180px] mx-auto"
       >
-        <div className="max-w-[1180px] w-full mx-auto px-4 sm:px-6 h-full flex items-center justify-between">
+        <div className="w-full px-3 sm:px-5 h-full flex items-center justify-between">
         
         {/* Brand */}
         <div className="flex items-center space-x-8">
@@ -172,7 +173,7 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
 
       {/* Mobile Nav Dropdown */}
       {mobileMenuOpen && (
-        <div className="md:hidden border-b border-[#E5E7EB] bg-white px-4 py-3 space-y-1">
+        <div className="md:hidden mt-2 max-w-[1180px] mx-auto rounded-2xl border border-[#E5E7EB] bg-white/95 backdrop-blur-md shadow-lg px-4 py-3 space-y-1">
           {navLinks.map((item) => (
             <Link
               key={item.to}
