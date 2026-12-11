@@ -22,6 +22,11 @@ import {
   LocalPrescription,
   LocalHospital,
 } from './localStorageDb';
+import {
+  BloodDonorProfile,
+  BloodRequestRecord,
+  SEED_BLOOD_DONORS,
+} from './bloodBankData';
 
 let seedPromise: Promise<void> | null = null;
 
@@ -507,5 +512,147 @@ export const cloudDb = {
       unsubAuth();
       if (unsubSnapshot) unsubSnapshot();
     };
+  },
+
+  // -------------------------------------------------------------
+  // BLOOD BANK: Donors & Requests (Firestore + LocalStorage sync)
+  // -------------------------------------------------------------
+  async getBloodDonors(): Promise<BloodDonorProfile[]> {
+    const localKey = 'sushriq_blood_donors_v1';
+    const readLocal = (): BloodDonorProfile[] => {
+      try {
+        const raw = localStorage.getItem(localKey);
+        if (raw) return JSON.parse(raw);
+      } catch {
+        // ignore
+      }
+      return SEED_BLOOD_DONORS;
+    };
+
+    const mergeWithPatients = async (base: BloodDonorProfile[]): Promise<BloodDonorProfile[]> => {
+      try {
+        const patients = await this.getPatients();
+        const existingUserIds = new Set(base.map((d) => d.userId));
+        const derivedFromPatients: BloodDonorProfile[] = patients
+          .filter((p) => p.name && p.name !== 'Demo Patient' && p.bloodGroup && !existingUserIds.has(p.userId || p.id))
+          .map((p) => ({
+            id: `donor-${p.id}`,
+            userId: p.userId || p.id,
+            name: p.name,
+            bloodGroup: (p.bloodGroup as any) || 'O+',
+            city: 'Bengaluru',
+            phone: p.phone || '',
+            isAvailable: true,
+            updatedAt: '2026-12-01T00:00:00.000Z',
+          }));
+        return [...base, ...derivedFromPatients];
+      } catch {
+        return base;
+      }
+    };
+
+    if (!hasFirebaseAuth()) {
+      return mergeWithPatients(readLocal());
+    }
+
+    try {
+      const snap = await getDocs(collection(firestoreDb, 'blood_donors'));
+      if (snap.empty) {
+        await Promise.all(
+          SEED_BLOOD_DONORS.map((d) =>
+            setDoc(doc(firestoreDb, 'blood_donors', sanitizeId(d.id)), d).catch(() => {})
+          )
+        );
+        localStorage.setItem(localKey, JSON.stringify(SEED_BLOOD_DONORS));
+        return mergeWithPatients(SEED_BLOOD_DONORS);
+      }
+      const list = snap.docs.map((d) => d.data() as BloodDonorProfile);
+      localStorage.setItem(localKey, JSON.stringify(list));
+      return mergeWithPatients(list);
+    } catch {
+      return mergeWithPatients(readLocal());
+    }
+  },
+
+  async upsertBloodDonor(donor: BloodDonorProfile): Promise<void> {
+    const localKey = 'sushriq_blood_donors_v1';
+    try {
+      const raw = localStorage.getItem(localKey);
+      const list: BloodDonorProfile[] = raw ? JSON.parse(raw) : [...SEED_BLOOD_DONORS];
+      const idx = list.findIndex((d) => d.id === donor.id || d.userId === donor.userId);
+      if (idx >= 0) list[idx] = donor;
+      else list.unshift(donor);
+      localStorage.setItem(localKey, JSON.stringify(list));
+    } catch {
+      // ignore
+    }
+    if (!hasFirebaseAuth()) return;
+    await setDoc(doc(firestoreDb, 'blood_donors', sanitizeId(donor.id)), donor).catch(() => {});
+  },
+
+  async getBloodRequests(): Promise<BloodRequestRecord[]> {
+    const localKey = 'sushriq_blood_requests_v1';
+    const readLocal = (): BloodRequestRecord[] => {
+      try {
+        const raw = localStorage.getItem(localKey);
+        return raw ? JSON.parse(raw) : [];
+      } catch {
+        return [];
+      }
+    };
+
+    if (!hasFirebaseAuth()) {
+      return readLocal();
+    }
+
+    try {
+      const snap = await getDocs(collection(firestoreDb, 'blood_requests'));
+      const list = snap.docs
+        .map((d) => d.data() as BloodRequestRecord)
+        .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+      localStorage.setItem(localKey, JSON.stringify(list));
+      return list;
+    } catch {
+      return readLocal();
+    }
+  },
+
+  async createBloodRequest(req: BloodRequestRecord): Promise<BloodRequestRecord> {
+    const localKey = 'sushriq_blood_requests_v1';
+    try {
+      const raw = localStorage.getItem(localKey);
+      const list: BloodRequestRecord[] = raw ? JSON.parse(raw) : [];
+      list.unshift(req);
+      localStorage.setItem(localKey, JSON.stringify(list));
+    } catch {
+      // ignore
+    }
+    if (hasFirebaseAuth()) {
+      await setDoc(doc(firestoreDb, 'blood_requests', sanitizeId(req.id)), req).catch(() => {});
+    }
+    return req;
+  },
+
+  async updateBloodRequestStatus(
+    id: string,
+    status: 'pending' | 'accepted' | 'fulfilled' | 'declined'
+  ): Promise<void> {
+    const localKey = 'sushriq_blood_requests_v1';
+    try {
+      const raw = localStorage.getItem(localKey);
+      if (raw) {
+        const list: BloodRequestRecord[] = JSON.parse(raw);
+        const item = list.find((r) => r.id === id);
+        if (item) {
+          item.status = status;
+          localStorage.setItem(localKey, JSON.stringify(list));
+        }
+      }
+    } catch {
+      // ignore
+    }
+    if (hasFirebaseAuth()) {
+      await updateDoc(doc(firestoreDb, 'blood_requests', sanitizeId(id)), { status }).catch(() => {});
+    }
   },
 };

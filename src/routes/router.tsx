@@ -18,6 +18,7 @@ import TeleSpecialistPage from '../pages/solutions/TeleSpecialistPage';
 import TeleConsultationPage from '../pages/TeleConsultationPage';
 import EmergencyPassportPage from '../pages/solutions/EmergencyPassportPage';
 import PharmaComparisonPage from '../pages/solutions/PharmaComparisonPage';
+import BloodBankPage from '../pages/solutions/BloodBankPage';
 
 import { RequireAuth } from '../components/auth/RequireAuth';
 import { useAuth } from '../context/AuthContext';
@@ -73,6 +74,15 @@ export default function AppRoutes() {
         }
       />
       <Route path="/pharmacy" element={<Navigate to="/pharmacy-comparison" replace />} />
+
+      <Route
+        path="/blood-bank"
+        element={
+          <RequireAuth allowedRoles={['patient']} allowAnonymous>
+            <BloodBankPage />
+          </RequireAuth>
+        }
+      />
 
       <Route path="/403" element={<ForbiddenPage />} />
 

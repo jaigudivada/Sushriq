@@ -106,5 +106,23 @@ service cloud.firestore {
         && request.resource.data.medicines is list;
       allow delete: if false;
     }
+
+    // Voluntary blood donors directory (opt-in donors)
+    match /blood_donors/{donorId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn()
+        && isNonEmptyString(request.resource.data.name)
+        && isNonEmptyString(request.resource.data.bloodGroup);
+      allow delete: if false;
+    }
+
+    // Blood bank & user-to-user blood requests
+    match /blood_requests/{reqId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn()
+        && isNonEmptyString(request.resource.data.bloodGroup)
+        && isNonEmptyString(request.resource.data.targetName);
+      allow delete: if false;
+    }
   }
 }
