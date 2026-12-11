@@ -54,6 +54,8 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
   const [micMuted, setMicMuted] = useState(false);
   const [videoDisabled, setVideoDisabled] = useState(false);
   const [mediaError, setMediaError] = useState<string | null>(null);
+  const [remoteStreamActive, setRemoteStreamActive] = useState(false);
+  const [endRequestedByPatient, setEndRequestedByPatient] = useState(false);
   const [callDuration, setCallDuration] = useState(0);
 
   // Chat state
@@ -175,6 +177,7 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
     pc.ontrack = (event) => {
       if (remoteVideoRef.current && event.streams[0]) {
         remoteVideoRef.current.srcObject = event.streams[0];
+        setRemoteStreamActive(true);
       }
     };
 
@@ -254,9 +257,11 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
       });
     }
 
-    // Listen to consultation document for Offer / Answer / Call End
+    // Listen to consultation document for Offer / Answer / Call End / Patient End Request
     const unsubConsultation = cloudDb.subscribeConsultation(consultationId, async (data) => {
       if (!isMounted || pc.signalingState === 'closed') return;
+
+      setEndRequestedByPatient(Boolean(data.endRequestedByPatient));
 
       if (data.status === 'ended') {
         setCallEnded(true);
@@ -382,14 +387,37 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
     }
   };
 
-  // End Consultation
+  // End Consultation (Only Doctor can cut the call; Patient sends a request to Doctor)
   const handleEndCall = async () => {
+    if (role === 'patient') {
+      try {
+        await cloudDb.updateConsultationSignal(consultationId, {
+          endRequestedByPatient: true,
+        });
+        setEndRequestedByPatient(true);
+      } catch (err) {
+        console.error('Error requesting call end:', err);
+      }
+      return;
+    }
+
     try {
       await consultationApi.end(consultationId);
       setCallEnded(true);
     } catch (err) {
       console.error('Error ending consultation:', err);
       setCallEnded(true);
+    }
+  };
+
+  const handleDismissEndRequest = async () => {
+    try {
+      await cloudDb.updateConsultationSignal(consultationId, {
+        endRequestedByPatient: false,
+      });
+      setEndRequestedByPatient(false);
+    } catch (err) {
+      console.error('Error dismissing end request:', err);
     }
   };
 
@@ -519,6 +547,37 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
           </div>
         )}
 
+        {/* Patient End-Call Request Banner */}
+        {endRequestedByPatient && !callEnded && role === 'doctor' && (
+          <div className="px-4 py-2.5 bg-amber-50 border-b border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[12px] text-amber-950">
+            <span className="font-medium">
+              {patientName} is requesting to end this consultation call.
+            </span>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={handleDismissEndRequest}
+                className="px-3 py-1 rounded-md border border-amber-300 bg-white hover:bg-amber-100 text-amber-900 font-medium cursor-pointer"
+              >
+                Keep call active
+              </button>
+              <button
+                type="button"
+                onClick={handleEndCall}
+                className="px-3 py-1 rounded-md bg-red-600 hover:bg-red-700 text-white font-medium cursor-pointer border-0"
+              >
+                Approve &amp; end call
+              </button>
+            </div>
+          </div>
+        )}
+
+        {endRequestedByPatient && !callEnded && role === 'patient' && (
+          <div className="px-4 py-2 bg-amber-50 border-b border-amber-200 text-amber-900 text-[12px] font-medium">
+            End-call request sent to {doctorName}. Waiting for the doctor to end the consultation.
+          </div>
+        )}
+
         {/* Main Workspace (Two-column layout on Desktop) */}
         <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
           
@@ -532,26 +591,41 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
                 ref={remoteVideoRef}
                 autoPlay
                 playsInline
+                onPlaying={() => setRemoteStreamActive(true)}
                 className="w-full h-full object-cover"
               />
 
-              {/* Remote Avatar Fallback if video track isn't streaming yet */}
-              <div className="absolute inset-0 flex flex-col items-center justify-center text-white pointer-events-none p-4 text-center">
-                <div className="w-20 h-20 rounded-full bg-white/10 border border-white/20 flex items-center justify-center text-2xl font-bold mb-3 shadow-inner">
-                  {role === 'doctor'
-                    ? patientName.split(' ').map((n) => n[0]).join('').slice(0, 2)
-                    : doctorName.replace('Dr. ', '').split(' ').map((n) => n[0]).join('').slice(0, 2)}
+              {/* Centered placeholder ONLY before remote video connects */}
+              {!remoteStreamActive && (
+                <div className="absolute inset-0 flex flex-col items-center justify-center text-white pointer-events-none p-4 text-center">
+                  <div className="w-20 h-20 rounded-full bg-white/10 border border-white/20 flex items-center justify-center text-2xl font-bold mb-3 shadow-inner">
+                    {role === 'doctor'
+                      ? patientName.split(' ').map((n) => n[0]).join('').slice(0, 2)
+                      : doctorName.replace('Dr. ', '').split(' ').map((n) => n[0]).join('').slice(0, 2)}
+                  </div>
+                  <div className="text-[15px] font-medium text-slate-100">
+                    {role === 'doctor' ? patientName : doctorName}
+                  </div>
+                  <div className="text-[12px] text-slate-400 mt-0.5">
+                    {role === 'doctor' ? patientDetails : doctorSpecialty}
+                  </div>
+                  <div className="mt-3 text-[11px] text-slate-400 bg-black/40 px-3 py-1 rounded-full border border-white/10">
+                    Connecting encrypted video...
+                  </div>
                 </div>
-                <div className="text-[15px] font-medium text-slate-100">
-                  {role === 'doctor' ? patientName : doctorName}
+              )}
+
+              {/* Bottom-left peer label after call is lifted */}
+              {remoteStreamActive && (
+                <div className="absolute bottom-3 left-3 px-3 py-1.5 rounded-lg bg-black/60 border border-white/10 text-white pointer-events-none">
+                  <div className="text-[13px] font-medium leading-tight">
+                    {role === 'doctor' ? patientName : doctorName}
+                  </div>
+                  <div className="text-[11px] text-slate-300 leading-tight">
+                    {role === 'doctor' ? 'Patient' : 'Doctor'} &middot; Encrypted live
+                  </div>
                 </div>
-                <div className="text-[12px] text-slate-400 mt-0.5">
-                  {role === 'doctor' ? patientDetails : doctorSpecialty}
-                </div>
-                <div className="mt-3 text-[11px] text-slate-400 bg-black/40 px-3 py-1 rounded-full border border-white/10">
-                  Peer connected &middot; WebRTC live
-                </div>
-              </div>
+              )}
 
               {/* Local Picture-in-Picture Video */}
               <div className="absolute top-4 right-4 w-32 sm:w-40 aspect-video rounded-lg overflow-hidden bg-[#0F172A] border border-white/20 shadow-lg">
@@ -603,16 +677,22 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
                 </button>
               </div>
 
-              {/* Fixed End Call Button (No "&" bug, red icon, clear label) */}
+              {/* Doctor ends call; Patient sends end-call request to Doctor */}
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={handleEndCall}
-                  disabled={callEnded}
+                  disabled={callEnded || (role === 'patient' && endRequestedByPatient)}
                   className="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-[13px] font-medium flex items-center gap-2 transition-colors shadow-sm disabled:opacity-50 cursor-pointer"
                 >
                   <PhoneOff className="w-4 h-4" />
-                  <span>End consultation</span>
+                  <span>
+                    {role === 'doctor'
+                      ? 'End consultation'
+                      : endRequestedByPatient
+                      ? 'End request sent to doctor'
+                      : 'Request to end call'}
+                  </span>
                 </button>
               </div>
             </div>
