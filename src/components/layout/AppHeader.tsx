@@ -172,18 +172,14 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
           width="100%"
           height={60}
           borderRadius={30}
-          borderWidth={0.11}
-          distortionScale={-85}
-          displace={0.35}
-          redOffset={0}
-          greenOffset={5}
-          blueOffset={10}
-          backgroundOpacity={0.28}
-          saturation={1.2}
-          blur={8}
+          refraction={false}
+          backgroundOpacity={0.78}
+          saturation={1.15}
+          blur={14}
           style={{
-            backdropFilter: 'blur(4px) var(--filter-id) saturate(var(--glass-saturation, 1.2))',
-            WebkitBackdropFilter: 'blur(4px) var(--filter-id) saturate(var(--glass-saturation, 1.2))',
+            backgroundColor: 'rgba(255, 255, 255, 0.82)',
+            backdropFilter: 'blur(16px)',
+            WebkitBackdropFilter: 'blur(16px)',
           }}
           className="w-full mx-auto"
         >

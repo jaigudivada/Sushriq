@@ -16,6 +16,19 @@ export const Card: React.FC<CardProps> = ({
   interactive = false,
   ...props
 }) => {
+  const [isMobile, setIsMobile] = React.useState(
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false
+  );
+
+  React.useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(max-width: 767px)');
+    const update = () => setIsMobile(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
+
   const cleaned = className ? className.replace(/\bbg-white\b/g, '').trim() : '';
   const tokens = cleaned ? cleaned.split(/\s+/) : [];
   const outerClasses = tokens.filter((t) => LAYOUT_CLASS_RE.test(t)).join(' ');
@@ -27,14 +40,27 @@ export const Card: React.FC<CardProps> = ({
       height="auto"
       borderRadius={20}
       borderWidth={0.04}
-      distortionScale={-45}
-      displace={0.25}
+      refraction={!isMobile}
+      distortionScale={-32}
+      displace={0.2}
       redOffset={0}
       greenOffset={2}
       blueOffset={4}
-      backgroundOpacity={0.58}
+      backgroundOpacity={isMobile ? 0.72 : 0.6}
       saturation={1.1}
       blur={14}
+      style={
+        isMobile
+          ? {
+              backgroundColor: 'rgba(255, 255, 255, 0.78)',
+              backdropFilter: 'blur(14px)',
+              WebkitBackdropFilter: 'blur(14px)',
+            }
+          : {
+              backdropFilter: 'blur(8px) var(--filter-id) saturate(var(--glass-saturation, 1.1))',
+              WebkitBackdropFilter: 'blur(8px) var(--filter-id) saturate(var(--glass-saturation, 1.1))',
+            }
+      }
       className={clsx(
         'glass-surface--card h-full',
         outerClasses,
