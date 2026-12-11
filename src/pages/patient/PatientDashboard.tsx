@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { PageContainer } from '../../components/layout/PageContainer';
 import { VisitStatusCard } from '../../components/patient/VisitStatusCard';
 import { PhoneUpdateForm } from '../../components/patient/PhoneUpdateForm';
@@ -22,7 +22,8 @@ import {
 } from 'lucide-react';
 
 export default function PatientDashboard() {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
   const [patient, setPatient] = useState<any | null>(null);
   const [activeSession, setActiveSession] = useState<any | null>(null);
   const [records, setRecords] = useState<any[]>([]);
@@ -78,17 +79,33 @@ export default function PatientDashboard() {
   if (!patient) {
     return (
       <PageContainer roleName="Patient">
-        <div className="text-center py-16 space-y-3 max-w-md mx-auto">
-          <p className="text-15 font-semibold text-[#0F172A]">No patient record loaded</p>
+        <div className="text-center py-16 space-y-4 max-w-md mx-auto">
+          <p className="text-15 font-semibold text-[#0F172A]">No patient account found</p>
           <p className="text-13 text-[#64748B]">
-            Please sign in with your registered mobile phone number to view your health passport and records.
+            Your profile is not registered yet. Create your patient account with your details or sign in with a registered mobile number.
           </p>
-          <Link
-            to="/login"
-            className="inline-block px-4 py-2 bg-[#FF5C00] text-white rounded-md text-13 font-semibold hover:bg-[#E04F00] transition-colors no-underline"
-          >
-            Sign in with mobile OTP
-          </Link>
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={async () => {
+                await logout();
+                navigate('/login?mode=register');
+              }}
+              className="px-4 py-2 bg-[#FF5C00] text-white rounded-md text-13 font-semibold hover:bg-[#E04F00] transition-colors border-0 cursor-pointer"
+            >
+              Create patient account
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                await logout();
+                navigate('/login');
+              }}
+              className="px-4 py-2 bg-white text-[#0F172A] border border-[#E5E7EB] rounded-md text-13 font-medium hover:bg-[#F8FAFC] transition-colors cursor-pointer"
+            >
+              Sign in with mobile OTP
+            </button>
+          </div>
         </div>
       </PageContainer>
     );

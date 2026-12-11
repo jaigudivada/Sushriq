@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { Link, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { AppHeader } from '../components/layout/AppHeader';
 import { AppFooter } from '../components/layout/AppFooter';
 import { LoginPanel } from '../components/landing/LoginPanel';
@@ -9,9 +9,11 @@ export default function LoginPage() {
   const { user, status } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const isRegisterMode = searchParams.get('mode') === 'register';
 
   useEffect(() => {
-    if (status === 'authenticated' && user?.role) {
+    if (status === 'authenticated' && user?.role && !isRegisterMode && user.name !== 'Demo Patient') {
       const from = (location.state as any)?.from?.pathname as string | undefined;
       const roleHomeMap: Record<string, string> = {
         patient: '/patient',

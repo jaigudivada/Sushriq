@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { Input } from '../ui/Input';
 import { Button } from '../ui/Button';
@@ -9,13 +9,20 @@ interface PatientLoginFormProps {
 }
 
 export const PatientLoginForm: React.FC<PatientLoginFormProps> = ({ presetPhone = '' }) => {
+  const [searchParams] = useSearchParams();
+  const initialModeRegister = searchParams.get('mode') === 'register';
+
   const [phoneNumber, setPhoneNumber] = useState(presetPhone);
   const [otpCode, setOtpCode] = useState('123456');
   const [devOtpHint, setDevOtpHint] = useState<string | null>('123456');
-  const [step, setStep] = useState<'phone' | 'otp' | 'register'>('phone');
+  const [step, setStep] = useState<'phone' | 'otp' | 'register'>(
+    initialModeRegister ? 'register' : 'phone'
+  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [infoMsg, setInfoMsg] = useState<string | null>(null);
+  const [infoMsg, setInfoMsg] = useState<string | null>(
+    initialModeRegister ? 'Enter your details below to create your Sushriq patient account.' : null
+  );
 
   // Registration Form State (blank for new patient registration)
   const [regName, setRegName] = useState('');
@@ -37,6 +44,14 @@ export const PatientLoginForm: React.FC<PatientLoginFormProps> = ({ presetPhone 
       setPhoneNumber(cleaned);
     }
   }, [presetPhone]);
+
+  useEffect(() => {
+    if (searchParams.get('mode') === 'register') {
+      setStep('register');
+      setError(null);
+      setInfoMsg('Enter your details below to create your Sushriq patient account.');
+    }
+  }, [searchParams]);
 
   const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     let val = e.target.value;
@@ -88,7 +103,9 @@ export const PatientLoginForm: React.FC<PatientLoginFormProps> = ({ presetPhone 
       const res = await verifyOtp(phoneNumber, otpCode || '123456');
       if (res.requiresRegistration) {
         setStep('register');
-        setInfoMsg('New mobile number verified. Please enter your details to create your patient account.');
+        setInfoMsg(
+          `No account found for +91 ${phoneNumber}. Please enter your details below to create your account.`
+        );
         return;
       }
       navigate('/patient', { replace: true });
@@ -102,6 +119,10 @@ export const PatientLoginForm: React.FC<PatientLoginFormProps> = ({ presetPhone 
   // Step 3: Register New Patient Profile
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isPhoneValid) {
+      setError('Please enter a valid 10-digit mobile number.');
+      return;
+    }
     if (!regName.trim() || !regAge || !regContactName.trim() || !regContactPhone.trim()) {
       setError('Please fill in all required fields.');
       return;
@@ -152,7 +173,7 @@ export const PatientLoginForm: React.FC<PatientLoginFormProps> = ({ presetPhone 
             </div>
           )}
 
-          <div className="pt-1">
+          <div className="pt-1 space-y-2.5">
             <Button
               type="submit"
               className="w-full text-[14px] bg-[#FF5C00] hover:bg-[#E04F00] text-white font-semibold h-10 rounded-lg cursor-pointer"
@@ -160,6 +181,20 @@ export const PatientLoginForm: React.FC<PatientLoginFormProps> = ({ presetPhone 
             >
               {loading ? 'Sending OTP...' : 'Send OTP & sign in'}
             </Button>
+
+            <div className="text-center pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setError(null);
+                  setInfoMsg('Enter your details below to create your Sushriq patient account.');
+                  setStep('register');
+                }}
+                className="text-[13px] font-medium text-[#2563EB] hover:text-[#1D4ED8] bg-transparent border-0 cursor-pointer"
+              >
+                New patient? Create account
+              </button>
+            </div>
           </div>
         </form>
       )}
@@ -220,6 +255,15 @@ export const PatientLoginForm: React.FC<PatientLoginFormProps> = ({ presetPhone 
               {infoMsg}
             </div>
           )}
+
+          <Input
+            label="Mobile number (10 digits)"
+            type="tel"
+            placeholder="98765 43210"
+            value={phoneNumber}
+            onChange={handlePhoneChange}
+            required
+          />
 
           <Input
             label="Full Name"
@@ -323,10 +367,22 @@ export const PatientLoginForm: React.FC<PatientLoginFormProps> = ({ presetPhone 
             </div>
           )}
 
-          <div className="pt-2">
+          <div className="flex gap-2 pt-2">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => {
+                setError(null);
+                setInfoMsg(null);
+                setStep('phone');
+              }}
+              className="h-10 px-3 text-[13px]"
+            >
+              Back
+            </Button>
             <Button
               type="submit"
-              className="w-full text-[14px] bg-[#FF5C00] hover:bg-[#E04F00] text-white font-semibold h-10 rounded-lg cursor-pointer"
+              className="flex-1 text-[14px] bg-[#FF5C00] hover:bg-[#E04F00] text-white font-semibold h-10 rounded-lg cursor-pointer"
               disabled={loading}
             >
               {loading ? 'Creating Account...' : 'Create Account & Sign In'}

@@ -29,11 +29,15 @@ export const authApi = {
   async getMe() {
     const session = localDb.getSession();
     if (session && session.user) {
-      return {
-        status: 'authenticated' as const,
-        user: session.user,
-        patient: session.patient || undefined,
-      };
+      if (session.user.name === 'Demo Patient') {
+        localDb.clearSession();
+      } else {
+        return {
+          status: 'authenticated' as const,
+          user: session.user,
+          patient: session.patient || undefined,
+        };
+      }
     }
     return {
       status: 'anonymous' as const,
