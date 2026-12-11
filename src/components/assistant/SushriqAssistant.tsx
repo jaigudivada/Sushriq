@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { BotAvatar } from 'bot-avatars';
 import { useAuth } from '../../context/AuthContext';
 import { AssistantMessage, sendAssistantMessage } from '../../lib/aiAssistant';
 
@@ -90,18 +91,27 @@ export const SushriqAssistant: React.FC = () => {
         <button
           type="button"
           onClick={() => setIsOpen(true)}
-          className="h-10 px-4 rounded-lg bg-[#0A0A0C] hover:bg-[#1E293B] text-white text-[13px] font-medium border border-[#0A0A0C] cursor-pointer shadow-sm"
+          className="h-11 pl-2 pr-4 rounded-xl bg-[#0A0A0C] hover:bg-[#1E293B] text-white text-[13px] font-medium border border-[#0A0A0C] cursor-pointer shadow-sm inline-flex items-center gap-2"
         >
-          Ask Sushriq
+          <BotAvatar type="hexagon" state="working" size={30} shading="plastic" theme="dark" />
+          <span>Ask Sushriq</span>
         </button>
       ) : (
-        <div className="w-[340px] sm:w-[380px] h-[480px] bg-white border border-[#E5E7EB] rounded-xl flex flex-col overflow-hidden shadow-md">
-          {/* Header: clean, no icons, no badges, no eyebrows */}
+        <div className="w-[340px] sm:w-[380px] h-[520px] bg-white border border-[#E5E7EB] rounded-xl flex flex-col overflow-hidden shadow-md">
           <div className="px-4 py-3 border-b border-[#E5E7EB] flex items-center justify-between bg-white">
-            <div>
-              <div className="text-[14px] font-semibold text-[#0A0A0C]">Sushriq Assistant</div>
-              <div className="text-[11px] text-[#64748B]">
-                Private one-time session &middot; Not saved
+            <div className="flex items-center gap-2.5">
+              <BotAvatar
+                type="hexagon"
+                state={loading ? 'working' : 'default'}
+                size={36}
+                shading="plastic"
+                theme="light"
+              />
+              <div>
+                <div className="text-[14px] font-semibold text-[#0A0A0C]">Sushriq Assistant</div>
+                <div className="text-[11px] text-[#64748B]">
+                  Private one-time session &middot; Not saved
+                </div>
               </div>
             </div>
             <div className="flex items-center gap-3">
@@ -129,10 +139,13 @@ export const SushriqAssistant: React.FC = () => {
           <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-3 bg-[#FAFAFA]">
             {messages.length === 0 ? (
               <div className="space-y-3">
+                <div className="flex justify-center pt-1">
+                  <BotAvatar type="hexagon" state="working" size={96} shading="plastic" theme="light" />
+                </div>
                 <p className="text-[13px] text-[#475569] leading-relaxed">
                   {user
                     ? `Hello ${user.name}. Ask me to review your medical history, explain records, or navigate Sushriq. This chat clears automatically when you leave.`
-                    : 'Ask me how to navigate Sushriq, compare procedure or medicine prices, or look up an emergency passport. This chat is private and never saved.'}
+                    : 'Ask me how to navigate Sushriq, compare procedure or medicine prices, or check Blood Bank and Ambulance availability. This chat is private and never saved.'}
                 </p>
                 <div className="space-y-1.5 pt-1">
                   {quickPrompts.map((prompt) => (
@@ -185,7 +198,10 @@ export const SushriqAssistant: React.FC = () => {
               ))
             )}
             {loading && (
-              <div className="text-[12px] text-[#64748B]">Thinking...</div>
+              <div className="flex items-center gap-2 text-[12px] text-[#64748B]">
+                <BotAvatar type="hexagon" state="working" size={22} shading="plastic" theme="light" />
+                <span>Thinking...</span>
+              </div>
             )}
           </div>
 
