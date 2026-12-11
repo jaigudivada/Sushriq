@@ -1,0 +1,30 @@
+import React from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { TeleConsultationModal } from '../components/teleconsult/TeleConsultationModal';
+import { useAuth } from '../context/AuthContext';
+
+export default function TeleConsultationPage() {
+  const { consultationId } = useParams<{ consultationId: string }>();
+  const { user } = useAuth();
+  const navigate = useNavigate();
+
+  if (!consultationId) {
+    return null;
+  }
+
+  const role: 'patient' | 'doctor' = user?.role === 'doctor' ? 'doctor' : 'patient';
+
+  const handleClose = () => {
+    window.close();
+    navigate(role === 'doctor' ? '/doctor' : '/tele-specialists', { replace: true });
+  };
+
+  return (
+    <TeleConsultationModal
+      consultationId={consultationId}
+      role={role}
+      isFullPage
+      onClose={handleClose}
+    />
+  );
+}

@@ -67,15 +67,18 @@ export default function DoctorDashboard() {
     }
   };
 
-  // 4. Attend / Accept Consultation Call
+  // 4. Attend / Accept Consultation Call -> opens in a new full-screen tab
   const handleAcceptConsultation = async (targetCall?: any) => {
     const call = targetCall || incomingCall;
     if (!call) return;
     setIsProcessingCall(true);
+    const newTab = window.open(`/teleconsult/${call.id}`, '_blank');
     try {
       await consultationApi.accept(call.id);
-      setActiveConsultation({ ...call, status: 'in_progress' });
       setIncomingCall(null);
+      if (!newTab) {
+        setActiveConsultation({ ...call, status: 'in_progress' });
+      }
     } catch (err: any) {
       alert(err.message || 'Failed to accept consultation.');
     } finally {

@@ -33,6 +33,7 @@ interface TeleConsultationModalProps {
   consultationId: string;
   role: 'patient' | 'doctor';
   consultationData?: any;
+  isFullPage?: boolean;
   onClose: () => void;
   onPrescriptionCreated?: (rx: any) => void;
 }
@@ -41,6 +42,7 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
   consultationId,
   role,
   consultationData,
+  isFullPage = false,
   onClose,
   onPrescriptionCreated,
 }) => {
@@ -494,14 +496,34 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
   const doctorName = consultation?.doctor_name || 'Dr. Vikramaditya Reddy';
   const doctorSpecialty = consultation?.doctor_specialty || 'Interventional Cardiology';
 
+  const toggleBrowserFullscreen = () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    } else {
+      document.exitFullscreen?.().catch(() => {});
+    }
+  };
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-white rounded-2xl w-full max-w-5xl h-[90vh] max-h-[850px] flex flex-col shadow-2xl border border-[#E8ECF3] overflow-hidden text-left">
+    <div
+      className={
+        isFullPage
+          ? 'fixed inset-0 z-50 bg-white flex flex-col text-left overflow-hidden'
+          : 'fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200'
+      }
+    >
+      <div
+        className={
+          isFullPage
+            ? 'w-full h-full flex flex-col overflow-hidden text-left bg-white'
+            : 'bg-white rounded-2xl w-full max-w-5xl h-[90vh] max-h-[850px] flex flex-col shadow-2xl border border-[#E8ECF3] overflow-hidden text-left'
+        }
+      >
         
         {/* Header Bar */}
         <div className="px-5 py-3.5 border-b border-[#E8ECF3] bg-[#F8FAFC] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-xs">
+            <div className="w-8 h-8 rounded-lg bg-[#FFF4ED] text-[#FF5C00] flex items-center justify-center font-bold text-xs border border-[#FFD8C2]">
               Rx
             </div>
             <div>
@@ -517,16 +539,25 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
               <p className="text-[12px] text-[#64748B]">
                 {role === 'doctor'
                   ? `Patient: ${patientName} (${patientDetails})`
-                  : `Physician: ${doctorName} &middot; ${doctorSpecialty}`}
+                  : `Physician: ${doctorName} · ${doctorSpecialty}`}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
             <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white border border-[#E8ECF3] text-[12px] font-mono text-[#0F172A]">
               <Clock className="w-3.5 h-3.5 text-slate-400" />
               <span>{formatDuration(callDuration)}</span>
             </div>
+
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={toggleBrowserFullscreen}
+              className="text-xs"
+            >
+              Fullscreen
+            </Button>
 
             <Button
               variant="outline"

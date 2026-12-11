@@ -15,6 +15,7 @@ import ForbiddenPage from '../pages/ForbiddenPage';
 
 import ProcedurePricingPage from '../pages/solutions/ProcedurePricingPage';
 import TeleSpecialistPage from '../pages/solutions/TeleSpecialistPage';
+import TeleConsultationPage from '../pages/TeleConsultationPage';
 import EmergencyPassportPage from '../pages/solutions/EmergencyPassportPage';
 import PharmaComparisonPage from '../pages/solutions/PharmaComparisonPage';
 
@@ -111,6 +112,16 @@ export default function AppRoutes() {
         element={
           <RequireAuth allowedRoles={['patient']}>
             <PatientDashboard />
+          </RequireAuth>
+        }
+      />
+
+      {/* Full-Screen Tele-Consultation Room (New Tab) */}
+      <Route
+        path="/teleconsult/:consultationId"
+        element={
+          <RequireAuth allowedRoles={['patient', 'doctor']}>
+            <TeleConsultationPage />
           </RequireAuth>
         }
       />

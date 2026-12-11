@@ -149,7 +149,10 @@ export default function TeleSpecialistPage() {
         'summary_and_prescriptions'
       );
       setConsentDialogOpen(false);
-      setActiveConsultation(consultation);
+      const newTab = window.open(`/teleconsult/${consultation.id}`, '_blank');
+      if (!newTab) {
+        setActiveConsultation(consultation);
+      }
     } catch (err: any) {
       alert(err.message || 'Unable to connect to specialist. The doctor may be offline.');
     } finally {
