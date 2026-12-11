@@ -722,21 +722,50 @@ export const consultationApi = {
     advice?: string;
     followUpDate?: string;
   }) {
+    const c = await this.get(id).catch(() => null);
+    const session = localDb.getSession();
+    const patientId = c?.patientId || 'pat-rahul';
+    const doctorId = c?.doctorId || session?.user?.id || 'doc-vikram';
+    const doctorName = c?.doctorName || session?.user?.name || 'Attending Physician';
+    const now = new Date().toISOString();
+
     const rxNumber = `RX-2026-${Math.floor(1000 + Math.random() * 9000)}`;
     const rx = {
       id: `rx-${Date.now()}`,
       consultationId: id,
-      patientId: 'pat-rahul',
-      doctorId: 'doc-vikram',
+      patientId,
+      doctorId,
       rxNumber,
       diagnosis: data.diagnosis,
       medications: data.medications,
       ...(data.advice ? { advice: data.advice } : {}),
       ...(data.followUpDate ? { followUpDate: data.followUpDate } : {}),
-      createdAt: new Date().toISOString(),
+      createdAt: now,
     };
     await cloudDb.addPrescription(rx);
-    return { message: 'Prescription issued', rxNumber, prescriptionId: rx.id };
+
+    // Also transfer into patient's longitudinal medical history (records collection)
+    const medSummary = data.medications
+      .map((m) => `${m.name} ${m.dosage} (${m.frequency}, ${m.duration})`)
+      .join('; ');
+    await cloudDb.addRecord({
+      id: `rec-rx-${Date.now()}`,
+      patientId,
+      type: 'e-Prescription',
+      title: `${rxNumber}: ${data.diagnosis}`,
+      hospitalName: 'Sushriq Tele-Clinic',
+      doctorName,
+      vitals: {
+        rxNumber,
+        diagnosis: data.diagnosis,
+        medications: medSummary,
+        ...(data.advice ? { advice: data.advice } : {}),
+        ...(data.followUpDate ? { followUpDate: data.followUpDate } : {}),
+      },
+      createdAt: now,
+    });
+
+    return { message: 'Prescription issued and added to patient medical history', rxNumber, prescriptionId: rx.id };
   },
 };
 

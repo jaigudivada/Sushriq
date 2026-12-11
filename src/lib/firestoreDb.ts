@@ -352,6 +352,7 @@ export const cloudDb = {
 
   async addMessage(msg: any): Promise<any> {
     localDb.addMessage(msg);
+    await firebaseAuth.authStateReady();
     if (hasFirebaseAuth()) {
       await setDoc(doc(firestoreDb, 'consultation_messages', sanitizeId(msg.id)), msg);
     }
@@ -411,18 +412,32 @@ export const cloudDb = {
   },
 
   subscribeConsultation(consultationId: string, onUpdate: (data: any) => void): () => void {
-    if (!hasFirebaseAuth()) return () => {};
+    let unsubSnapshot: (() => void) | null = null;
     const ref = doc(firestoreDb, 'consultations', sanitizeId(consultationId));
-    return onSnapshot(
-      ref,
-      (snap) => {
-        if (snap.exists()) onUpdate(snap.data());
-      },
-      () => {}
-    );
+
+    const unsubAuth = firebaseAuth.onAuthStateChanged((fbUser) => {
+      if (unsubSnapshot) {
+        unsubSnapshot();
+        unsubSnapshot = null;
+      }
+      if (!fbUser) return;
+      unsubSnapshot = onSnapshot(
+        ref,
+        (snap) => {
+          if (snap.exists()) onUpdate(snap.data());
+        },
+        () => {}
+      );
+    });
+
+    return () => {
+      unsubAuth();
+      if (unsubSnapshot) unsubSnapshot();
+    };
   },
 
   async updateConsultationSignal(consultationId: string, patch: Record<string, any>): Promise<void> {
+    await firebaseAuth.authStateReady();
     if (!hasFirebaseAuth()) return;
     const ref = doc(firestoreDb, 'consultations', sanitizeId(consultationId));
     await setDoc(ref, patch, { merge: true });
@@ -433,6 +448,7 @@ export const cloudDb = {
     role: 'patient' | 'doctor',
     candidate: RTCIceCandidateInit
   ): Promise<void> {
+    await firebaseAuth.authStateReady();
     if (!hasFirebaseAuth()) return;
     const subCol = role === 'patient' ? 'callerCandidates' : 'calleeCandidates';
     await addDoc(
@@ -446,37 +462,62 @@ export const cloudDb = {
     role: 'patient' | 'doctor',
     onCandidate: (cand: RTCIceCandidateInit) => void
   ): () => void {
-    if (!hasFirebaseAuth()) return () => {};
-    // Listen to the opposite peer's ICE candidates
+    let unsubSnapshot: (() => void) | null = null;
     const remoteSubCol = role === 'patient' ? 'calleeCandidates' : 'callerCandidates';
-    return onSnapshot(
-      collection(firestoreDb, 'consultations', sanitizeId(consultationId), remoteSubCol),
-      (snap) => {
-        snap.docChanges().forEach((change) => {
-          if (change.type === 'added') {
-            onCandidate(change.doc.data() as RTCIceCandidateInit);
-          }
-        });
-      },
-      () => {}
-    );
+
+    const unsubAuth = firebaseAuth.onAuthStateChanged((fbUser) => {
+      if (unsubSnapshot) {
+        unsubSnapshot();
+        unsubSnapshot = null;
+      }
+      if (!fbUser) return;
+      unsubSnapshot = onSnapshot(
+        collection(firestoreDb, 'consultations', sanitizeId(consultationId), remoteSubCol),
+        (snap) => {
+          snap.docChanges().forEach((change) => {
+            if (change.type === 'added') {
+              onCandidate(change.doc.data() as RTCIceCandidateInit);
+            }
+          });
+        },
+        () => {}
+      );
+    });
+
+    return () => {
+      unsubAuth();
+      if (unsubSnapshot) unsubSnapshot();
+    };
   },
 
   subscribeConsultationMessages(consultationId: string, onMessages: (msgs: any[]) => void): () => void {
-    if (!hasFirebaseAuth()) return () => {};
-    const q = query(
-      collection(firestoreDb, 'consultation_messages'),
-      where('consultationId', '==', consultationId)
-    );
-    return onSnapshot(
-      q,
-      (snap) => {
-        const list = snap.docs
-          .map((d) => d.data())
-          .sort((a: any, b: any) => (a.createdAt || '').localeCompare(b.createdAt || ''));
-        onMessages(list);
-      },
-      () => {}
-    );
+    let unsubSnapshot: (() => void) | null = null;
+
+    const unsubAuth = firebaseAuth.onAuthStateChanged((fbUser) => {
+      if (unsubSnapshot) {
+        unsubSnapshot();
+        unsubSnapshot = null;
+      }
+      if (!fbUser) return;
+      const q = query(
+        collection(firestoreDb, 'consultation_messages'),
+        where('consultationId', '==', consultationId)
+      );
+      unsubSnapshot = onSnapshot(
+        q,
+        (snap) => {
+          const list = snap.docs
+            .map((d) => d.data())
+            .sort((a: any, b: any) => (a.createdAt || '').localeCompare(b.createdAt || ''));
+          onMessages(list);
+        },
+        () => {}
+      );
+    });
+
+    return () => {
+      unsubAuth();
+      if (unsubSnapshot) unsubSnapshot();
+    };
   },
 };
