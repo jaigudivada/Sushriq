@@ -87,5 +87,14 @@ service cloud.firestore {
         && isNonEmptyString(request.resource.data.content);
       allow update, delete: if false;
     }
+
+    // 24-hour AI medicine price catalog
+    match /medicine_catalog/{docId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn()
+        && isNonEmptyString(request.resource.data.cycleDate)
+        && request.resource.data.medicines is list;
+      allow delete: if false;
+    }
   }
 }

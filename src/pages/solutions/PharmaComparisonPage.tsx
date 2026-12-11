@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { PageContainer } from '../../components/layout/PageContainer';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Card } from '../../components/ui/Card';
@@ -7,6 +7,7 @@ import {
   MEDICINE_PRICE_DATABASE,
   MedicinePriceRecord,
 } from '../../lib/healthcareSolutionsData';
+import { getDailyMedicineCatalog } from '../../lib/medicinePriceEngine';
 import {
   Search,
   MapPin,
@@ -15,18 +16,50 @@ import {
 } from 'lucide-react';
 
 export default function PharmaComparisonPage() {
+  const [catalog, setCatalog] = useState<MedicinePriceRecord[]>(MEDICINE_PRICE_DATABASE);
+  const [lastUpdated, setLastUpdated] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
-  const [selectedMedicine, setSelectedMedicine] = useState<MedicinePriceRecord>(
-    MEDICINE_PRICE_DATABASE[0]
+  const [selectedMedicineId, setSelectedMedicineId] = useState<string>(
+    MEDICINE_PRICE_DATABASE[0].id
   );
 
-  const categories = useMemo(() => {
-    return ['All', ...new Set(MEDICINE_PRICE_DATABASE.map((m) => m.category))];
+  useEffect(() => {
+    let active = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    const loadAndSchedule = async (force = false) => {
+      try {
+        const state = await getDailyMedicineCatalog(force);
+        if (!active) return;
+        setCatalog(state.medicines);
+        setLastUpdated(state.updatedAt);
+
+        const delayMs = Math.max(60_000, state.nextRefreshAt - Date.now() + 1000);
+        // Cap setTimeout at 24h to avoid 32-bit timer overflow
+        timer = setTimeout(() => loadAndSchedule(true), Math.min(delayMs, 24 * 60 * 60 * 1000));
+      } catch (err) {
+        console.warn('Medicine catalog refresh note:', err);
+      }
+    };
+
+    loadAndSchedule(false);
+    return () => {
+      active = false;
+      if (timer) clearTimeout(timer);
+    };
   }, []);
 
+  const selectedMedicine = useMemo(() => {
+    return catalog.find((m) => m.id === selectedMedicineId) || catalog[0];
+  }, [catalog, selectedMedicineId]);
+
+  const categories = useMemo(() => {
+    return ['All', ...new Set(catalog.map((m) => m.category))];
+  }, [catalog]);
+
   const filteredMedicines = useMemo(() => {
-    return MEDICINE_PRICE_DATABASE.filter((med) => {
+    return catalog.filter((med) => {
       const matchSearch =
         med.brandName.toLowerCase().includes(searchQuery.toLowerCase()) ||
         med.genericMolecule.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -34,16 +67,23 @@ export default function PharmaComparisonPage() {
       const matchCategory = selectedCategory === 'All' || med.category === selectedCategory;
       return matchSearch && matchCategory;
     });
-  }, [searchQuery, selectedCategory]);
+  }, [catalog, searchQuery, selectedCategory]);
 
   return (
     <PageContainer roleName="Medicine Price Transparency">
       <div className="space-y-8 font-sans">
         {/* Page Header */}
-        <PageHeader
-          title="Medicine price directory"
-          subtitle="Look up verified retail prices for prescription drugs across pharmacies in your area."
-        />
+        <div className="space-y-1">
+          <PageHeader
+            title="Medicine price directory"
+            subtitle="Look up verified retail prices for prescription drugs across pharmacies in your area."
+          />
+          {lastUpdated && (
+            <p className="text-12 text-muted">
+              Updated {new Date(lastUpdated).toLocaleDateString()} &middot; Automatic 24-hour market refresh
+            </p>
+          )}
+        </div>
 
         {/* Search and Category Filter */}
         <div className="space-y-4">
@@ -81,38 +121,44 @@ export default function PharmaComparisonPage() {
             </div>
 
             <div className="border border-border rounded-xl divide-y divide-border overflow-hidden bg-canvas max-h-[640px] overflow-y-auto">
-              {filteredMedicines.map((med) => {
-                const isSelected = selectedMedicine.id === med.id;
-                return (
-                  <button
-                    key={med.id}
-                    type="button"
-                    onClick={() => setSelectedMedicine(med)}
-                    className={`w-full text-left p-3.5 transition-colors cursor-pointer block ${
-                      isSelected
-                        ? 'bg-surface border-l-2 border-l-accent'
-                        : 'hover:bg-surface/70'
-                    }`}
-                  >
-                    <div className="flex items-baseline justify-between gap-2">
-                      <span className="text-14 font-medium text-ink leading-snug">
-                        {med.brandName}
-                      </span>
-                      <span className="text-13 font-semibold text-ink shrink-0">
-                        ₹{med.mrpMaxRetailINR}
-                      </span>
-                    </div>
-                    <p className="text-12 text-muted truncate mt-0.5">
-                      {med.genericMolecule}
-                    </p>
-                    <div className="flex items-center gap-2 mt-1.5 text-12 text-muted">
-                      <span>{med.category}</span>
-                      <span>•</span>
-                      <span>{med.packSize}</span>
-                    </div>
-                  </button>
-                );
-              })}
+              {filteredMedicines.length === 0 ? (
+                <div className="p-6 text-center text-13 text-muted">
+                  No medicines match your search.
+                </div>
+              ) : (
+                filteredMedicines.map((med) => {
+                  const isSelected = selectedMedicine?.id === med.id;
+                  return (
+                    <button
+                      key={med.id}
+                      type="button"
+                      onClick={() => setSelectedMedicineId(med.id)}
+                      className={`w-full text-left p-3.5 transition-colors cursor-pointer block ${
+                        isSelected
+                          ? 'bg-surface border-l-2 border-l-accent'
+                          : 'hover:bg-surface/70'
+                      }`}
+                    >
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span className="text-14 font-medium text-ink leading-snug">
+                          {med.brandName}
+                        </span>
+                        <span className="text-13 font-semibold text-ink shrink-0">
+                          ₹{med.mrpMaxRetailINR}
+                        </span>
+                      </div>
+                      <p className="text-12 text-muted truncate mt-0.5">
+                        {med.genericMolecule}
+                      </p>
+                      <div className="flex items-center gap-2 mt-1.5 text-12 text-muted">
+                        <span>{med.category}</span>
+                        <span>•</span>
+                        <span>{med.packSize}</span>
+                      </div>
+                    </button>
+                  );
+                })
+              )}
             </div>
           </div>
 
