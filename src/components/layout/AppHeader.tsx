@@ -1,11 +1,12 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
-import { Menu, X, ArrowRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import GlassSurface from '../ui/GlassSurface';
 import { SushriqLogoAnimated } from '../ui/SushriqLogoAnimated';
 import { LanguageSwitcher } from '../ui/LanguageSwitcher';
+import FolderFloat from '../ui/FolderFloat';
 
 export interface AppHeaderProps {
   roleName?: string;
@@ -16,7 +17,6 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, isAuthenticated, logout } = useAuth();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const isLogin = location.pathname === '/login';
 
   const handleLogout = async () => {
@@ -171,8 +171,8 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
         </div>
       </div>
 
-      {/* Mobile Header: Keep existing full GlassSurface bar as-is */}
-      <div className="md:hidden">
+      {/* Mobile Header: GlassSurface bar + FolderFloat replacing hamburger */}
+      <div className="md:hidden relative">
         <GlassSurface
           width="100%"
           height={60}
@@ -188,12 +188,12 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
           }}
           className="w-full mx-auto"
         >
-          <div className="w-full px-3 h-full flex items-center justify-between gap-2">
+          <div className="w-full pl-3 pr-[78px] h-full flex items-center justify-between gap-2">
             <Link to="/" className="flex items-center no-underline shrink-0" aria-label="Sushriq Home">
               <SushriqLogoAnimated
                 autoPlay={false}
                 playOnClick
-                className="h-10 w-auto"
+                className="h-9 w-auto"
               />
             </Link>
             <div className="flex items-center gap-1.5 shrink-0">
@@ -202,7 +202,7 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="text-[11.5px] font-medium text-[#475569] hover:text-red-600 py-1.5 px-2.5 rounded-full border border-[#E5E7EB] cursor-pointer whitespace-nowrap"
+                  className="text-[11px] font-medium text-[#475569] hover:text-red-600 py-1 px-2.5 rounded-full border border-[#E5E7EB] cursor-pointer whitespace-nowrap"
                 >
                   {t('nav.signOut')}
                 </button>
@@ -210,45 +210,46 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
                 !isLogin && (
                   <Link
                     to="/login"
-                    className="inline-flex items-center justify-center gap-1 text-[11px] font-bold text-white bg-[#FF5C00] hover:bg-[#E04F00] h-8 px-3 rounded-full no-underline whitespace-nowrap"
+                    className="inline-flex items-center justify-center gap-1 text-[11px] font-bold text-white bg-[#FF5C00] hover:bg-[#E04F00] h-8 px-2.5 rounded-full no-underline whitespace-nowrap"
                   >
                     <span>{t('nav.signIn')}</span>
                     <ArrowRight className="w-3 h-3" />
                   </Link>
                 )
               )}
-              <button
-                type="button"
-                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="p-2 rounded-full border border-[#E5E7EB] text-[#475569] hover:bg-white/70 cursor-pointer"
-                aria-label={t('nav.menu')}
-              >
-                {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
-              </button>
             </div>
           </div>
         </GlassSurface>
-      </div>
 
-      {/* Mobile Nav Dropdown */}
-      {mobileMenuOpen && (
-        <div className="md:hidden mt-2 max-w-[1180px] mx-auto rounded-2xl border border-[#E5E7EB] bg-white/95 backdrop-blur-md shadow-lg px-4 py-3 space-y-1">
-          {navLinks.map((item) => (
-            <Link
-              key={item.to}
-              to={item.to}
-              onClick={() => setMobileMenuOpen(false)}
-              className={`block px-3 py-2 rounded-md text-[13px] font-semibold no-underline transition-colors ${
-                item.active
-                  ? 'text-[#FF5C00] bg-[#FFF4ED]'
-                  : 'text-[#475569] hover:bg-[#F8FAFC]'
-              }`}
-            >
-              {item.label}
-            </Link>
-          ))}
+        {/* FolderFloat replaces hamburger outside GlassSurface overflow:hidden so pills float freely */}
+        <div className="absolute right-2.5 top-1/2 -translate-y-1/2 z-30">
+          <FolderFloat
+            items={navLinks.map((item) => ({ label: item.label, value: item.to }))}
+            label={t('nav.menu')}
+            sublabel={`${navLinks.length}`}
+            trigger="click"
+            direction="down"
+            itemsShift={-115}
+            closeOnSelect
+            physics
+            drift={0.45}
+            onSelect={(route) => navigate(route)}
+            folderColor="#0A0A0C"
+            frontColor="#1E293B"
+            paperColor="#FFF4ED"
+            itemColor="#FFFFFF"
+            itemTextColor="#0A0A0C"
+            labelColor="#FFFFFF"
+            width={62}
+            height={36}
+            radius={10}
+            tabHeight={6}
+            spread={135}
+            lift={22}
+            tilt={6}
+          />
         </div>
-      )}
+      </div>
     </header>
   );
 };
