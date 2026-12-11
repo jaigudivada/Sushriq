@@ -8,38 +8,45 @@ export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   interactive?: boolean;
 }
 
+const LAYOUT_CLASS_RE = /^(?:(?:sm|md|lg|xl|2xl):)?(?:col-span-|row-span-|col-start-|col-end-|w-|min-w-|max-w-|mx-|my-|mt-|mb-|ml-|mr-|flex-1|shrink-0|self-)/;
+
 export const Card: React.FC<CardProps> = ({
   children,
   className,
   interactive = false,
   ...props
-}) => (
-  <GlassSurface
-    width="100%"
-    height="auto"
-    borderRadius={28}
-    borderWidth={0.09}
-    distortionScale={-200}
-    displace={0.5}
-    redOffset={0}
-    greenOffset={12}
-    blueOffset={24}
-    backgroundOpacity={0.08}
-    saturation={1.25}
-    blur={9}
-    className={clsx(
-      'glass-surface--card h-full',
-      interactive && 'cursor-pointer transition-all'
-    )}
-  >
-    <div
-      className={clsx('w-full h-full', className ? className.replace(/\bbg-white\b/g, '') : '')}
-      {...props}
+}) => {
+  const cleaned = className ? className.replace(/\bbg-white\b/g, '').trim() : '';
+  const tokens = cleaned ? cleaned.split(/\s+/) : [];
+  const outerClasses = tokens.filter((t) => LAYOUT_CLASS_RE.test(t)).join(' ');
+  const innerClasses = tokens.filter((t) => !LAYOUT_CLASS_RE.test(t)).join(' ');
+
+  return (
+    <GlassSurface
+      width="100%"
+      height="auto"
+      borderRadius={20}
+      borderWidth={0.04}
+      distortionScale={-45}
+      displace={0.25}
+      redOffset={0}
+      greenOffset={2}
+      blueOffset={4}
+      backgroundOpacity={0.58}
+      saturation={1.1}
+      blur={14}
+      className={clsx(
+        'glass-surface--card h-full',
+        outerClasses,
+        interactive && 'cursor-pointer transition-all'
+      )}
     >
-      {children}
-    </div>
-  </GlassSurface>
-);
+      <div className={clsx('w-full h-full', innerClasses)} {...props}>
+        {children}
+      </div>
+    </GlassSurface>
+  );
+};
 
 export const CardHeader: React.FC<{ children: React.ReactNode; className?: string }> = ({
   children,

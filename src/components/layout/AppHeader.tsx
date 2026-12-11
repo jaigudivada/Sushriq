@@ -99,14 +99,14 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
           width="auto"
           height={48}
           borderRadius={24}
-          distortionScale={-110}
-          displace={0.4}
+          distortionScale={-40}
+          displace={0.25}
           redOffset={0}
-          greenOffset={6}
-          blueOffset={12}
-          backgroundOpacity={0.14}
-          saturation={1.15}
-          blur={11}
+          greenOffset={2}
+          blueOffset={4}
+          backgroundOpacity={0.75}
+          saturation={1.1}
+          blur={16}
           className="px-2"
         >
           <nav className="flex items-center justify-center gap-5 lg:gap-6 px-4 h-full">
@@ -114,9 +114,9 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
               <Link
                 key={item.to}
                 to={item.to}
-                className={`relative flex items-center h-full whitespace-nowrap text-[12px] lg:text-[13px] font-semibold uppercase tracking-wider no-underline transition-colors ${
+                className={`relative flex items-center h-full whitespace-nowrap text-[13px] font-medium no-underline transition-colors ${
                   item.active
-                    ? 'text-[#0A0A0C]'
+                    ? 'text-[#0A0A0C] font-semibold'
                     : 'text-[#475569] hover:text-[#0A0A0C]'
                 }`}
               >
