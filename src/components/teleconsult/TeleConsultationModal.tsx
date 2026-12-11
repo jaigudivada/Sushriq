@@ -58,6 +58,7 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
   const [mediaError, setMediaError] = useState<string | null>(null);
   const [remoteStreamActive, setRemoteStreamActive] = useState(false);
   const [remoteAudioBlocked, setRemoteAudioBlocked] = useState(false);
+  const [iceState, setIceState] = useState<string>('initializing');
   const [endRequestedByPatient, setEndRequestedByPatient] = useState(false);
   const [callDuration, setCallDuration] = useState(0);
 
@@ -191,7 +192,7 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
       iceServers: [
         { urls: 'stun:stun.l.google.com:19302' },
         { urls: 'stun:stun1.l.google.com:19302' },
-        { urls: 'stun:stun2.l.google.com:19302' },
+        { urls: 'stun:stun.cloudflare.com:3478' },
         {
           urls: 'turn:openrelay.metered.ca:80',
           username: 'openrelayproject',
@@ -202,13 +203,30 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
           username: 'openrelayproject',
           credential: 'openrelayproject',
         },
+        {
+          urls: 'turns:openrelay.metered.ca:443?transport=tcp',
+          username: 'openrelayproject',
+          credential: 'openrelayproject',
+        },
       ],
-      iceCandidatePoolSize: 10,
+      iceCandidatePoolSize: 2,
     });
     peerConnectionRef.current = pc;
 
     const remoteStream = new MediaStream();
     remoteMediaStreamRef.current = remoteStream;
+
+    pc.oniceconnectionstatechange = () => {
+      if (!isMounted) return;
+      setIceState(pc.iceConnectionState);
+      if (pc.iceConnectionState === 'failed' && role === 'patient' && pc.signalingState === 'stable') {
+        try {
+          pc.restartIce();
+        } catch {
+          // ignore
+        }
+      }
+    };
 
     pc.ontrack = (event) => {
       const targetStream =
@@ -227,17 +245,20 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
         if (remoteVideoRef.current.srcObject !== targetStream) {
           remoteVideoRef.current.srcObject = targetStream;
         }
-        remoteVideoRef.current.play().catch(() => {
-          // Browser autoplay policy can block unmuted playback in a freshly opened tab
-          if (remoteVideoRef.current) {
-            remoteVideoRef.current.muted = true;
-            remoteVideoRef.current.play().catch(() => {});
-            setRemoteAudioBlocked(true);
-          }
-        });
-      }
-      if (event.track.kind === 'video' || targetStream.getVideoTracks().length > 0) {
-        setRemoteStreamActive(true);
+        remoteVideoRef.current
+          .play()
+          .then(() => {
+            if (remoteVideoRef.current && remoteVideoRef.current.videoWidth > 0) {
+              setRemoteStreamActive(true);
+            }
+          })
+          .catch(() => {
+            if (remoteVideoRef.current) {
+              remoteVideoRef.current.muted = true;
+              remoteVideoRef.current.play().catch(() => {});
+              setRemoteAudioBlocked(true);
+            }
+          });
       }
     };
 
@@ -699,7 +720,16 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
                 ref={remoteVideoRef}
                 autoPlay
                 playsInline
-                onPlaying={() => setRemoteStreamActive(true)}
+                onLoadedData={() => {
+                  if (remoteVideoRef.current && remoteVideoRef.current.videoWidth > 0) {
+                    setRemoteStreamActive(true);
+                  }
+                }}
+                onPlaying={() => {
+                  if (remoteVideoRef.current && remoteVideoRef.current.videoWidth > 0) {
+                    setRemoteStreamActive(true);
+                  }
+                }}
                 className="w-full h-full object-cover"
               />
 
@@ -717,8 +747,12 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
                   <div className="text-[12px] text-slate-400 mt-0.5">
                     {role === 'doctor' ? patientDetails : doctorSpecialty}
                   </div>
-                  <div className="mt-3 text-[11px] text-slate-400 bg-black/40 px-3 py-1 rounded-full border border-white/10">
-                    Connecting encrypted video...
+                  <div className="mt-3 text-[11px] text-slate-300 bg-black/40 px-3 py-1 rounded-full border border-white/10">
+                    {iceState === 'connected' || iceState === 'completed'
+                      ? 'Audio/Video connected — waiting for camera frames...'
+                      : iceState === 'failed'
+                      ? 'Network/NAT blocked direct video — reconnecting...'
+                      : `Connecting encrypted video (${iceState})...`}
                   </div>
                 </div>
               )}
