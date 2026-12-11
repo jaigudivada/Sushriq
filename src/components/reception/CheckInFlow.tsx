@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../ui/Card';
 import { Input } from '../ui/Input';
 import { Button } from '../ui/Button';
+import CodeSlots from '../ui/CodeSlots';
 import { Select } from '../ui/Select';
 import { Badge } from '../ui/Badge';
 import { patientApi, queueApi, staffApi, authApi } from '../../lib/api';
@@ -384,17 +385,21 @@ export const CheckInFlow: React.FC<CheckInFlowProps> = ({
               Enter the 6-digit code delivered to patient's mobile number <strong>{phone}</strong>.
             </p>
 
-            <div className="flex gap-2">
-              <Input
-                type="text"
-                placeholder="6-digit OTP code"
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <CodeSlots
+                length={6}
                 value={otpCode}
-                onChange={(e) => setOtpCode(e.target.value)}
-                maxLength={6}
-                className="font-mono text-center tracking-widest text-sm"
-                required
+                onChange={(code) => {
+                  setOtpCode(code);
+                  setError(null);
+                }}
+                slotSize={40}
+                gap={6}
+                radius={10}
+                autoFocus
+                ariaLabel="6-digit patient verification OTP"
               />
-              <Button type="submit" variant="primary" size="sm" disabled={loading}>
+              <Button type="submit" variant="primary" size="sm" disabled={loading || otpCode.length < 6}>
                 {loading ? 'Verifying...' : 'Verify OTP'}
               </Button>
             </div>

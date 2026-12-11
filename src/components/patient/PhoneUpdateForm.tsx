@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../ui/Card';
 import { Input } from '../ui/Input';
 import { Button } from '../ui/Button';
+import CodeSlots from '../ui/CodeSlots';
 import { authApi, patientApi } from '../../lib/api';
 import { Phone, CheckCircle2, AlertCircle } from 'lucide-react';
 
@@ -127,15 +128,21 @@ export const PhoneUpdateForm: React.FC<PhoneUpdateFormProps> = ({
                 </span>
               )}
             </div>
-            <Input
-              type="text"
-              placeholder="Enter 6-digit OTP"
-              value={otpCode}
-              onChange={(e) => setOtpCode(e.target.value)}
-              maxLength={6}
-              className="font-mono text-center tracking-widest"
-              required
-            />
+            <div className="flex justify-center py-1">
+              <CodeSlots
+                length={6}
+                value={otpCode}
+                onChange={(code) => {
+                  setOtpCode(code);
+                  setError(null);
+                }}
+                slotSize={42}
+                gap={6}
+                radius={10}
+                autoFocus
+                ariaLabel="6-digit verification OTP"
+              />
+            </div>
             <div className="flex gap-2">
               <Button
                 type="button"

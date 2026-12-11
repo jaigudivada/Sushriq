@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { Input } from '../ui/Input';
 import { Button } from '../ui/Button';
+import CodeSlots from '../ui/CodeSlots';
 
 interface PatientLoginFormProps {
   presetPhone?: string;
@@ -14,6 +15,7 @@ export const PatientLoginForm: React.FC<PatientLoginFormProps> = ({ presetPhone 
 
   const [phoneNumber, setPhoneNumber] = useState(presetPhone);
   const [otpCode, setOtpCode] = useState('123456');
+  const [otpStatus, setOtpStatus] = useState<'idle' | 'error' | 'success'>('idle');
   const [devOtpHint, setDevOtpHint] = useState<string | null>('123456');
   const [step, setStep] = useState<'phone' | 'otp' | 'register'>(
     initialModeRegister ? 'register' : 'phone'
@@ -98,9 +100,11 @@ export const PatientLoginForm: React.FC<PatientLoginFormProps> = ({ presetPhone 
     e.preventDefault();
     setLoading(true);
     setError(null);
+    setOtpStatus('idle');
 
     try {
       const res = await verifyOtp(phoneNumber, otpCode || '123456');
+      setOtpStatus('success');
       if (res.requiresRegistration) {
         setStep('register');
         setInfoMsg(
@@ -110,6 +114,7 @@ export const PatientLoginForm: React.FC<PatientLoginFormProps> = ({ presetPhone 
       }
       navigate('/patient', { replace: true });
     } catch (err: any) {
+      setOtpStatus('error');
       setError(err.message || 'Verification failed. Please try again.');
     } finally {
       setLoading(false);
@@ -208,18 +213,28 @@ export const PatientLoginForm: React.FC<PatientLoginFormProps> = ({ presetPhone 
             </div>
           )}
 
-          <Input
-            label="6-Digit OTP"
-            type="text"
-            placeholder="123456"
-            value={otpCode}
-            onChange={(e) => {
-              setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6));
-              setError(null);
-            }}
-            required
-            autoFocus
-          />
+          <div className="space-y-2">
+            <label className="block text-[13px] font-medium text-[#0F172A] text-left">
+              6-Digit OTP
+            </label>
+            <div className="flex justify-center py-1">
+              <CodeSlots
+                length={6}
+                value={otpCode}
+                status={otpStatus}
+                onChange={(code) => {
+                  setOtpCode(code);
+                  setOtpStatus('idle');
+                  setError(null);
+                }}
+                slotSize={44}
+                gap={8}
+                radius={12}
+                autoFocus
+                ariaLabel="6-digit login OTP"
+              />
+            </div>
+          </div>
 
           {error && (
             <div className="p-2.5 rounded-lg text-[13px] font-medium bg-red-50 text-red-800 border border-red-200">
