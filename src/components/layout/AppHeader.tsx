@@ -99,18 +99,18 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
           width="auto"
           height={48}
           borderRadius={24}
-          borderWidth={0.07}
-          distortionScale={-28}
-          displace={0.2}
+          borderWidth={0.11}
+          distortionScale={-85}
+          displace={0.35}
           redOffset={0}
-          greenOffset={2}
-          blueOffset={4}
-          backgroundOpacity={0.62}
-          saturation={1.15}
-          blur={14}
+          greenOffset={5}
+          blueOffset={10}
+          backgroundOpacity={0.28}
+          saturation={1.2}
+          blur={8}
           style={{
-            backdropFilter: 'blur(10px) var(--filter-id) saturate(var(--glass-saturation, 1.15))',
-            WebkitBackdropFilter: 'blur(10px) var(--filter-id) saturate(var(--glass-saturation, 1.15))',
+            backdropFilter: 'blur(4px) var(--filter-id) saturate(var(--glass-saturation, 1.2))',
+            WebkitBackdropFilter: 'blur(4px) var(--filter-id) saturate(var(--glass-saturation, 1.2))',
           }}
           className="px-2"
         >
@@ -172,18 +172,18 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
           width="100%"
           height={60}
           borderRadius={30}
-          borderWidth={0.07}
-          distortionScale={-28}
-          displace={0.2}
+          borderWidth={0.11}
+          distortionScale={-85}
+          displace={0.35}
           redOffset={0}
-          greenOffset={2}
-          blueOffset={4}
-          backgroundOpacity={0.62}
-          saturation={1.15}
-          blur={14}
+          greenOffset={5}
+          blueOffset={10}
+          backgroundOpacity={0.28}
+          saturation={1.2}
+          blur={8}
           style={{
-            backdropFilter: 'blur(10px) var(--filter-id) saturate(var(--glass-saturation, 1.15))',
-            WebkitBackdropFilter: 'blur(10px) var(--filter-id) saturate(var(--glass-saturation, 1.15))',
+            backdropFilter: 'blur(4px) var(--filter-id) saturate(var(--glass-saturation, 1.2))',
+            WebkitBackdropFilter: 'blur(4px) var(--filter-id) saturate(var(--glass-saturation, 1.2))',
           }}
           className="w-full mx-auto"
         >
