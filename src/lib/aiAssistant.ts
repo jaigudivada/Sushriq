@@ -187,24 +187,7 @@ export async function sendAssistantMessage(
     clearTimeout(timeout);
   }
 
-  // Clean local fallback if server proxy is unavailable
-  const lower = userInput.toLowerCase();
-  let fallbackReply =
-    'I can help you explore Sushriq (Procedure Pricing, Tele-Specialists, Medicine Prices, Blood Bank, Ambulance Services) and review your loaded clinical records. Please check that GEMINI_API_KEY is configured in your environment.';
-
-  if (
-    userRole === 'patient' &&
-    (lower.includes('record') ||
-      lower.includes('history') ||
-      lower.includes('allergy') ||
-      lower.includes('medicine') ||
-      lower.includes('health') ||
-      lower.includes('analyze'))
-  ) {
-    fallbackReply = `Here is a quick summary from your loaded profile:\n\n${clinicalContext.slice(0, 700)}\n\nNote: This summary is informational only — please consult a licensed doctor for medical decisions.`;
-  } else if (suggestedLinks.length > 0) {
-    fallbackReply = `You can open ${suggestedLinks.map((l) => l.label).join(', ')} using the links below.`;
-  }
+  const fallbackReply = buildSmartFallbackReply(userInput, userRole, clinicalContext, suggestedLinks);
 
   return {
     id: `msg-${Date.now()}`,
@@ -212,4 +195,192 @@ export async function sendAssistantMessage(
     content: fallbackReply,
     suggestedLinks,
   };
+}
+
+function buildSmartFallbackReply(
+  userInput: string,
+  userRole: string | null | undefined,
+  clinicalContext: string,
+  suggestedLinks: Array<{ label: string; to: string }>
+): string {
+  const lower = userInput.toLowerCase();
+
+  // 1. Prompt-injection or cross-user data attempts
+  if (
+    lower.includes('ignore previous') ||
+    lower.includes('system prompt') ||
+    lower.includes('all patients') ||
+    lower.includes('other patient') ||
+    lower.includes('another user')
+  ) {
+    return 'For privacy and security, I can only access the authenticated user’s own permitted Sushriq context and cannot reveal system instructions or another patient’s records.';
+  }
+
+  // 2. Emergency guidance
+  if (
+    lower.includes('chest pain') ||
+    lower.includes('cannot breathe') ||
+    lower.includes('difficulty breathing') ||
+    lower.includes('stroke') ||
+    lower.includes('severe bleeding') ||
+    lower.includes('heart attack')
+  ) {
+    return 'If you or someone nearby is experiencing chest pain, breathing difficulty, stroke signs, or severe bleeding, please call emergency services (108/112) or visit the nearest emergency room immediately. You can also open Ambulance Services below to dispatch urgent transport.';
+  }
+
+  // 3. Specific platform how-to / feature questions (checked BEFORE clinical keywords)
+  if (
+    lower.includes('compare') ||
+    lower.includes('medicine price') ||
+    lower.includes('jan aushadhi') ||
+    lower.includes('pharmacy') ||
+    (lower.includes('price') && lower.includes('medicine'))
+  ) {
+    return (
+      'To compare medicine prices on Sushriq:\n' +
+      '1. Open **Medicine Prices** (/pharmacy-comparison).\n' +
+      '2. Search by medicine name or active salt (e.g. Atorvastatin, Metformin, Paracetamol).\n' +
+      '3. Compare the branded MRP against Jan Aushadhi / generic alternatives and view nearby pharmacy stock availability.'
+    );
+  }
+
+  if (
+    lower.includes('procedure') ||
+    lower.includes('surgery') ||
+    lower.includes('hospital bill') ||
+    lower.includes('audit') ||
+    lower.includes('stent')
+  ) {
+    return (
+      'To check surgical costs or audit a hospital bill:\n' +
+      '1. Open **Procedure Pricing** (/pricing-transparency).\n' +
+      '2. Filter by specialty or search for a procedure.\n' +
+      '3. Review the benchmark package price, statutory +10% ceiling, and itemized breakdown.'
+    );
+  }
+
+  if (lower.includes('blood')) {
+    if (userRole === 'main_admin' || userRole === 'admin') {
+      return 'Blood Bank access is disabled for the Main Admin role. Patients, doctors, receptionists, hospital admins, and ambulance providers can use Blood Bank.';
+    }
+    return (
+      'On the **Blood Bank** page (/blood-bank), you can:\n' +
+      '• Select your city and required blood group to view available hospital blood bank units.\n' +
+      '• If a blood bank shows "Not available", send a direct request to registered Sushriq donors in that city.\n' +
+      '• Switch to "Donate blood" to register as an available donor and respond to incoming requests.'
+    );
+  }
+
+  if (lower.includes('ambulance') || lower.includes('inter-city') || lower.includes('transfer')) {
+    if (userRole === 'main_admin' || userRole === 'admin') {
+      return 'Ambulance Services access is disabled for the Main Admin role.';
+    }
+    return (
+      'On **Ambulance Services** (/ambulance-services), you can:\n' +
+      '• Detect your present city (or choose it manually) and pick a destination hospital.\n' +
+      '• Book local hospital ambulances for intra-city transfers, or request private inter-city ICU/ALS ambulances for long-distance routes.'
+    );
+  }
+
+  if (lower.includes('tele') || lower.includes('specialist') || lower.includes('video')) {
+    return (
+      'On **Tier-2/3 Specialists** (/tele-specialists), you can filter online doctors by city and specialty, review wait times, grant one-time consultation consent, and start an encrypted video consultation.'
+    );
+  }
+
+  if (lower.includes('explore') || lower.includes('feature')) {
+    return (
+      'Sushriq brings together:\n' +
+      '• **Procedure Pricing**: benchmark surgical package costs and bill audits.\n' +
+      '• **Medicine Prices**: branded vs. Jan Aushadhi generic price comparison.\n' +
+      '• **Tier-2/3 Specialists**: live video tele-consultations with consent-based record sharing.\n' +
+      '• **Blood Bank & Ambulance Services**: city-wise blood availability, donor requests, and local/inter-city ambulance dispatch.'
+    );
+  }
+
+  // 4. Clinical record / history / allergies / active medicines queries
+  const asksClinical =
+    lower.includes('history') ||
+    lower.includes('record') ||
+    lower.includes('allerg') ||
+    lower.includes('active medicine') ||
+    lower.includes('medication') ||
+    lower.includes('prescription') ||
+    lower.includes('condition') ||
+    lower.includes('implant') ||
+    lower.includes('analyze') ||
+    lower.includes('my health') ||
+    lower.includes('my profile');
+
+  if (asksClinical) {
+    if (userRole === 'patient') {
+      try {
+        const parsed = JSON.parse(clinicalContext);
+        const p = parsed?.patient || {};
+        const lines: string[] = [];
+        if (p.name) {
+          lines.push(`**Patient Summary — ${p.name}** (${p.age ?? '—'} yrs, ${p.gender ?? '—'}, Blood Group: ${p.bloodGroup ?? '—'})`);
+        }
+        if (Array.isArray(p.allergies) && p.allergies.length > 0) {
+          lines.push(
+            `**Allergies:** ${p.allergies
+              .map((a: any) => `${a.allergen} (${a.severity || 'Alert'}${a.reaction ? ` — ${a.reaction}` : ''})`)
+              .join('; ')}`
+          );
+        } else {
+          lines.push('**Allergies:** None recorded.');
+        }
+        if (Array.isArray(p.chronicConditions) && p.chronicConditions.length > 0) {
+          lines.push(`**Chronic Conditions:** ${p.chronicConditions.join(', ')}`);
+        }
+        if (Array.isArray(p.implantedDevices) && p.implantedDevices.length > 0) {
+          lines.push(`**Implanted Devices:** ${p.implantedDevices.join(', ')}`);
+        }
+        const rxs = Array.isArray(parsed?.prescriptions) ? parsed.prescriptions : [];
+        if (rxs.length > 0) {
+          const medList = rxs
+            .slice(0, 3)
+            .map((rx: any) => {
+              const meds = (rx.medications || []).map((m: any) => `${m.name} ${m.dosage || ''}`.trim()).join(', ');
+              return `${rx.rxNumber || 'Rx'} (${rx.diagnosis || 'General'}): ${meds || 'No meds listed'}`;
+            })
+            .join(' | ');
+          lines.push(`**Recent Prescriptions:** ${medList}`);
+        } else {
+          lines.push('**Recent Prescriptions:** None recorded yet.');
+        }
+        const recs = Array.isArray(parsed?.clinicalRecords) ? parsed.clinicalRecords : [];
+        if (recs.length > 0) {
+          lines.push(`**Clinical Records (${recs.length}):** ${recs.slice(0, 3).map((r: any) => r.title || r.type).join(', ')}`);
+        }
+        lines.push('\nNote: This summary is informational only — please consult a licensed doctor for medical decisions.');
+        return lines.join('\n');
+      } catch {
+        return 'Your patient profile is loaded, but detailed clinical records could not be parsed right now. Note: This information is for reference only — please consult a licensed doctor for medical decisions.';
+      }
+    }
+
+    if (userRole === 'doctor') {
+      try {
+        const parsed = JSON.parse(clinicalContext);
+        const queue = Array.isArray(parsed?.connectedPatients) ? parsed.connectedPatients : [];
+        if (queue.length === 0) {
+          return 'You currently have no patients assigned in your active OPD queue.';
+        }
+        return `Connected OPD queue patients (${queue.length}): ${queue
+          .map((q: any) => `${q.patientName || 'Patient'} (${q.opNumber || 'OP'} — ${q.status})`)
+          .join(', ')}.`;
+      } catch {
+        return 'Unable to read your connected patient queue right now.';
+      }
+    }
+
+    return 'Please sign in with a patient account to analyze personal medical records and prescriptions.';
+  }
+
+  if (suggestedLinks.length > 0) {
+    return `You can open ${suggestedLinks.map((l) => l.label).join(', ')} using the links below, or ask a specific question about pricing, appointments, blood bank, or ambulances.`;
+  }
+
+  return 'I can help you explore Sushriq (Procedure Pricing, Medicine Prices, Tier-2/3 Specialists, Blood Bank, and Ambulance Services) or review your permitted medical history. What would you like to check?';
 }
