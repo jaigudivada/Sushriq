@@ -17,15 +17,15 @@ export const Card: React.FC<CardProps> = ({
   <GlassSurface
     width="100%"
     height="auto"
-    borderRadius={20}
-    distortionScale={-140}
-    displace={0.45}
-    backgroundOpacity={0.35}
-    saturation={1.15}
+    borderRadius={28}
+    distortionScale={-180}
+    displace={0.5}
+    backgroundOpacity={0.12}
+    saturation={1.2}
     blur={11}
     className={clsx(
-      'glass-surface--card h-full border border-white/60',
-      interactive && 'hover:border-[#CBD5E1] cursor-pointer transition-all'
+      'glass-surface--card h-full',
+      interactive && 'cursor-pointer transition-all'
     )}
   >
     <div className={clsx('w-full h-full', className)} {...props}>
