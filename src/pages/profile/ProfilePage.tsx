@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { PageContainer } from '../../components/layout/PageContainer';
 import { Card, CardContent } from '../../components/ui/Card';
 import { Input } from '../../components/ui/Input';
@@ -8,6 +9,7 @@ import { authApi, consultationApi } from '../../lib/api';
 import { User, Key, Video } from 'lucide-react';
 
 export default function ProfilePage() {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -141,16 +143,16 @@ export default function ProfilePage() {
         {(user.role === 'patient' || user.role === 'doctor') && (
           <Card className="bg-white border-[#E8ECF3]">
             <CardContent className="p-5 space-y-4">
-              <h2 className="text-14 font-semibold text-[#0F172A] flex items-center gap-2">
+              <h2 className="text-[14px] font-semibold text-[#0F172A] flex items-center gap-2">
                 <Video className="w-4 h-4 text-[#2563EB]" />
-                <span>Video Consultation Call History ({callHistory.length})</span>
+                <span>{t('profile.callHistoryTitle')} ({callHistory.length})</span>
               </h2>
 
               {loadingCalls ? (
-                <p className="text-13 text-[#64748B]">Loading call history...</p>
+                <p className="text-[13px] text-[#64748B]">{t('common.loading')}</p>
               ) : callHistory.length === 0 ? (
-                <p className="text-13 text-[#64748B]">
-                  No video consultation calls recorded for your account yet.
+                <p className="text-[13px] text-[#64748B]">
+                  {t('profile.noCallHistory')}
                 </p>
               ) : (
                 <div className="divide-y divide-[#E8ECF3] border border-[#E8ECF3] rounded-lg">

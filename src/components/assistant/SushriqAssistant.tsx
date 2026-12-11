@@ -1,10 +1,12 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { BotAvatar } from 'bot-avatars';
 import { useAuth } from '../../context/AuthContext';
 import { AssistantMessage, sendAssistantMessage } from '../../lib/aiAssistant';
 
 export const SushriqAssistant: React.FC = () => {
+  const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<AssistantMessage[]>([]);
   const [input, setInput] = useState('');
@@ -91,11 +93,11 @@ export const SushriqAssistant: React.FC = () => {
         <button
           type="button"
           onClick={() => setIsOpen(true)}
-          aria-label="Open Sushriq AI Assistant"
+          aria-label={t('assistant.buttonLabel')}
           className="w-12 h-12 p-0 sm:w-auto sm:h-11 sm:pl-2.5 sm:pr-5 rounded-full bg-[#0A0A0C] hover:bg-[#1E293B] text-white text-[13px] font-medium border border-white/15 cursor-pointer shadow-lg shadow-black/15 inline-flex items-center justify-center sm:gap-2 transition-transform hover:scale-[1.02]"
         >
           <BotAvatar type="hexagon" state="working" size={32} shading="plastic" theme="dark" />
-          <span className="hidden sm:inline">Ask Sushriq</span>
+          <span className="hidden sm:inline">{t('assistant.buttonLabel')}</span>
         </button>
       ) : (
         <div className="w-[calc(100vw-2rem)] sm:w-[380px] h-[72vh] max-h-[520px] bg-white border border-[#E5E7EB] rounded-2xl flex flex-col overflow-hidden shadow-xl">
@@ -109,9 +111,9 @@ export const SushriqAssistant: React.FC = () => {
                 theme="light"
               />
               <div>
-                <div className="text-[14px] font-semibold text-[#0A0A0C]">Sushriq Assistant</div>
+                <div className="text-[14px] font-semibold text-[#0A0A0C]">{t('assistant.title')}</div>
                 <div className="text-[11px] text-[#64748B]">
-                  Private one-time session &middot; Not saved
+                  {t('assistant.subtitle')}
                 </div>
               </div>
             </div>
@@ -122,14 +124,14 @@ export const SushriqAssistant: React.FC = () => {
                   onClick={handleNewChat}
                   className="text-[12px] font-medium text-[#64748B] hover:text-[#0A0A0C] bg-transparent border-0 p-0 cursor-pointer"
                 >
-                  New chat
+                  {t('assistant.newChat')}
                 </button>
               )}
               <button
                 type="button"
                 onClick={() => setIsOpen(false)}
                 className="text-[16px] leading-none font-medium text-[#64748B] hover:text-[#0A0A0C] bg-transparent border-0 px-1 cursor-pointer"
-                aria-label="Close assistant"
+                aria-label={t('common.close')}
               >
                 &times;
               </button>
@@ -218,7 +220,7 @@ export const SushriqAssistant: React.FC = () => {
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask about records or pages..."
+              placeholder={t('assistant.placeholder')}
               className="flex-1 h-9 px-3 rounded-lg border border-[#E5E7EB] text-[13px] text-[#0A0A0C] focus:outline-none focus:border-[#FF5C00]"
             />
             <button
@@ -226,7 +228,7 @@ export const SushriqAssistant: React.FC = () => {
               disabled={loading || !input.trim()}
               className="h-9 px-3.5 rounded-lg bg-[#FF5C00] hover:bg-[#E04F00] disabled:opacity-50 text-white text-[13px] font-medium cursor-pointer border-0"
             >
-              Send
+              {t('assistant.send')}
             </button>
           </form>
         </div>

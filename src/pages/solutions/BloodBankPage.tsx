@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { PageContainer } from '../../components/layout/PageContainer';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Card } from '../../components/ui/Card';
@@ -20,6 +21,7 @@ import {
 import { MapPin, Droplets, Phone, Building2, UserCheck, AlertCircle, CheckCircle2 } from 'lucide-react';
 
 export default function BloodBankPage() {
+  const { t } = useTranslation();
   const { user, patient, isAuthenticated } = useAuth();
   const [activeTab, setActiveTab] = useState<'request' | 'donate'>('request');
 
@@ -234,11 +236,11 @@ export default function BloodBankPage() {
   };
 
   return (
-    <PageContainer roleName="Blood Bank & Donor Network">
+    <PageContainer roleName={t('nav.bloodBank')}>
       <div className="space-y-8 text-left font-sans">
         <PageHeader
-          title="Blood bank & donor network"
-          subtitle="Search verified blood bank inventory by location, or connect directly with registered Sushriq donors when required units are not available."
+          title={t('bloodBank.title')}
+          subtitle={t('bloodBank.subtitle')}
         />
 
         {toastMsg && (
@@ -252,7 +254,7 @@ export default function BloodBankPage() {
               onClick={() => setToastMsg(null)}
               className="text-[12px] text-emerald-800 font-medium bg-transparent border-0 cursor-pointer"
             >
-              Dismiss
+              {t('common.close')}
             </button>
           </div>
         )}
@@ -268,7 +270,7 @@ export default function BloodBankPage() {
                 : 'bg-white text-[#475569] border-[#E8ECF3] hover:bg-[#F8FAFC]'
             }`}
           >
-            Request blood
+            {t('bloodBank.tabRequest')}
           </button>
           <button
             type="button"
@@ -279,7 +281,7 @@ export default function BloodBankPage() {
                 : 'bg-white text-[#475569] border-[#E8ECF3] hover:bg-[#F8FAFC]'
             }`}
           >
-            Donate blood {incomingDonorRequests.length > 0 ? `(${incomingDonorRequests.length})` : ''}
+            {t('bloodBank.tabDonate')} {incomingDonorRequests.length > 0 ? `(${incomingDonorRequests.length})` : ''}
           </button>
         </div>
 

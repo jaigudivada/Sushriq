@@ -1,9 +1,11 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
 import { Card } from '../ui/Card';
 
 export const SolutionsPillarsSection: React.FC = () => {
+  const { t } = useTranslation();
   const { user, isAuthenticated } = useAuth();
   const role = isAuthenticated && user ? user.role : null;
 
@@ -17,35 +19,31 @@ export const SolutionsPillarsSection: React.FC = () => {
   const pillars = [
     {
       id: 'procedure-pricing',
-      title: 'Procedure price transparency',
-      description:
-        'Standardized itemized cost benchmarks across corporate, trust, and government hospital tiers. Download upfront estimate certificates and audit line items to prevent predatory consumable markups.',
+      title: t('solutions.cards.pricing.title'),
+      description: t('solutions.cards.pricing.description'),
       linkTo: '/pricing-transparency',
-      ctaText: 'Open procedure pricing',
+      ctaText: t('solutions.cards.pricing.cta'),
     },
     {
       id: 'tele-specialists',
-      title: 'Live Consulting',
-      description:
-        'Direct tele-consultations connecting regional patients with metro specialists from premier medical networks. Reduces multi-week wait times to same-day digital triage with e-prescriptions.',
+      title: t('solutions.cards.tele.title'),
+      description: t('solutions.cards.tele.description'),
       linkTo: '/live-consulting',
-      ctaText: 'Open Live Consulting',
+      ctaText: t('solutions.cards.tele.cta'),
     },
     {
       id: 'pharmacy-comparison',
-      title: 'Prescription medicine prices',
-      description:
-        'Real-time side-by-side pricing across pharmacy chains and government Jan Aushadhi outlets, paired with bioequivalent generic alternatives that lower annual prescription expenses.',
+      title: t('solutions.cards.pharma.title'),
+      description: t('solutions.cards.pharma.description'),
       linkTo: '/pharmacy-comparison',
-      ctaText: 'Open medicine prices',
+      ctaText: t('solutions.cards.pharma.cta'),
     },
     {
       id: 'blood-bank',
-      title: 'Blood bank & donor network',
-      description:
-        'Search verified blood bank inventory by city and blood group, donate blood, or send direct requests to registered Sushriq donors when units are not available.',
+      title: t('solutions.cards.blood.title'),
+      description: t('solutions.cards.blood.description'),
       linkTo: '/blood-bank',
-      ctaText: 'Open blood bank',
+      ctaText: t('solutions.cards.blood.cta'),
     },
   ];
 
@@ -55,12 +53,12 @@ export const SolutionsPillarsSection: React.FC = () => {
         
         {/* Section Header */}
         <div className="max-w-[640px] space-y-2 text-left">
-          <span className="text-[13px] text-[#94A3B8]">Healthcare solutions</span>
+          <span className="text-[13px] text-[#94A3B8]">{t('solutions.eyebrow')}</span>
           <h2 className="section-title text-xl sm:text-[22px] font-semibold text-[#0F172A]">
-            Solving critical healthcare challenges
+            {t('solutions.heading')}
           </h2>
           <p className="text-[15px] leading-6 text-[#475569]">
-            A web-native resolution for procedure billing opacity, regional specialist deficits, fragmented medical records, and prescription disparities.
+            {t('solutions.subheading')}
           </p>
         </div>
 

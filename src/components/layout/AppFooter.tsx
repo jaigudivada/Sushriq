@@ -1,66 +1,68 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
 
 export const AppFooter: React.FC = () => {
+  const { t } = useTranslation();
   const { user, isAuthenticated } = useAuth();
   const role = isAuthenticated && user ? user.role : null;
 
   const footerLinks = (() => {
     if (role === 'doctor') {
       return [
-        { to: '/doctor', label: 'Doctor desk' },
-        { to: '/blood-bank', label: 'Blood bank' },
-        { to: '/ambulance-services', label: 'Ambulance' },
-        { to: '/profile', label: 'My profile' },
+        { to: '/doctor', label: t('nav.doctorDesk') },
+        { to: '/blood-bank', label: t('nav.bloodBank') },
+        { to: '/ambulance-services', label: t('nav.ambulance') },
+        { to: '/profile', label: t('nav.myProfile') },
       ];
     }
     if (role === 'receptionist') {
       return [
-        { to: '/reception', label: 'Reception desk' },
-        { to: '/blood-bank', label: 'Blood bank' },
-        { to: '/ambulance-services', label: 'Ambulance' },
-        { to: '/profile', label: 'My profile' },
+        { to: '/reception', label: t('nav.receptionDesk') },
+        { to: '/blood-bank', label: t('nav.bloodBank') },
+        { to: '/ambulance-services', label: t('nav.ambulance') },
+        { to: '/profile', label: t('nav.myProfile') },
       ];
     }
     if (role === 'hospital_admin') {
       return [
-        { to: '/admin/hospital', label: 'Hospital admin' },
-        { to: '/blood-bank', label: 'Blood bank' },
-        { to: '/ambulance-services', label: 'Ambulance' },
-        { to: '/profile', label: 'My profile' },
+        { to: '/admin/hospital', label: t('nav.hospitalAdmin') },
+        { to: '/blood-bank', label: t('nav.bloodBank') },
+        { to: '/ambulance-services', label: t('nav.ambulance') },
+        { to: '/profile', label: t('nav.myProfile') },
       ];
     }
     if (role === 'ambulance_provider') {
       return [
-        { to: '/ambulance-provider', label: 'Fleet desk' },
-        { to: '/blood-bank', label: 'Blood bank' },
-        { to: '/ambulance-services', label: 'Ambulance' },
-        { to: '/profile', label: 'My profile' },
+        { to: '/ambulance-provider', label: t('nav.fleetDesk') },
+        { to: '/blood-bank', label: t('nav.bloodBank') },
+        { to: '/ambulance-services', label: t('nav.ambulance') },
+        { to: '/profile', label: t('nav.myProfile') },
       ];
     }
     if (role === 'main_admin' || role === 'admin') {
       return [
-        { to: '/admin/main', label: 'System admin' },
-        { to: '/profile', label: 'My profile' },
+        { to: '/admin/main', label: t('nav.systemAdmin') },
+        { to: '/profile', label: t('nav.myProfile') },
       ];
     }
     if (role === 'patient') {
       return [
-        { to: '/patient', label: 'My passport' },
-        { to: '/pricing-transparency', label: 'Procedure pricing' },
-        { to: '/live-consulting', label: 'Live Consulting' },
-        { to: '/pharmacy-comparison', label: 'Medicine prices' },
-        { to: '/blood-bank', label: 'Blood bank' },
-        { to: '/ambulance-services', label: 'Ambulance' },
+        { to: '/patient', label: t('nav.myPassport') },
+        { to: '/pricing-transparency', label: t('nav.procedurePricing') },
+        { to: '/live-consulting', label: t('nav.liveConsulting') },
+        { to: '/pharmacy-comparison', label: t('nav.medicinePrices') },
+        { to: '/blood-bank', label: t('nav.bloodBank') },
+        { to: '/ambulance-services', label: t('nav.ambulance') },
       ];
     }
     return [
-      { to: '/pricing-transparency', label: 'Procedure pricing' },
-      { to: '/live-consulting', label: 'Live Consulting' },
-      { to: '/pharmacy-comparison', label: 'Medicine prices' },
-      { to: '/blood-bank', label: 'Blood bank' },
-      { to: '/ambulance-services', label: 'Ambulance' },
+      { to: '/pricing-transparency', label: t('nav.procedurePricing') },
+      { to: '/live-consulting', label: t('nav.liveConsulting') },
+      { to: '/pharmacy-comparison', label: t('nav.medicinePrices') },
+      { to: '/blood-bank', label: t('nav.bloodBank') },
+      { to: '/ambulance-services', label: t('nav.ambulance') },
     ];
   })();
 
@@ -74,7 +76,7 @@ export const AppFooter: React.FC = () => {
               alt="Sushriq"
               className="h-7 w-auto object-contain shrink-0"
             />
-            <span className="text-[#64748B]">— Patient Health Records &amp; Hospital Access Control.</span>
+            <span className="text-[#64748B]">{t('footer.tagline')}</span>
           </div>
 
           <div className="flex flex-wrap items-center gap-5 text-[#64748B]">
@@ -89,7 +91,7 @@ export const AppFooter: React.FC = () => {
         {/* Team Yodha & JAI VERSE credit line */}
         <div className="pt-4 border-t border-[#F1F5F9] flex flex-col sm:flex-row items-start sm:items-center justify-between text-[12px] text-[#64748B] gap-2">
           <div>
-            Built with pride by <span className="font-bold text-[#0A0A0C]">Team Yodha</span> &bull; Powered by{' '}
+            {t('footer.builtBy')} <span className="font-bold text-[#0A0A0C]">Team Yodha</span> &bull; {t('footer.poweredBy')}{' '}
             <a
               href="https://www.instagram.com/_jai_verse"
               target="_blank"
@@ -100,7 +102,7 @@ export const AppFooter: React.FC = () => {
             </a>
           </div>
           <div>
-            &copy; 2026 Sushriq Healthcare &bull; All rights reserved.
+            {t('footer.copyright', { year: 2026 })}
           </div>
         </div>
       </div>

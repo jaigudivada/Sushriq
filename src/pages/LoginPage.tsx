@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { Link, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { AppHeader } from '../components/layout/AppHeader';
 import { AppFooter } from '../components/layout/AppFooter';
 import { LoginPanel } from '../components/landing/LoginPanel';
@@ -7,6 +8,7 @@ import { Card } from '../components/ui/Card';
 import { useAuth } from '../context/AuthContext';
 
 export default function LoginPage() {
+  const { t } = useTranslation();
   const { user, status } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -61,10 +63,10 @@ export default function LoginPage() {
               />
             </Link>
             <h1 className="text-[26px] sm:text-[30px] font-bold tracking-tight text-[#0A0A0C]">
-              Sign in to Sushriq
+              {t('login.title')}
             </h1>
             <p className="text-[14px] text-[#64748B] max-w-[460px] mx-auto">
-              Select your role to sign in with your credentials, or use instant 1-click demo access.
+              {t('login.subtitle')}
             </p>
           </div>
 

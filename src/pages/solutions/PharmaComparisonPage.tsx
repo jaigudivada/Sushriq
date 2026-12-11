@@ -1,5 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { PageContainer } from '../../components/layout/PageContainer';
+import { formatDate } from '../../i18n/formatters';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Card } from '../../components/ui/Card';
 import { Chip } from '../../components/ui/Chip';
@@ -16,6 +18,7 @@ import {
 } from 'lucide-react';
 
 export default function PharmaComparisonPage() {
+  const { t, i18n } = useTranslation();
   const [catalog, setCatalog] = useState<MedicinePriceRecord[]>(MEDICINE_PRICE_DATABASE);
   const [lastUpdated, setLastUpdated] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -70,17 +73,17 @@ export default function PharmaComparisonPage() {
   }, [catalog, searchQuery, selectedCategory]);
 
   return (
-    <PageContainer roleName="Medicine Price Transparency">
+    <PageContainer roleName={t('nav.medicinePrices')}>
       <div className="space-y-8 font-sans">
         {/* Page Header */}
         <div className="space-y-1">
           <PageHeader
-            title="Medicine price directory"
-            subtitle="Look up verified retail prices for prescription drugs across pharmacies in your area."
+            title={t('pharma.title')}
+            subtitle={t('pharma.subtitle')}
           />
           {lastUpdated && (
-            <p className="text-12 text-muted">
-              Updated {new Date(lastUpdated).toLocaleDateString()} &middot; Automatic 24-hour market refresh
+            <p className="text-[12px] text-muted">
+              {formatDate(lastUpdated, i18n.language)}
             </p>
           )}
         </div>
@@ -91,7 +94,7 @@ export default function PharmaComparisonPage() {
             <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
             <input
               type="text"
-              placeholder="Search prescription drug (e.g. Augmentin, Atorva, Januvia, Pan-D, Telma, Metformin)..."
+              placeholder={t('pharma.searchPlaceholder')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full h-11 pl-10 pr-4 text-14 rounded-md border border-border bg-canvas text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent"

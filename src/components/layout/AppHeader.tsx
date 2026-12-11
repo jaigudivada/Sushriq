@@ -1,15 +1,18 @@
 import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
-import { Menu, X, ArrowRight, ShieldCheck } from 'lucide-react';
+import { Menu, X, ArrowRight } from 'lucide-react';
 import GlassSurface from '../ui/GlassSurface';
 import { SushriqLogoAnimated } from '../ui/SushriqLogoAnimated';
+import { LanguageSwitcher } from '../ui/LanguageSwitcher';
 
 export interface AppHeaderProps {
   roleName?: string;
 }
 
 export const AppHeader: React.FC<AppHeaderProps> = () => {
+  const { t } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
   const { user, isAuthenticated, logout } = useAuth();
@@ -26,59 +29,59 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
   const navLinks = (() => {
     if (role === 'doctor') {
       return [
-        { to: '/doctor', label: 'Doctor desk', active: location.pathname.startsWith('/doctor') },
-        { to: '/blood-bank', label: 'Blood bank', active: location.pathname.startsWith('/blood-bank') },
-        { to: '/ambulance-services', label: 'Ambulance', active: location.pathname.startsWith('/ambulance-services') },
-        { to: '/profile', label: 'My profile', active: location.pathname.startsWith('/profile') },
+        { to: '/doctor', label: t('nav.doctorDesk'), active: location.pathname.startsWith('/doctor') },
+        { to: '/blood-bank', label: t('nav.bloodBank'), active: location.pathname.startsWith('/blood-bank') },
+        { to: '/ambulance-services', label: t('nav.ambulance'), active: location.pathname.startsWith('/ambulance-services') },
+        { to: '/profile', label: t('nav.myProfile'), active: location.pathname.startsWith('/profile') },
       ];
     }
     if (role === 'receptionist') {
       return [
-        { to: '/reception', label: 'Reception desk', active: location.pathname.startsWith('/reception') },
-        { to: '/blood-bank', label: 'Blood bank', active: location.pathname.startsWith('/blood-bank') },
-        { to: '/ambulance-services', label: 'Ambulance', active: location.pathname.startsWith('/ambulance-services') },
-        { to: '/profile', label: 'My profile', active: location.pathname.startsWith('/profile') },
+        { to: '/reception', label: t('nav.receptionDesk'), active: location.pathname.startsWith('/reception') },
+        { to: '/blood-bank', label: t('nav.bloodBank'), active: location.pathname.startsWith('/blood-bank') },
+        { to: '/ambulance-services', label: t('nav.ambulance'), active: location.pathname.startsWith('/ambulance-services') },
+        { to: '/profile', label: t('nav.myProfile'), active: location.pathname.startsWith('/profile') },
       ];
     }
     if (role === 'hospital_admin') {
       return [
-        { to: '/admin/hospital', label: 'Hospital admin', active: location.pathname.startsWith('/admin/hospital') },
-        { to: '/blood-bank', label: 'Blood bank', active: location.pathname.startsWith('/blood-bank') },
-        { to: '/ambulance-services', label: 'Ambulance', active: location.pathname.startsWith('/ambulance-services') },
-        { to: '/profile', label: 'My profile', active: location.pathname.startsWith('/profile') },
+        { to: '/admin/hospital', label: t('nav.hospitalAdmin'), active: location.pathname.startsWith('/admin/hospital') },
+        { to: '/blood-bank', label: t('nav.bloodBank'), active: location.pathname.startsWith('/blood-bank') },
+        { to: '/ambulance-services', label: t('nav.ambulance'), active: location.pathname.startsWith('/ambulance-services') },
+        { to: '/profile', label: t('nav.myProfile'), active: location.pathname.startsWith('/profile') },
       ];
     }
     if (role === 'ambulance_provider') {
       return [
-        { to: '/ambulance-provider', label: 'Fleet desk', active: location.pathname.startsWith('/ambulance-provider') },
-        { to: '/blood-bank', label: 'Blood bank', active: location.pathname.startsWith('/blood-bank') },
-        { to: '/ambulance-services', label: 'Ambulance', active: location.pathname === '/ambulance-services' },
-        { to: '/profile', label: 'My profile', active: location.pathname.startsWith('/profile') },
+        { to: '/ambulance-provider', label: t('nav.fleetDesk'), active: location.pathname.startsWith('/ambulance-provider') },
+        { to: '/blood-bank', label: t('nav.bloodBank'), active: location.pathname.startsWith('/blood-bank') },
+        { to: '/ambulance-services', label: t('nav.ambulance'), active: location.pathname === '/ambulance-services' },
+        { to: '/profile', label: t('nav.myProfile'), active: location.pathname.startsWith('/profile') },
       ];
     }
     if (role === 'main_admin' || role === 'admin') {
       return [
-        { to: '/admin/main', label: 'System admin', active: location.pathname.startsWith('/admin/main') },
-        { to: '/profile', label: 'My profile', active: location.pathname.startsWith('/profile') },
+        { to: '/admin/main', label: t('nav.systemAdmin'), active: location.pathname.startsWith('/admin/main') },
+        { to: '/profile', label: t('nav.myProfile'), active: location.pathname.startsWith('/profile') },
       ];
     }
     if (role === 'patient') {
       return [
-        { to: '/patient', label: 'My passport', active: location.pathname.startsWith('/patient') },
-        { to: '/pricing-transparency', label: 'Procedure pricing', active: location.pathname.startsWith('/pricing') },
-        { to: '/live-consulting', label: 'Live Consulting', active: location.pathname.startsWith('/live-consulting') },
-        { to: '/pharmacy-comparison', label: 'Medicine prices', active: location.pathname.startsWith('/pharmacy') },
-        { to: '/blood-bank', label: 'Blood bank', active: location.pathname.startsWith('/blood-bank') },
-        { to: '/ambulance-services', label: 'Ambulance', active: location.pathname.startsWith('/ambulance') },
+        { to: '/patient', label: t('nav.myPassport'), active: location.pathname.startsWith('/patient') },
+        { to: '/pricing-transparency', label: t('nav.procedurePricing'), active: location.pathname.startsWith('/pricing') },
+        { to: '/live-consulting', label: t('nav.liveConsulting'), active: location.pathname.startsWith('/live-consulting') },
+        { to: '/pharmacy-comparison', label: t('nav.medicinePrices'), active: location.pathname.startsWith('/pharmacy') },
+        { to: '/blood-bank', label: t('nav.bloodBank'), active: location.pathname.startsWith('/blood-bank') },
+        { to: '/ambulance-services', label: t('nav.ambulance'), active: location.pathname.startsWith('/ambulance') },
       ];
     }
     // Anonymous public navigation
     return [
-      { to: '/pricing-transparency', label: 'Procedure pricing', active: location.pathname.startsWith('/pricing') },
-      { to: '/live-consulting', label: 'Live Consulting', active: location.pathname.startsWith('/live-consulting') },
-      { to: '/pharmacy-comparison', label: 'Medicine prices', active: location.pathname.startsWith('/pharmacy') },
-      { to: '/blood-bank', label: 'Blood bank', active: location.pathname.startsWith('/blood-bank') },
-      { to: '/ambulance-services', label: 'Ambulance', active: location.pathname.startsWith('/ambulance') },
+      { to: '/pricing-transparency', label: t('nav.procedurePricing'), active: location.pathname.startsWith('/pricing') },
+      { to: '/live-consulting', label: t('nav.liveConsulting'), active: location.pathname.startsWith('/live-consulting') },
+      { to: '/pharmacy-comparison', label: t('nav.medicinePrices'), active: location.pathname.startsWith('/pharmacy') },
+      { to: '/blood-bank', label: t('nav.bloodBank'), active: location.pathname.startsWith('/blood-bank') },
+      { to: '/ambulance-services', label: t('nav.ambulance'), active: location.pathname.startsWith('/ambulance') },
     ];
   })();
 
@@ -135,14 +138,15 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
           </nav>
         </GlassSurface>
 
-        {/* Right: Account / Auth Controls (outside liquidity) */}
-        <div className="flex items-center gap-3 shrink-0">
+        {/* Right: Language Switcher & Auth Controls (outside liquidity) */}
+        <div className="flex items-center gap-2.5 shrink-0">
+          <LanguageSwitcher compact />
           {isAuthenticated && user ? (
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2.5">
               <div className="text-right">
                 <span className="text-[13px] font-semibold text-[#0A0A0C] block leading-tight whitespace-nowrap">{user.name}</span>
                 <span className="text-[10px] font-mono text-[#FF5C00] uppercase tracking-wider block">
-                  {user.role.replace('_', ' ')}
+                  {t(`login.roles.${user.role}`, { defaultValue: user.role.replace('_', ' ') })}
                 </span>
               </div>
               <button
@@ -150,7 +154,7 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
                 onClick={handleLogout}
                 className="text-[12px] font-medium text-[#475569] hover:text-red-600 bg-white/80 hover:bg-white transition-colors py-1.5 px-3 rounded-full border border-[#E5E7EB] cursor-pointer whitespace-nowrap"
               >
-                Sign out
+                {t('nav.signOut')}
               </button>
             </div>
           ) : (
@@ -159,7 +163,7 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
                 to="/login"
                 className="inline-flex items-center justify-center gap-1.5 text-[12px] font-bold uppercase tracking-wider text-white bg-[#FF5C00] hover:bg-[#E04F00] transition-colors h-9 px-4 rounded-full no-underline cursor-pointer shadow-xs whitespace-nowrap"
               >
-                <span>Sign in</span>
+                <span>{t('nav.signIn')}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             )
@@ -192,22 +196,23 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
                 className="h-10 w-auto"
               />
             </Link>
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-1.5 shrink-0">
+              <LanguageSwitcher compact />
               {isAuthenticated && user ? (
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="text-[12px] font-medium text-[#475569] hover:text-red-600 py-1.5 px-3 rounded-full border border-[#E5E7EB] cursor-pointer whitespace-nowrap"
+                  className="text-[11.5px] font-medium text-[#475569] hover:text-red-600 py-1.5 px-2.5 rounded-full border border-[#E5E7EB] cursor-pointer whitespace-nowrap"
                 >
-                  Sign out
+                  {t('nav.signOut')}
                 </button>
               ) : (
                 !isLogin && (
                   <Link
                     to="/login"
-                    className="inline-flex items-center justify-center gap-1 text-[11px] font-bold uppercase tracking-wider text-white bg-[#FF5C00] hover:bg-[#E04F00] h-8 px-3 rounded-full no-underline whitespace-nowrap"
+                    className="inline-flex items-center justify-center gap-1 text-[11px] font-bold text-white bg-[#FF5C00] hover:bg-[#E04F00] h-8 px-3 rounded-full no-underline whitespace-nowrap"
                   >
-                    <span>Sign in</span>
+                    <span>{t('nav.signIn')}</span>
                     <ArrowRight className="w-3 h-3" />
                   </Link>
                 )
@@ -216,7 +221,7 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
                 type="button"
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
                 className="p-2 rounded-full border border-[#E5E7EB] text-[#475569] hover:bg-white/70 cursor-pointer"
-                aria-label="Toggle navigation menu"
+                aria-label={t('nav.menu')}
               >
                 {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
               </button>
@@ -233,7 +238,7 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
               key={item.to}
               to={item.to}
               onClick={() => setMobileMenuOpen(false)}
-              className={`block px-3 py-2 rounded-md text-[13px] font-semibold uppercase tracking-wider no-underline transition-colors ${
+              className={`block px-3 py-2 rounded-md text-[13px] font-semibold no-underline transition-colors ${
                 item.active
                   ? 'text-[#FF5C00] bg-[#FFF4ED]'
                   : 'text-[#475569] hover:bg-[#F8FAFC]'

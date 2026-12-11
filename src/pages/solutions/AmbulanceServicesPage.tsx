@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { PageContainer } from '../../components/layout/PageContainer';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Card } from '../../components/ui/Card';
@@ -27,6 +28,7 @@ import {
 } from 'lucide-react';
 
 export default function AmbulanceServicesPage() {
+  const { t } = useTranslation();
   const { user, patient, isAuthenticated } = useAuth();
 
   // Location & Destination State
@@ -208,11 +210,11 @@ export default function AmbulanceServicesPage() {
   };
 
   return (
-    <PageContainer roleName="Ambulance Dispatch Network">
+    <PageContainer roleName={t('nav.ambulance')}>
       <div className="space-y-8 text-left font-sans">
         <PageHeader
-          title="Ambulance & inter-city transfer services"
-          subtitle="Locate available hospital ambulances near your present location, or dispatch verified private ICU ambulances for long-distance inter-city hospital transfers."
+          title={t('ambulancePage.title')}
+          subtitle={t('ambulancePage.subtitle')}
         />
 
         {toastMsg && (
@@ -226,7 +228,7 @@ export default function AmbulanceServicesPage() {
               onClick={() => setToastMsg(null)}
               className="text-[12px] text-emerald-800 font-medium bg-transparent border-0 cursor-pointer"
             >
-              Dismiss
+              {t('common.close')}
             </button>
           </div>
         )}
@@ -239,7 +241,7 @@ export default function AmbulanceServicesPage() {
               <div className="flex items-center justify-between">
                 <label className="text-[13px] font-medium text-[#0F172A] flex items-center gap-1.5">
                   <MapPin className="w-4 h-4 text-[#2563EB]" />
-                  Present location
+                  {t('ambulancePage.pickupLocation')}
                 </label>
                 <button
                   type="button"

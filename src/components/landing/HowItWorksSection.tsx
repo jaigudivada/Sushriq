@@ -1,22 +1,25 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Card } from '../ui/Card';
 
 export const HowItWorksSection: React.FC = () => {
+  const { t } = useTranslation();
+
   const steps = [
     {
       step: '01',
-      title: 'Identity check-in',
-      description: 'Patients verify via phone OTP; hospital staff sign in with registered credentials.',
+      title: t('howItWorks.steps.s1Title'),
+      description: t('howItWorks.steps.s1Desc'),
     },
     {
       step: '02',
-      title: 'Records and prescriptions',
-      description: 'Consolidated clinical records, lab panels, and active medications in one view.',
+      title: t('howItWorks.steps.s2Title'),
+      description: t('howItWorks.steps.s2Desc'),
     },
     {
       step: '03',
-      title: 'Desk and OPD routing',
-      description: 'Receptionists manage patient check-in and doctors review queue status in real time.',
+      title: t('howItWorks.steps.s3Title'),
+      description: t('howItWorks.steps.s3Desc'),
     },
   ];
 
@@ -26,12 +29,12 @@ export const HowItWorksSection: React.FC = () => {
         
         {/* Section Header */}
         <div className="max-w-[640px] space-y-2 text-left">
-          <span className="text-[13px] text-[#94A3B8]">Workflow</span>
+          <span className="text-[13px] text-[#94A3B8]">{t('howItWorks.eyebrow')}</span>
           <h2 className="section-title text-xl sm:text-[22px] font-semibold text-[#0F172A]">
-            How Sushriq operates
+            {t('howItWorks.heading')}
           </h2>
           <p className="text-[15px] leading-6 text-[#475569]">
-            A three-step verification and clinical data flow connecting patients, hospital desks, and doctors.
+            {t('howItWorks.subheading')}
           </p>
         </div>
 

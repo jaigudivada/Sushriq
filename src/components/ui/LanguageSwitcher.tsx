@@ -1,0 +1,50 @@
+import React from 'react';
+import { useTranslation } from 'react-i18next';
+import { Globe } from 'lucide-react';
+import { SUPPORTED_LANGUAGES } from '../../i18n';
+
+interface LanguageSwitcherProps {
+  compact?: boolean;
+  className?: string;
+}
+
+export const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({
+  compact = false,
+  className = '',
+}) => {
+  const { i18n, t } = useTranslation();
+  const current = (i18n.resolvedLanguage || i18n.language || 'en').split('-')[0];
+
+  const handleSelect = (code: string) => {
+    i18n.changeLanguage(code);
+  };
+
+  return (
+    <div
+      role="group"
+      aria-label={t('common.language')}
+      className={`inline-flex items-center gap-0.5 rounded-full bg-white/75 backdrop-blur-sm border border-[#E5E7EB] p-0.5 ${className}`}
+    >
+      {!compact && <Globe className="w-3.5 h-3.5 text-[#64748B] ml-2 mr-0.5 shrink-0" aria-hidden="true" />}
+      {SUPPORTED_LANGUAGES.map((lang) => {
+        const active = current === lang.code;
+        return (
+          <button
+            key={lang.code}
+            type="button"
+            onClick={() => handleSelect(lang.code)}
+            aria-pressed={active}
+            title={lang.nativeName}
+            className={`px-2 py-1 rounded-full text-[11.5px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
+              active
+                ? 'bg-[#0A0A0C] text-white'
+                : 'text-[#475569] hover:text-[#0A0A0C] hover:bg-black/5'
+            }`}
+          >
+            {compact ? lang.label : lang.nativeName}
+          </button>
+        );
+      })}
+    </div>
+  );
+};

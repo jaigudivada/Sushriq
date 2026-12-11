@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { PageContainer } from '../../components/layout/PageContainer';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
@@ -19,6 +20,7 @@ import {
 } from 'lucide-react';
 
 export default function ProcedurePricingPage() {
+  const { t } = useTranslation();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [selectedProcedure, setSelectedProcedure] = useState<ProcedurePricing>(
@@ -117,13 +119,13 @@ export default function ProcedurePricingPage() {
   ];
 
   return (
-    <PageContainer roleName="Pricing Transparency">
+    <PageContainer roleName={t('nav.procedurePricing')}>
       <div className="space-y-8">
         
         {/* Page Header: title + one subtitle line, no card around it */}
         <PageHeader
-          title="Procedure price transparency"
-          subtitle="Standardized procedure cost benchmarks, statutory caps, and upfront bill item verification."
+          title={t('pricing.title')}
+          subtitle={t('pricing.subtitle')}
         />
 
         {/* Search input: no heavy wrapping container */}
@@ -131,7 +133,7 @@ export default function ProcedurePricingPage() {
           <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#94A3B8]" />
           <input
             type="text"
-            placeholder="Search procedure (e.g. Cholecystectomy, Knee Replacement, Cesarean, Angioplasty)..."
+            placeholder={t('pricing.searchPlaceholder')}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full h-11 pl-10 pr-4 text-[14px] rounded-lg border border-[#E8ECF3] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB] bg-white transition-colors"

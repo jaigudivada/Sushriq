@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { useAuth, UserRole } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { User, Stethoscope, ClipboardList, Building2, ShieldCheck, Ambulance } from 'lucide-react';
@@ -79,6 +80,7 @@ interface DemoCredentialsProps {
 }
 
 export const DemoCredentialsButton: React.FC<DemoCredentialsProps> = ({ className = '' }) => {
+  const { t } = useTranslation();
   const { loginAsDemo } = useAuth();
   const navigate = useNavigate();
 
@@ -100,9 +102,9 @@ export const DemoCredentialsButton: React.FC<DemoCredentialsProps> = ({ classNam
     <div className={`w-full text-left space-y-3.5 ${className}`}>
       <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-black/8">
         <span className="text-[12px] font-bold text-[#0A0A0C] uppercase tracking-wider">
-          Instant 1-Click Demo Access
+          {t('login.demo.heading')}
         </span>
-        <span className="text-[11px] text-[#64748B]">Click to sign in</span>
+        <span className="text-[11px] text-[#64748B]">{t('login.demo.subheading')}</span>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2.5">
@@ -119,7 +121,7 @@ export const DemoCredentialsButton: React.FC<DemoCredentialsProps> = ({ classNam
               </div>
               <div className="min-w-0">
                 <span className="block text-[11px] font-bold text-[#FF5C00]">
-                  {acc.label}
+                  {t(`login.roles.${acc.role}`, { defaultValue: acc.label })}
                 </span>
                 <span className="block text-[13px] font-medium text-[#0A0A0C] leading-snug truncate">
                   {acc.subtext}
@@ -127,7 +129,7 @@ export const DemoCredentialsButton: React.FC<DemoCredentialsProps> = ({ classNam
               </div>
             </div>
             <span className="text-[12px] text-[#64748B] group-hover:text-[#FF5C00] font-semibold whitespace-nowrap shrink-0">
-              Login &rarr;
+              {t('login.demo.loginArrow')}
             </span>
           </button>
         ))}

@@ -1,0 +1,276 @@
+{
+  "meta": {
+    "title": "Sushriq — Health Passport & Access Control",
+    "description": "Patient health records, hospital access management, procedure pricing transparency, live consulting, blood bank, and ambulance services."
+  },
+  "common": {
+    "loading": "Loading...",
+    "save": "Save",
+    "cancel": "Cancel",
+    "close": "Close",
+    "confirm": "Confirm",
+    "delete": "Delete",
+    "edit": "Edit",
+    "view": "View",
+    "search": "Search",
+    "filter": "Filter",
+    "status": "Status",
+    "actions": "Actions",
+    "back": "Back",
+    "submit": "Submit",
+    "retry": "Retry",
+    "required": "Required",
+    "noData": "No records found.",
+    "success": "Success",
+    "error": "Something went wrong",
+    "language": "Language"
+  },
+  "nav": {
+    "myPassport": "My passport",
+    "procedurePricing": "Procedure pricing",
+    "liveConsulting": "Live Consulting",
+    "medicinePrices": "Medicine prices",
+    "bloodBank": "Blood bank",
+    "ambulance": "Ambulance",
+    "doctorDesk": "Doctor desk",
+    "receptionDesk": "Reception desk",
+    "hospitalAdmin": "Hospital admin",
+    "fleetDesk": "Fleet desk",
+    "systemAdmin": "System admin",
+    "myProfile": "My profile",
+    "signIn": "Sign in",
+    "signOut": "Sign out",
+    "menu": "Menu"
+  },
+  "footer": {
+    "tagline": "— Patient Health Records & Hospital Access Control.",
+    "builtBy": "Built with pride by",
+    "poweredBy": "Powered by",
+    "copyright": "© {{year}} Sushriq Healthcare • All rights reserved."
+  },
+  "hero": {
+    "title": "Medical records and hospital access management",
+    "subtitle": "A single verification system for patient check-in, prescription history, and staff desk routing across departments.",
+    "signInCta": "Sign in",
+    "exploreCta": "Explore solutions",
+    "trustLine": "Phone OTP verification · Hospital roster access · OPD queue integration"
+  },
+  "solutions": {
+    "eyebrow": "Healthcare solutions",
+    "heading": "Solving critical healthcare challenges",
+    "subheading": "A web-native resolution for procedure billing opacity, regional specialist deficits, fragmented medical records, and prescription disparities.",
+    "cards": {
+      "pricing": {
+        "title": "Procedure price transparency",
+        "description": "Standardized benchmarks for major surgeries, itemized hospital bill auditing, and real-time tier comparison to eliminate unexpected overcharges.",
+        "cta": "Open procedure pricing"
+      },
+      "tele": {
+        "title": "Live Consulting",
+        "description": "Direct tele-consultations connecting regional patients with metro specialists from premier medical networks. Reduces multi-week wait times to same-day digital triage with e-prescriptions.",
+        "cta": "Open Live Consulting"
+      },
+      "pharma": {
+        "title": "Prescription medicine prices",
+        "description": "Real-time side-by-side pricing across pharmacy chains and government Jan Aushadhi outlets, paired with bioequivalent generic alternatives that lower annual prescription expenses.",
+        "cta": "Open medicine prices"
+      },
+      "blood": {
+        "title": "Blood bank & donor network",
+        "description": "Search verified blood bank inventory by city and blood group, register to donate blood, or send direct requests to registered Sushriq donors when banks are not available.",
+        "cta": "Open blood bank"
+      },
+      "ambulance": {
+        "title": "Ambulance & long-distance EMS",
+        "description": "GPS-enabled hospital ambulance dispatch for local emergencies plus private ICU/BLS ambulance providers for inter-city transfers.",
+        "cta": "Open ambulance services"
+      }
+    }
+  },
+  "howItWorks": {
+    "eyebrow": "Workflow",
+    "heading": "How Sushriq operates",
+    "subheading": "A three-step verification and clinical data flow connecting patients, hospital desks, and doctors.",
+    "steps": {
+      "s1Title": "Identity check-in",
+      "s1Desc": "Patients verify via phone OTP; hospital staff sign in with registered credentials.",
+      "s2Title": "Records and prescriptions",
+      "s2Desc": "Consolidated clinical records, lab panels, and active medications in one view.",
+      "s3Title": "Desk and OPD routing",
+      "s3Desc": "Receptionists manage patient check-in and doctors review queue status in real time."
+    }
+  },
+  "login": {
+    "title": "Sign in to Sushriq",
+    "subtitle": "Select your role to sign in with your credentials, or use instant 1-click demo access.",
+    "roles": {
+      "patient": "Patient",
+      "doctor": "Doctor",
+      "receptionist": "Reception",
+      "ambulance_provider": "Ambulance",
+      "hospital_admin": "Hospital",
+      "main_admin": "Admin"
+    },
+    "demo": {
+      "heading": "Instant 1-Click Demo Access",
+      "subheading": "Click to sign in",
+      "loginArrow": "Login →"
+    },
+    "patientForm": {
+      "mobileLabel": "Mobile number",
+      "mobilePlaceholder": "9876543210",
+      "sendOtp": "Send OTP",
+      "sendingOtp": "Sending OTP...",
+      "verifyOtp": "Verify & Sign in",
+      "verifying": "Verifying...",
+      "resendOtp": "Resend OTP",
+      "changeNumber": "Change mobile number",
+      "newPatientPrompt": "New patient?",
+      "createAccount": "Create account",
+      "haveAccount": "Already have an account?",
+      "signInLink": "Sign in",
+      "fullName": "Full name",
+      "age": "Age",
+      "gender": "Gender",
+      "bloodGroup": "Blood group",
+      "createAndContinue": "Create account & continue",
+      "otpSentNote": "Enter the 6-digit OTP sent to your mobile."
+    },
+    "staffForm": {
+      "emailLabel": "Work email",
+      "emailPlaceholder": "name@hospital.demo",
+      "passwordLabel": "Password",
+      "passwordPlaceholder": "Enter your password",
+      "signIn": "Sign in",
+      "signingIn": "Signing in...",
+      "forgotPassword": "Forgot password?",
+      "createProvider": "Register ambulance provider"
+    }
+  },
+  "patient": {
+    "loading": "Loading patient health passport...",
+    "noAccountTitle": "No patient account found",
+    "noAccountDesc": "Your profile is not registered yet. Create your patient account with your details or sign in with a registered mobile number.",
+    "createAccountBtn": "Create patient account",
+    "signInOtpBtn": "Sign in with mobile OTP",
+    "bloodGroup": "Blood group",
+    "yrs": "yrs",
+    "allergies": "Allergies",
+    "uploadRecord": "Upload record",
+    "updatePhone": "Update phone",
+    "callHistory": "Call history",
+    "servicesTitle": "Patient transparency and care services",
+    "servicesSubtitle": "Direct access to hospital price benchmarks, regional tele-specialists, medicine prices, blood bank, and ambulance services.",
+    "cardPricingDesc": "Standardized surgery rates, hospital tiers, and bill item price-gouging auditor.",
+    "cardPricingCta": "Check prices",
+    "cardLiveDesc": "Direct tele-consults with metro super-specialists in minutes, eliminating long travel.",
+    "cardLiveCta": "Book slot",
+    "cardPharmaDesc": "Real-time pharmacy comparison and bioequivalent generic alternatives saving 70-90%.",
+    "cardPharmaCta": "Compare prices",
+    "cardBloodDesc": "Search blood bank stock by city, donate blood, or request from registered donors.",
+    "cardBloodCta": "Find or donate",
+    "cardAmbulanceDesc": "Local hospital ambulances or private inter-city ICU ambulances for long transfers.",
+    "cardAmbulanceCta": "Dispatch ambulance",
+    "timelineTitle": "Personal health records timeline",
+    "timelineSubtitle": "Longitudinal consultations and clinical summaries.",
+    "recordsCount": "{{count}} records",
+    "addRecord": "Add record",
+    "noRecords": "No health records uploaded yet. Your clinical records will appear here after consultation check-in.",
+    "doctorLabel": "Doctor",
+    "attendingPhysician": "Attending Physician",
+    "hospitalFacility": "Hospital Facility",
+    "liveOpdToken": "Live OPD Token",
+    "facility": "Facility",
+    "attending": "Attending",
+    "noActiveVisit": "No active hospital visit right now."
+  },
+  "bloodBank": {
+    "title": "Blood Bank & Donor Network",
+    "subtitle": "Search licensed blood banks by city and blood group, request from registered Sushriq donors, or register yourself as a donor.",
+    "tabRequest": "Request blood",
+    "tabDonate": "Donate blood",
+    "selectCity": "1. Select location (city)",
+    "selectGroup": "2. Select required blood group",
+    "banksHeading": "Blood banks in {{city}} for {{group}}",
+    "licensedCentres": "{{count}} licensed centres",
+    "availableUnits": "Available ({{units}} units)",
+    "notAvailableBadge": "Not available (0)",
+    "notAvailableBtn": "Not available",
+    "requestUnitsBtn": "Request blood units",
+    "requestBloodBtn": "Request blood",
+    "license": "License",
+    "hours": "Hours",
+    "requiredGroup": "Required",
+    "fallbackTitle": "{{group}} is currently not available in {{city}} blood banks",
+    "fallbackDesc": "Showing registered Sushriq users with blood group {{group}} who opted in for emergency donation requests.",
+    "availableToDonate": "Available to donate",
+    "lastDonated": "Last donated",
+    "myRequestsTitle": "My blood requests",
+    "noDonors": "No registered Sushriq donors currently available for {{group}}. Try checking another city or encourage donors to opt in under \"Donate blood\".",
+    "donorFormTitle": "Register or update blood donor profile",
+    "saveDonorBtn": "Save donor availability"
+  },
+  "ambulancePage": {
+    "title": "Ambulance & Inter-City EMS",
+    "subtitle": "Dispatch nearby hospital ambulances or book private ICU/BLS ambulances for long-distance inter-city transfers.",
+    "pickupLocation": "Pickup location",
+    "useGps": "Use current GPS",
+    "detectingGps": "Detecting GPS...",
+    "destinationCity": "Destination city",
+    "destinationHospital": "Destination hospital",
+    "availableFleet": "Available ambulances",
+    "localHospital": "Local hospital ambulance",
+    "privateLongDistance": "Private long-distance ambulance",
+    "requestHospitalBtn": "Request hospital ambulance",
+    "requestPrivateBtn": "Request private ambulance",
+    "approxDistance": "Approx. distance",
+    "myBookingsTitle": "My ambulance dispatch requests"
+  },
+  "pricing": {
+    "title": "Procedure Price Transparency",
+    "subtitle": "Compare standardized surgical package benchmarks across hospital tiers and audit itemized hospital bills.",
+    "searchPlaceholder": "Search procedures, e.g. Angioplasty, Knee Replacement, Cataract..."
+  },
+  "pharma": {
+    "title": "Prescription Medicine Prices",
+    "subtitle": "Compare branded pharmacy prices with Jan Aushadhi bioequivalent generics.",
+    "searchPlaceholder": "Search medicines or salt composition..."
+  },
+  "tele": {
+    "title": "Live Consulting",
+    "subtitle": "Direct video consultations connecting regional patients with metro specialists from premier medical networks.",
+    "availableSpecialists": "Available specialists ({{count}})",
+    "livePresence": "Live database & presence status",
+    "online": "Online",
+    "offline": "Offline",
+    "consultationFee": "Consultation fee",
+    "connectVideo": "Connect video",
+    "doctorOffline": "Doctor offline",
+    "allCities": "All cities",
+    "allSpecialties": "All specialties"
+  },
+  "profile": {
+    "title": "My Profile",
+    "role": "Role",
+    "changePassword": "Change password",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm password",
+    "updatePassword": "Update password",
+    "callHistoryTitle": "Video Consultation Call History",
+    "noCallHistory": "No video consultations recorded yet."
+  },
+  "assistant": {
+    "buttonLabel": "Ask Sushriq",
+    "title": "Sushriq Assistant",
+    "subtitle": "Private one-time session · Not saved",
+    "newChat": "New chat",
+    "placeholder": "Ask about Sushriq or your records...",
+    "send": "Send",
+    "welcome": "Hello! Ask me to explain any Sushriq feature or summarize your loaded clinical records."
+  },
+  "forbidden": {
+    "title": "Access Restricted (403)",
+    "message": "Your current account role does not have permission to view this page.",
+    "goHome": "Go to my dashboard"
+  }
+}

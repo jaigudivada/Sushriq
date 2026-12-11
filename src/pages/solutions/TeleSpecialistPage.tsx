@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { PageContainer } from '../../components/layout/PageContainer';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Card } from '../../components/ui/Card';
@@ -50,6 +51,7 @@ const SPECIALTIES = [
 ];
 
 export default function TeleSpecialistPage() {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const [selectedCity, setSelectedCity] = useState('All cities');
   const [selectedSpecialty, setSelectedSpecialty] = useState('All specialties');
@@ -165,12 +167,12 @@ export default function TeleSpecialistPage() {
   };
 
   return (
-    <PageContainer roleName="Live Consulting">
+    <PageContainer roleName={t('tele.title')}>
       <div className="space-y-8 text-left">
         {/* Page Header */}
         <PageHeader
-          title="Live Consulting"
-          subtitle="Direct video consultations connecting regional patients with metro specialists from premier medical networks."
+          title={t('tele.title')}
+          subtitle={t('tele.subtitle')}
         />
 
         {/* Three Benchmark Stats */}
