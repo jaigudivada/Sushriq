@@ -83,8 +83,9 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
 
   return (
     <header className="sticky top-5 z-40 px-3 sm:px-6">
-      <div className="max-w-[1180px] mx-auto flex items-center justify-between gap-4">
-        {/* Left: Brand Logo (outside liquid glass) */}
+      {/* Desktop Header: Logo left (plain) | Nav links center (GlassSurface) | Auth right (plain) */}
+      <div className="hidden md:flex max-w-[1180px] mx-auto items-center justify-between gap-4">
+        {/* Left: Brand Logo (outside liquidity) */}
         <Link to="/" className="flex items-center no-underline group shrink-0">
           <img
             src="/Sushriq Logo svg.svg"
@@ -93,19 +94,22 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
           />
         </Link>
 
-        {/* Center: Navigation Links ONLY inside liquid GlassSurface pill */}
+        {/* Center: Navigation Links ONLY inside GlassSurface */}
         <GlassSurface
           width="auto"
-          height={52}
-          borderRadius={26}
-          distortionScale={-180}
-          displace={0.5}
-          backgroundOpacity={0.12}
-          saturation={1.2}
+          height={48}
+          borderRadius={24}
+          distortionScale={-110}
+          displace={0.4}
+          redOffset={0}
+          greenOffset={6}
+          blueOffset={12}
+          backgroundOpacity={0.14}
+          saturation={1.15}
           blur={11}
-          className="hidden md:flex shrink-0"
+          className="px-2"
         >
-          <nav className="flex items-center justify-center gap-5 lg:gap-7 px-5 h-full">
+          <nav className="flex items-center justify-center gap-5 lg:gap-6 px-4 h-full">
             {navLinks.map((item) => (
               <Link
                 key={item.to}
@@ -125,11 +129,11 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
           </nav>
         </GlassSurface>
 
-        {/* Right: Account / Auth Controls (outside liquid glass) */}
+        {/* Right: Account / Auth Controls (outside liquidity) */}
         <div className="flex items-center gap-3 shrink-0">
           {isAuthenticated && user ? (
             <div className="flex items-center gap-3">
-              <div className="text-right hidden sm:block">
+              <div className="text-right">
                 <span className="text-[13px] font-semibold text-[#0A0A0C] block leading-tight whitespace-nowrap">{user.name}</span>
                 <span className="text-[10px] font-mono text-[#FF5C00] uppercase tracking-wider block">
                   {user.role.replace('_', ' ')}
@@ -138,7 +142,7 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
               <button
                 type="button"
                 onClick={handleLogout}
-                className="text-[12px] font-medium text-[#475569] bg-white/90 hover:text-red-600 hover:bg-white transition-colors py-1.5 px-3 rounded-full border border-[#E5E7EB] cursor-pointer whitespace-nowrap shadow-xs"
+                className="text-[12px] font-medium text-[#475569] hover:text-red-600 bg-white/80 hover:bg-white transition-colors py-1.5 px-3 rounded-full border border-[#E5E7EB] cursor-pointer whitespace-nowrap"
               >
                 Sign out
               </button>
@@ -154,17 +158,64 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
               </Link>
             )
           )}
-
-          {/* Mobile menu toggle */}
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="p-2 rounded-full border border-[#E5E7EB] bg-white/90 text-[#475569] md:hidden hover:bg-white cursor-pointer shadow-xs"
-            aria-label="Toggle navigation menu"
-          >
-            {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
-          </button>
         </div>
+      </div>
+
+      {/* Mobile Header: Keep existing full GlassSurface bar as-is */}
+      <div className="md:hidden">
+        <GlassSurface
+          width="100%"
+          height={60}
+          borderRadius={30}
+          distortionScale={-110}
+          displace={0.4}
+          redOffset={0}
+          greenOffset={6}
+          blueOffset={12}
+          backgroundOpacity={0.14}
+          saturation={1.15}
+          blur={11}
+          className="w-full mx-auto"
+        >
+          <div className="w-full px-3 h-full flex items-center justify-between gap-2">
+            <Link to="/" className="flex items-center no-underline shrink-0">
+              <img
+                src="/Sushriq Logo svg.svg"
+                alt="Sushriq"
+                className="h-8 w-auto object-contain"
+              />
+            </Link>
+            <div className="flex items-center gap-2 shrink-0">
+              {isAuthenticated && user ? (
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="text-[12px] font-medium text-[#475569] hover:text-red-600 py-1.5 px-3 rounded-full border border-[#E5E7EB] cursor-pointer whitespace-nowrap"
+                >
+                  Sign out
+                </button>
+              ) : (
+                !isLogin && (
+                  <Link
+                    to="/login"
+                    className="inline-flex items-center justify-center gap-1 text-[11px] font-bold uppercase tracking-wider text-white bg-[#FF5C00] hover:bg-[#E04F00] h-8 px-3 rounded-full no-underline whitespace-nowrap"
+                  >
+                    <span>Sign in</span>
+                    <ArrowRight className="w-3 h-3" />
+                  </Link>
+                )
+              )}
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                className="p-2 rounded-full border border-[#E5E7EB] text-[#475569] hover:bg-white/70 cursor-pointer"
+                aria-label="Toggle navigation menu"
+              >
+                {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+              </button>
+            </div>
+          </div>
+        </GlassSurface>
       </div>
 
       {/* Mobile Nav Dropdown */}
