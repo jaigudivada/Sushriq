@@ -25,14 +25,13 @@ import { RequireAuth } from '../components/auth/RequireAuth';
 import { useAuth } from '../context/AuthContext';
 import { SushriqAssistant } from '../components/assistant/SushriqAssistant';
 import Plasma from '../components/ui/Plasma';
-import { Preloader } from '../components/layout/Preloader';
+import { PreloaderProvider } from '../components/layout/Preloader';
 
 export default function AppRoutes() {
   const { user, status } = useAuth();
 
   return (
-    <>
-      <Preloader />
+    <PreloaderProvider>
       <div className="fixed inset-0 z-0 pointer-events-none bg-white">
         <Plasma
           color="#FF5C00"
@@ -235,6 +234,6 @@ export default function AppRoutes() {
     </Routes>
       </div>
     <SushriqAssistant />
-    </>
+    </PreloaderProvider>
   );
 }

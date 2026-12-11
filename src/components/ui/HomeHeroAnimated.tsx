@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useMemo, useRef } from 'react';
 import gsap from 'gsap';
 import { HOME_HERO_DATA } from './homeHeroPaths';
+import { usePreloaderDone } from '../layout/Preloader';
 
 export interface HomeHeroAnimatedProps {
   className?: string;
@@ -24,6 +25,7 @@ export const HomeHeroAnimated: React.FC<HomeHeroAnimatedProps> = ({
 }) => {
   const uid = useId().replace(/:/g, '');
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const preloaderDone = usePreloaderDone();
 
   const mapFill = (fill: string) =>
     fill.startsWith('url(#') ? `url(#${uid}_${fill.slice(5, -1)})` : fill;
@@ -50,7 +52,7 @@ export const HomeHeroAnimated: React.FC<HomeHeroAnimatedProps> = ({
     const ctx = gsap.context(() => {
       const bot = svg.querySelector('#hero-bot-core');
 
-      // Bot starts scaled down slightly and arrives first
+      // Keep bot and features in their pre-entry positions until preloader finishes
       gsap.set(bot, {
         scale: 0.78,
         y: 36,
@@ -58,7 +60,6 @@ export const HomeHeroAnimated: React.FC<HomeHeroAnimatedProps> = ({
         transformOrigin: `${BOT_CENTER_X}px ${BOT_CENTER_Y}px`,
       });
 
-      // Each surrounding feature starts tucked behind the bot center
       FEATURE_META.forEach((f) => {
         const el = svg.querySelector(`#${f.id}`);
         if (!el) return;
@@ -72,7 +73,9 @@ export const HomeHeroAnimated: React.FC<HomeHeroAnimatedProps> = ({
         });
       });
 
-      const tl = gsap.timeline({ delay: 0.15 });
+      if (!preloaderDone) return;
+
+      const tl = gsap.timeline({ delay: 0.1 });
 
       // 1. Bot arrives first
       tl.to(bot, {
@@ -127,7 +130,7 @@ export const HomeHeroAnimated: React.FC<HomeHeroAnimatedProps> = ({
     }, svgRef);
 
     return () => ctx.revert();
-  }, []);
+  }, [preloaderDone]);
 
   return (
     <svg
