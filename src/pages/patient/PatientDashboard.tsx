@@ -126,9 +126,9 @@ export default function PatientDashboard() {
               {initials}
             </div>
             <div className="space-y-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-18 font-semibold text-[#0F172A]">{patient.name}</h1>
-                <span className="text-13 text-[#64748B]">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h1 className="text-[22px] sm:text-[24px] leading-tight font-bold text-[#0F172A]">{patient.name}</h1>
+                <span className="text-[13px] text-[#64748B]">
                   Blood group {patient.bloodGroup || patient.blood_group} &middot; {patient.age} yrs
                 </span>
               </div>
@@ -183,29 +183,29 @@ export default function PatientDashboard() {
         {/* 4 Pillars Healthcare Solutions Quick Access for Patients */}
         <div className="space-y-4">
           <div className="border-b border-[#E8ECF3] pb-3">
-            <h2 className="text-15 font-semibold text-[#0F172A] flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-[#2563EB]" />
+            <h2 className="text-[18px] font-semibold text-[#0F172A] flex items-center gap-2">
+              <ShieldCheck className="w-5 h-5 text-[#2563EB] shrink-0" />
               <span>Patient transparency and care services</span>
             </h2>
-            <p className="text-13 text-[#64748B] mt-0.5">
+            <p className="text-[13.5px] text-[#64748B] mt-0.5">
               Direct access to hospital price benchmarks, regional tele-specialists, medicine prices, blood bank, and ambulance services.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
             {/* Option 1 */}
-            <Link to="/pricing-transparency" className="no-underline block h-full">
+            <Link to="/pricing-transparency" className="no-underline block h-full lg:col-span-2">
               <Card interactive className="p-5 flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <h3 className="text-14 font-semibold text-[#0F172A]">Procedure pricing</h3>
+                    <h3 className="text-[15px] font-semibold text-[#0F172A]">Procedure pricing</h3>
                     <Scale className="w-4 h-4 text-[#94A3B8]" />
                   </div>
-                  <p className="text-13 text-[#64748B] line-clamp-2">
+                  <p className="text-[13px] text-[#64748B] line-clamp-2">
                     Standardized surgery rates, hospital tiers, and bill item price-gouging auditor.
                   </p>
                 </div>
-                <div className="mt-3 flex items-center text-12 font-medium text-[#2563EB] gap-1">
+                <div className="mt-3 flex items-center text-[12.5px] font-medium text-[#2563EB] gap-1">
                   <span>Check prices</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </div>
@@ -213,18 +213,18 @@ export default function PatientDashboard() {
             </Link>
 
             {/* Option 2 */}
-            <Link to="/live-consulting" className="no-underline block h-full">
+            <Link to="/live-consulting" className="no-underline block h-full lg:col-span-2">
               <Card interactive className="p-5 flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <h3 className="text-14 font-semibold text-[#0F172A]">Live Consulting</h3>
+                    <h3 className="text-[15px] font-semibold text-[#0F172A]">Live Consulting</h3>
                     <Stethoscope className="w-4 h-4 text-[#94A3B8]" />
                   </div>
-                  <p className="text-13 text-[#64748B] line-clamp-2">
+                  <p className="text-[13px] text-[#64748B] line-clamp-2">
                     Direct tele-consults with metro super-specialists in minutes, eliminating long travel.
                   </p>
                 </div>
-                <div className="mt-3 flex items-center text-12 font-medium text-[#2563EB] gap-1">
+                <div className="mt-3 flex items-center text-[12.5px] font-medium text-[#2563EB] gap-1">
                   <span>Book slot</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </div>
@@ -232,18 +232,18 @@ export default function PatientDashboard() {
             </Link>
 
             {/* Option 4 */}
-            <Link to="/pharmacy-comparison" className="no-underline block h-full">
+            <Link to="/pharmacy-comparison" className="no-underline block h-full lg:col-span-2">
               <Card interactive className="p-5 flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <h3 className="text-14 font-semibold text-[#0F172A]">Medicine prices</h3>
+                    <h3 className="text-[15px] font-semibold text-[#0F172A]">Medicine prices</h3>
                     <Pill className="w-4 h-4 text-[#94A3B8]" />
                   </div>
-                  <p className="text-13 text-[#64748B] line-clamp-2">
+                  <p className="text-[13px] text-[#64748B] line-clamp-2">
                     Real-time pharmacy comparison and bioequivalent generic alternatives saving 70-90%.
                   </p>
                 </div>
-                <div className="mt-3 flex items-center text-12 font-medium text-[#2563EB] gap-1">
+                <div className="mt-3 flex items-center text-[12.5px] font-medium text-[#2563EB] gap-1">
                   <span>Compare prices</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </div>
@@ -251,18 +251,18 @@ export default function PatientDashboard() {
             </Link>
 
             {/* Option 5 */}
-            <Link to="/blood-bank" className="no-underline block h-full">
+            <Link to="/blood-bank" className="no-underline block h-full lg:col-span-3">
               <Card interactive className="p-5 flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <h3 className="text-14 font-semibold text-[#0F172A]">Blood bank</h3>
+                    <h3 className="text-[15px] font-semibold text-[#0F172A]">Blood bank</h3>
                     <Droplets className="w-4 h-4 text-[#94A3B8]" />
                   </div>
-                  <p className="text-13 text-[#64748B] line-clamp-2">
+                  <p className="text-[13px] text-[#64748B] line-clamp-2">
                     Search blood bank stock by city, donate blood, or request from registered donors.
                   </p>
                 </div>
-                <div className="mt-3 flex items-center text-12 font-medium text-[#2563EB] gap-1">
+                <div className="mt-3 flex items-center text-[12.5px] font-medium text-[#2563EB] gap-1">
                   <span>Find or donate</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </div>
@@ -270,18 +270,18 @@ export default function PatientDashboard() {
             </Link>
 
             {/* Option 6 */}
-            <Link to="/ambulance-services" className="no-underline block h-full">
+            <Link to="/ambulance-services" className="no-underline block h-full sm:col-span-2 lg:col-span-3">
               <Card interactive className="p-5 flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <h3 className="text-14 font-semibold text-[#0F172A]">Ambulance services</h3>
+                    <h3 className="text-[15px] font-semibold text-[#0F172A]">Ambulance services</h3>
                     <Ambulance className="w-4 h-4 text-[#94A3B8]" />
                   </div>
-                  <p className="text-13 text-[#64748B] line-clamp-2">
+                  <p className="text-[13px] text-[#64748B] line-clamp-2">
                     Local hospital ambulances or private inter-city ICU ambulances for long transfers.
                   </p>
                 </div>
-                <div className="mt-3 flex items-center text-12 font-medium text-[#2563EB] gap-1">
+                <div className="mt-3 flex items-center text-[12.5px] font-medium text-[#2563EB] gap-1">
                   <span>Dispatch ambulance</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </div>
@@ -292,21 +292,26 @@ export default function PatientDashboard() {
 
         {/* Longitudinal Records List */}
         <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-[#E8ECF3] pb-3 gap-2">
+          <div className="flex flex-wrap items-center gap-4 border-b border-[#E8ECF3] pb-3">
             <div>
-              <h2 className="text-15 font-semibold text-[#0F172A]">Personal health records timeline</h2>
-              <p className="text-13 text-[#64748B]">Longitudinal consultations and clinical summaries.</p>
+              <h2 className="text-[18px] font-semibold text-[#0F172A] flex items-center gap-2">
+                <FileText className="w-5 h-5 text-[#2563EB] shrink-0" />
+                <span>Personal health records timeline</span>
+              </h2>
+              <p className="text-[13.5px] text-[#64748B] mt-0.5">Longitudinal consultations and clinical summaries.</p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2.5">
+              <span className="text-[12.5px] font-medium text-[#475569] bg-white/70 border border-black/8 px-2.5 py-1 rounded-full">
+                {records.length} records
+              </span>
               <Button
-                variant="outline"
+                variant="primary"
                 size="sm"
                 onClick={() => setShowUploadModal(true)}
-                className="text-13"
+                className="text-[13px]"
               >
                 Add record
               </Button>
-              <span className="text-13 text-[#64748B]">{records.length} records</span>
             </div>
           </div>
 
