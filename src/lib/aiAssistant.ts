@@ -10,7 +10,7 @@ export interface AssistantMessage {
 
 const SITE_ROUTES = [
   { label: 'Procedure Pricing', to: '/pricing-transparency', keywords: ['price', 'cost', 'surgery', 'bill', 'package', 'audit', 'stent'] },
-  { label: 'Tier-2/3 Specialists', to: '/tele-specialists', keywords: ['doctor', 'specialist', 'tele', 'video', 'consult', 'cardiologist', 'neurologist'] },
+  { label: 'Live Consulting', to: '/tele-specialists', keywords: ['doctor', 'specialist', 'tele', 'video', 'consult', 'cardiologist', 'neurologist'] },
   { label: 'Medicine Prices', to: '/pharmacy-comparison', keywords: ['medicine', 'drug', 'pharmacy', 'generic', 'jan aushadhi', 'tablet', 'price'] },
   { label: 'Blood Bank', to: '/blood-bank', keywords: ['blood', 'donor', 'donate', 'plasma', 'platelet'] },
   { label: 'Ambulance Services', to: '/ambulance-services', keywords: ['ambulance', 'transfer', 'ems', 'icu', 'transport', 'emergency'] },
@@ -116,7 +116,7 @@ async function buildClinicalContext(userRole?: string | null): Promise<string> {
 const SYSTEM_PROMPT = `Sushriq Platform Guide:
 1. Help users explore Sushriq pages:
    - Procedure Pricing (/pricing-transparency): compare surgical costs & audit hospital bills.
-   - Tier-2/3 Specialists (/tele-specialists): book same-day specialist video tele-consultations.
+   - Live Consulting (/tele-specialists): book same-day specialist video tele-consultations.
    - Medicine Prices (/pharmacy-comparison): compare branded vs Jan Aushadhi generic medicine prices.
    - Blood Bank (/blood-bank): search blood bank stock by city, donate blood, or request from registered donors.
    - Ambulance Services (/ambulance-services): locate local hospital ambulances or private inter-city ICU ambulances.
@@ -284,7 +284,7 @@ function buildSmartFallbackReply(
 
   if (lower.includes('tele') || lower.includes('specialist') || lower.includes('video')) {
     return (
-      'On **Tier-2/3 Specialists** (/tele-specialists), you can filter online doctors by city and specialty, review wait times, grant one-time consultation consent, and start an encrypted video consultation.'
+      'On **Live Consulting** (/tele-specialists), you can filter online doctors by city and specialty, review wait times, grant one-time consultation consent, and start an encrypted video consultation.'
     );
   }
 
@@ -293,7 +293,7 @@ function buildSmartFallbackReply(
       'Sushriq brings together:\n' +
       '• **Procedure Pricing**: benchmark surgical package costs and bill audits.\n' +
       '• **Medicine Prices**: branded vs. Jan Aushadhi generic price comparison.\n' +
-      '• **Tier-2/3 Specialists**: live video tele-consultations with consent-based record sharing.\n' +
+      '• **Live Consulting**: live video tele-consultations with consent-based record sharing.\n' +
       '• **Blood Bank & Ambulance Services**: city-wise blood availability, donor requests, and local/inter-city ambulance dispatch.'
     );
   }
@@ -382,5 +382,5 @@ function buildSmartFallbackReply(
     return `You can open ${suggestedLinks.map((l) => l.label).join(', ')} using the links below, or ask a specific question about pricing, appointments, blood bank, or ambulances.`;
   }
 
-  return 'I can help you explore Sushriq (Procedure Pricing, Medicine Prices, Tier-2/3 Specialists, Blood Bank, and Ambulance Services) or review your permitted medical history. What would you like to check?';
+  return 'I can help you explore Sushriq (Procedure Pricing, Medicine Prices, Live Consulting, Blood Bank, and Ambulance Services) or review your permitted medical history. What would you like to check?';
 }

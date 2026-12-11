@@ -217,7 +217,7 @@ export default function PatientDashboard() {
               <Card interactive className="p-5 flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <h3 className="text-14 font-semibold text-[#0F172A]">Tier-2/3 specialists</h3>
+                    <h3 className="text-14 font-semibold text-[#0F172A]">Live Consulting</h3>
                     <Stethoscope className="w-4 h-4 text-[#94A3B8]" />
                   </div>
                   <p className="text-13 text-[#64748B] line-clamp-2">

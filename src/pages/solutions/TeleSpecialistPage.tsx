@@ -165,11 +165,11 @@ export default function TeleSpecialistPage() {
   };
 
   return (
-    <PageContainer roleName="Tele-Specialist Network">
+    <PageContainer roleName="Live Consulting">
       <div className="space-y-8 text-left">
         {/* Page Header */}
         <PageHeader
-          title="Tier-2 and tier-3 super-specialists"
+          title="Live Consulting"
           subtitle="Direct video consultations connecting regional patients with metro specialists from premier medical networks."
         />
 

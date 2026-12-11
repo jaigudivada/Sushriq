@@ -25,11 +25,11 @@ export const SolutionsPillarsSection: React.FC = () => {
     },
     {
       id: 'tele-specialists',
-      title: 'Tier-2 and tier-3 super-specialists',
+      title: 'Live Consulting',
       description:
         'Direct tele-consultations connecting regional patients with metro specialists from premier medical networks. Reduces multi-week wait times to same-day digital triage with e-prescriptions.',
       linkTo: '/tele-specialists',
-      ctaText: 'Open tele-specialists',
+      ctaText: 'Open Live Consulting',
     },
     {
       id: 'pharmacy-comparison',
