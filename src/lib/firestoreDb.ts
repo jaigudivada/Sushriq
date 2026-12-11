@@ -4,10 +4,12 @@ import {
   getDocs,
   getDoc,
   setDoc,
+  addDoc,
   updateDoc,
   deleteDoc,
   query,
   where,
+  onSnapshot,
 } from 'firebase/firestore';
 import { firestoreDb, firebaseAuth } from './firebaseAuth';
 import {
@@ -354,5 +356,97 @@ export const cloudDb = {
       await setDoc(doc(firestoreDb, 'consultation_messages', sanitizeId(msg.id)), msg);
     }
     return msg;
+  },
+
+  subscribeDoctorWaitingCalls(doctorId: string, onUpdate: (calls: any[]) => void): () => void {
+    if (!hasFirebaseAuth()) {
+      onUpdate([]);
+      return () => {};
+    }
+    const q = query(
+      collection(firestoreDb, 'consultations'),
+      where('status', 'in', ['requested', 'in_progress'])
+    );
+    return onSnapshot(
+      q,
+      (snap) => {
+        const all = snap.docs
+          .map((d) => d.data())
+          .filter((c: any) => !doctorId || c.doctorId === doctorId || c.doctorUserId === doctorId)
+          .sort((a: any, b: any) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+        onUpdate(all);
+      },
+      () => onUpdate([])
+    );
+  },
+
+  subscribeConsultation(consultationId: string, onUpdate: (data: any) => void): () => void {
+    if (!hasFirebaseAuth()) return () => {};
+    const ref = doc(firestoreDb, 'consultations', sanitizeId(consultationId));
+    return onSnapshot(
+      ref,
+      (snap) => {
+        if (snap.exists()) onUpdate(snap.data());
+      },
+      () => {}
+    );
+  },
+
+  async updateConsultationSignal(consultationId: string, patch: Record<string, any>): Promise<void> {
+    if (!hasFirebaseAuth()) return;
+    const ref = doc(firestoreDb, 'consultations', sanitizeId(consultationId));
+    await setDoc(ref, patch, { merge: true });
+  },
+
+  async addIceCandidate(
+    consultationId: string,
+    role: 'patient' | 'doctor',
+    candidate: RTCIceCandidateInit
+  ): Promise<void> {
+    if (!hasFirebaseAuth()) return;
+    const subCol = role === 'patient' ? 'callerCandidates' : 'calleeCandidates';
+    await addDoc(
+      collection(firestoreDb, 'consultations', sanitizeId(consultationId), subCol),
+      JSON.parse(JSON.stringify(candidate))
+    );
+  },
+
+  subscribeIceCandidates(
+    consultationId: string,
+    role: 'patient' | 'doctor',
+    onCandidate: (cand: RTCIceCandidateInit) => void
+  ): () => void {
+    if (!hasFirebaseAuth()) return () => {};
+    // Listen to the opposite peer's ICE candidates
+    const remoteSubCol = role === 'patient' ? 'calleeCandidates' : 'callerCandidates';
+    return onSnapshot(
+      collection(firestoreDb, 'consultations', sanitizeId(consultationId), remoteSubCol),
+      (snap) => {
+        snap.docChanges().forEach((change) => {
+          if (change.type === 'added') {
+            onCandidate(change.doc.data() as RTCIceCandidateInit);
+          }
+        });
+      },
+      () => {}
+    );
+  },
+
+  subscribeConsultationMessages(consultationId: string, onMessages: (msgs: any[]) => void): () => void {
+    if (!hasFirebaseAuth()) return () => {};
+    const q = query(
+      collection(firestoreDb, 'consultation_messages'),
+      where('consultationId', '==', consultationId)
+    );
+    return onSnapshot(
+      q,
+      (snap) => {
+        const list = snap.docs
+          .map((d) => d.data())
+          .sort((a: any, b: any) => (a.createdAt || '').localeCompare(b.createdAt || ''));
+        onMessages(list);
+      },
+      () => {}
+    );
   },
 };

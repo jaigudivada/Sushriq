@@ -425,7 +425,15 @@ export const doctorApi = {
   },
 
   async getIncoming() {
-    return null;
+    const session = localDb.getSession();
+    if (!session?.user) return null;
+    const all = await cloudDb.getConsultations();
+    const match = all.find(
+      (c: any) =>
+        c.status === 'requested' &&
+        (c.doctorId === session.user.id || c.doctorUserId === session.user.id || !c.doctorId)
+    );
+    return match || null;
   },
 };
 
@@ -615,13 +623,32 @@ export const recordsApi = {
 export const consultationApi = {
   async request(doctorId: string, consentScope = 'summary_and_prescriptions') {
     const id = `tele-${Date.now()}`;
+    const session = localDb.getSession();
+    const [docs, patients] = await Promise.all([
+      cloudDb.getDoctors().catch(() => []),
+      cloudDb.getPatients().catch(() => []),
+    ]);
+    const docMeta = docs.find((d) => d.id === doctorId || d.userId === doctorId);
+    const pat =
+      (session?.patient && patients.find((p) => p.id === session.patient.id)) ||
+      session?.patient ||
+      patients[0];
+
     const c = {
       id,
-      doctorId,
-      doctorName: 'Dr. Vikramaditya Reddy',
-      patientId: 'pat-rahul',
-      patientName: 'Rahul Mehra',
-      status: 'in_progress',
+      doctorId: docMeta?.userId || doctorId,
+      doctorMetaId: docMeta?.id || doctorId,
+      doctorUserId: docMeta?.userId || doctorId,
+      doctorName: docMeta?.name || 'Dr. Vikramaditya Reddy',
+      doctorSpecialty: docMeta?.specialty || 'Specialist',
+      patientId: pat?.id || session?.user?.id || 'pat-rahul',
+      patientName: pat?.name || session?.user?.name || 'Rahul Mehra',
+      patient_name: pat?.name || session?.user?.name || 'Rahul Mehra',
+      patient_age: pat?.age ?? 34,
+      patient_gender: pat?.gender || 'Male',
+      patient_blood_group: pat?.bloodGroup || 'O+',
+      universal_health_id: pat?.universalHealthId || 'ABHA-2026-9021-4412',
+      status: 'requested',
       consentScope,
       createdAt: new Date().toISOString(),
     };
@@ -639,7 +666,8 @@ export const consultationApi = {
       doctorName: 'Dr. Vikramaditya Reddy',
       patientId: 'pat-rahul',
       patientName: 'Rahul Mehra',
-      status: 'in_progress',
+      patient_name: 'Rahul Mehra',
+      status: 'requested',
       createdAt: new Date().toISOString(),
     };
   },
@@ -655,7 +683,7 @@ export const consultationApi = {
   },
 
   async end(id: string) {
-    await cloudDb.updateConsultationStatus(id, 'completed', { durationSeconds: 180 }).catch(() => {});
+    await cloudDb.updateConsultationStatus(id, 'ended', { endedAt: new Date().toISOString() }).catch(() => {});
     return { message: 'Call completed', durationSeconds: 180 };
   },
 
@@ -664,12 +692,20 @@ export const consultationApi = {
   },
 
   async sendMessage(id: string, content: string) {
+    const session = localDb.getSession();
+    const now = new Date().toISOString();
     const msg = {
       id: `msg-${Date.now()}`,
       consultationId: id,
       content,
-      senderRole: 'patient',
-      createdAt: new Date().toISOString(),
+      senderId: session?.user?.id || 'user',
+      sender_id: session?.user?.id || 'user',
+      senderName: session?.user?.name || 'Participant',
+      sender_name: session?.user?.name || 'Participant',
+      senderRole: session?.user?.role || 'patient',
+      sender_role: session?.user?.role || 'patient',
+      createdAt: now,
+      created_at: now,
     };
     await cloudDb.addMessage(msg);
     return msg;

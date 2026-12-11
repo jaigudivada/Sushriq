@@ -6,8 +6,9 @@ import { TeleConsultationModal } from '../../components/teleconsult/TeleConsulta
 import { Dialog } from '../../components/ui/Dialog';
 import { Button } from '../../components/ui/Button';
 import { useAuth } from '../../context/AuthContext';
-import { doctorApi, consultationApi, createWebSocket } from '../../lib/api';
-import { Phone, PhoneCall, Video, CheckCircle, X, Shield, Activity } from 'lucide-react';
+import { doctorApi, consultationApi } from '../../lib/api';
+import { cloudDb } from '../../lib/firestoreDb';
+import { PhoneCall, Video, X, Shield } from 'lucide-react';
 
 export default function DoctorDashboard() {
   const { user } = useAuth();
@@ -16,6 +17,7 @@ export default function DoctorDashboard() {
   const [selectedOpNumber, setSelectedOpNumber] = useState<string | null>(null);
 
   // Tele-Consultation State
+  const [waitingCalls, setWaitingCalls] = useState<any[]>([]);
   const [incomingCall, setIncomingCall] = useState<any | null>(null);
   const [activeConsultation, setActiveConsultation] = useState<any | null>(null);
   const [isProcessingCall, setIsProcessingCall] = useState(false);
@@ -36,39 +38,18 @@ export default function DoctorDashboard() {
     loadProfile();
   }, []);
 
-  // 2. Poll for incoming consultations & listen to WebSocket
+  // 2. Real-time Firestore listener for waiting tele-consultation calls
   useEffect(() => {
-    const checkIncoming = async () => {
-      try {
-        const incoming = await doctorApi.getIncoming();
-        if (incoming && incoming.status === 'requested') {
-          setIncomingCall(incoming);
-        }
-      } catch (err) {
-        // silent
-      }
-    };
-
-    checkIncoming();
-    const interval = setInterval(checkIncoming, 4000);
-
-    const ws = createWebSocket((msg) => {
-      if (msg.type === 'INCOMING_CONSULTATION') {
-        setIncomingCall(msg.consultation);
-      } else if (msg.type === 'CONSULTATION_STATUS_UPDATE') {
-        if (msg.status === 'ended' && activeConsultation?.id === msg.consultationId) {
-          setActiveConsultation((prev: any) => prev ? { ...prev, status: 'ended' } : null);
-        }
+    if (!user?.id) return;
+    const unsubscribe = cloudDb.subscribeDoctorWaitingCalls(user.id, (calls) => {
+      setWaitingCalls(calls);
+      const latestRequested = calls.find((c) => c.status === 'requested');
+      if (latestRequested && (!activeConsultation || activeConsultation.id !== latestRequested.id)) {
+        setIncomingCall((prev: any) => prev || latestRequested);
       }
     });
-
-    return () => {
-      clearInterval(interval);
-      if (ws.readyState === WebSocket.OPEN) {
-        ws.close();
-      }
-    };
-  }, [activeConsultation]);
+    return () => unsubscribe();
+  }, [user?.id, activeConsultation?.id]);
 
   // 3. Toggle Availability
   const handleToggleAvailability = async () => {
@@ -78,17 +59,18 @@ export default function DoctorDashboard() {
       await doctorApi.setAvailability(nextState);
     } catch (err) {
       console.error('Failed to update doctor availability:', err);
-      setIsAvailable(!nextState); // rollback
+      setIsAvailable(!nextState);
     }
   };
 
-  // 4. Accept Incoming Consultation
-  const handleAcceptConsultation = async () => {
-    if (!incomingCall) return;
+  // 4. Attend / Accept Consultation Call
+  const handleAcceptConsultation = async (targetCall?: any) => {
+    const call = targetCall || incomingCall;
+    if (!call) return;
     setIsProcessingCall(true);
     try {
-      await consultationApi.accept(incomingCall.id);
-      setActiveConsultation(incomingCall);
+      await consultationApi.accept(call.id);
+      setActiveConsultation({ ...call, status: 'in_progress' });
       setIncomingCall(null);
     } catch (err: any) {
       alert(err.message || 'Failed to accept consultation.');
@@ -97,12 +79,13 @@ export default function DoctorDashboard() {
     }
   };
 
-  // 5. Decline Incoming Consultation
-  const handleDeclineConsultation = async () => {
-    if (!incomingCall) return;
+  // 5. Decline Consultation Call
+  const handleDeclineConsultation = async (targetCall?: any) => {
+    const call = targetCall || incomingCall;
+    if (!call) return;
     setIsProcessingCall(true);
     try {
-      await consultationApi.decline(incomingCall.id);
+      await consultationApi.decline(call.id);
       setIncomingCall(null);
     } catch (err: any) {
       alert(err.message || 'Failed to decline consultation.');
@@ -153,6 +136,66 @@ export default function DoctorDashboard() {
               <span>{isAvailable ? 'Status: Online & Available' : 'Status: Offline / Busy'}</span>
             </button>
           </div>
+        </div>
+
+        {/* Persistent Waiting Tele-Consultation Calls Panel */}
+        <div className="border border-[#E5E7EB] rounded-xl p-5 bg-white space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h2 className="text-[15px] font-semibold text-[#0A0A0C]">
+                Tele-Consultation Waiting Room ({waitingCalls.length})
+              </h2>
+              <p className="text-[12px] text-[#64748B]">
+                Live end-to-end encrypted WebRTC calls requested by patients.
+              </p>
+            </div>
+            <span className="text-[12px] font-medium text-[#475569]">
+              {waitingCalls.length === 0 ? 'No patients waiting in a call' : `${waitingCalls.length} patient(s) waiting`}
+            </span>
+          </div>
+
+          {waitingCalls.length === 0 ? (
+            <div className="p-4 rounded-lg bg-[#F8FAFC] border border-[#E5E7EB] text-[13px] text-[#64748B]">
+              No one is currently waiting in a video call. Incoming requests will appear here automatically.
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {waitingCalls.map((call) => (
+                <div
+                  key={call.id}
+                  className="p-4 rounded-lg border border-[#E5E7EB] bg-[#F8FAFC] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                >
+                  <div className="space-y-0.5">
+                    <div className="text-[14px] font-semibold text-[#0A0A0C]">
+                      {call.patient_name || call.patientName || 'Patient'}
+                    </div>
+                    <div className="text-[12px] text-[#475569]">
+                      {call.patient_age || '—'} yrs &middot; {call.patient_gender || '—'} &middot; Blood {call.patient_blood_group || '—'} &middot; Status: {call.status === 'requested' ? 'Waiting for doctor' : 'In progress'}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleDeclineConsultation(call)}
+                      disabled={isProcessingCall}
+                    >
+                      Decline
+                    </Button>
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      onClick={() => handleAcceptConsultation(call)}
+                      disabled={isProcessingCall}
+                      className="bg-[#FF5C00] hover:bg-[#E04F00] text-white"
+                    >
+                      Attend Video Call
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Content Section: Queue or Patient Detail */}
@@ -210,7 +253,7 @@ export default function DoctorDashboard() {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={handleDeclineConsultation}
+                  onClick={() => handleDeclineConsultation()}
                   disabled={isProcessingCall}
                   className="text-red-600 hover:text-red-700"
                 >
@@ -219,7 +262,7 @@ export default function DoctorDashboard() {
                 <Button
                   variant="primary"
                   size="sm"
-                  onClick={handleAcceptConsultation}
+                  onClick={() => handleAcceptConsultation()}
                   disabled={isProcessingCall}
                   className="bg-emerald-600 hover:bg-emerald-700 text-white"
                 >

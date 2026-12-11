@@ -78,6 +78,16 @@ service cloud.firestore {
       allow read: if isSignedIn();
       allow create, update: if isSignedIn();
       allow delete: if false;
+
+      match /callerCandidates/{candidateId} {
+        allow read, create: if isSignedIn();
+        allow update, delete: if false;
+      }
+
+      match /calleeCandidates/{candidateId} {
+        allow read, create: if isSignedIn();
+        allow update, delete: if false;
+      }
     }
 
     match /consultation_messages/{messageId} {

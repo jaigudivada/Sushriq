@@ -17,7 +17,8 @@ import {
   Activity,
 } from 'lucide-react';
 import { Button } from '../ui/Button';
-import { consultationApi, createWebSocket } from '../../lib/api';
+import { consultationApi } from '../../lib/api';
+import { cloudDb } from '../../lib/firestoreDb';
 import { useAuth } from '../../context/AuthContext';
 
 interface MedicationItem {
@@ -80,7 +81,6 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
   const remoteVideoRef = useRef<HTMLVideoElement>(null);
   const localStreamRef = useRef<MediaStream | null>(null);
   const peerConnectionRef = useRef<RTCPeerConnection | null>(null);
-  const wsRef = useRef<WebSocket | null>(null);
   const chatBottomRef = useRef<HTMLDivElement>(null);
 
   // 1. Body Scroll Lock & Esc Key
@@ -154,44 +154,62 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
     };
   }, [consultationId]);
 
-  // 5. Initialize WebRTC and WebSocket Connection
+  // 5. Initialize End-to-End Encrypted WebRTC (DTLS-SRTP) via Cloud Firestore Signaling
   useEffect(() => {
     let isMounted = true;
+    let answerSent = false;
+    let remoteOfferApplied = false;
+    let remoteAnswerApplied = false;
+    const pendingCandidates: RTCIceCandidateInit[] = [];
 
-    // A. Create PeerConnection
     const pc = new RTCPeerConnection({
-      iceServers: [{ urls: 'stun:stun.l.google.com:19302' }],
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' },
+        { urls: 'stun:stun2.l.google.com:19302' },
+      ],
+      iceCandidatePoolSize: 10,
     });
     peerConnectionRef.current = pc;
 
-    // Handle incoming remote media tracks
     pc.ontrack = (event) => {
       if (remoteVideoRef.current && event.streams[0]) {
         remoteVideoRef.current.srcObject = event.streams[0];
       }
     };
 
-    // Relay local ICE candidates to peer via WS
     pc.onicecandidate = (event) => {
-      if (event.candidate && wsRef.current?.readyState === WebSocket.OPEN) {
-        wsRef.current.send(
-          JSON.stringify({
-            type: 'SIGNAL',
-            signal: { candidate: event.candidate },
-          })
-        );
+      if (event.candidate) {
+        cloudDb.addIceCandidate(consultationId, role, event.candidate.toJSON()).catch(() => {});
       }
     };
 
-    // B. Get User Media (Camera & Mic)
-    async function setupLocalMedia() {
+    const flushPendingCandidates = async () => {
+      while (pendingCandidates.length > 0 && pc.remoteDescription) {
+        const cand = pendingCandidates.shift();
+        if (cand) {
+          await pc.addIceCandidate(new RTCIceCandidate(cand)).catch(() => {});
+        }
+      }
+    };
+
+    // Setup HD low-latency audio/video tracks before negotiating SDP
+    const mediaReadyPromise = (async () => {
       try {
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
           throw new Error('MediaDevices API is not supported in this browser environment.');
         }
         const stream = await navigator.mediaDevices.getUserMedia({
-          video: true,
-          audio: true,
+          video: {
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+            frameRate: { ideal: 30, max: 30 },
+          },
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+          },
         });
 
         if (!isMounted) {
@@ -204,129 +222,119 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
           localVideoRef.current.srcObject = stream;
         }
 
-        // Add tracks to PeerConnection
         stream.getTracks().forEach((track) => {
           pc.addTrack(track, stream);
         });
       } catch (err: any) {
         console.warn('[TeleConsult] Local media capture note:', err.message);
-        setMediaError(
-          'Camera/Mic not detected or permission denied. Continuing in clinical audio-simulated mode.'
-        );
+        if (isMounted) {
+          setMediaError(
+            'Camera/Mic not detected or permission denied. Check browser permissions to enable live video.'
+          );
+        }
       }
+    })();
+
+    // Caller (Patient) creates WebRTC Offer once local media is ready
+    if (role === 'patient') {
+      mediaReadyPromise.then(async () => {
+        if (!isMounted || pc.signalingState === 'closed') return;
+        try {
+          const offer = await pc.createOffer({
+            offerToReceiveAudio: true,
+            offerToReceiveVideo: true,
+          });
+          await pc.setLocalDescription(offer);
+          await cloudDb.updateConsultationSignal(consultationId, {
+            offer: { type: offer.type, sdp: offer.sdp },
+          });
+        } catch (offerErr) {
+          console.error('[WebRTC] Create offer error:', offerErr);
+        }
+      });
     }
 
-    setupLocalMedia();
+    // Listen to consultation document for Offer / Answer / Call End
+    const unsubConsultation = cloudDb.subscribeConsultation(consultationId, async (data) => {
+      if (!isMounted || pc.signalingState === 'closed') return;
 
-    // C. Setup WebSocket connection for Signaling & Chat
-    const ws = createWebSocket(async (msg) => {
-      if (!isMounted) return;
+      if (data.status === 'ended') {
+        setCallEnded(true);
+        return;
+      }
 
-      switch (msg.type) {
-        case 'PEER_JOINED': {
-          // If we are already in the room, initiate the WebRTC offer
-          try {
-            const offer = await pc.createOffer();
-            await pc.setLocalDescription(offer);
-            ws.send(
-              JSON.stringify({
-                type: 'SIGNAL',
-                signal: { offer },
-              })
-            );
-          } catch (offerErr) {
-            console.error('[WebRTC] Create offer error:', offerErr);
-          }
-          break;
+      if (role === 'doctor' && data.offer && !remoteOfferApplied && !answerSent) {
+        remoteOfferApplied = true;
+        await mediaReadyPromise;
+        if (!isMounted || pc.signalingState === 'closed') return;
+        try {
+          await pc.setRemoteDescription(new RTCSessionDescription(data.offer));
+          await flushPendingCandidates();
+          const answer = await pc.createAnswer();
+          await pc.setLocalDescription(answer);
+          answerSent = true;
+          await cloudDb.updateConsultationSignal(consultationId, {
+            answer: { type: answer.type, sdp: answer.sdp },
+            status: 'in_progress',
+          });
+        } catch (sigErr) {
+          console.error('[WebRTC] Doctor answer error:', sigErr);
         }
+      }
 
-        case 'SIGNAL': {
-          const { signal } = msg;
-          try {
-            if (signal.offer) {
-              await pc.setRemoteDescription(new RTCSessionDescription(signal.offer));
-              const answer = await pc.createAnswer();
-              await pc.setLocalDescription(answer);
-              ws.send(
-                JSON.stringify({
-                  type: 'SIGNAL',
-                  signal: { answer },
-                })
-              );
-            } else if (signal.answer) {
-              await pc.setRemoteDescription(new RTCSessionDescription(signal.answer));
-            } else if (signal.candidate) {
-              await pc.addIceCandidate(new RTCIceCandidate(signal.candidate));
-            }
-          } catch (sigErr) {
-            console.error('[WebRTC] Signal processing error:', sigErr);
-          }
-          break;
+      if (role === 'patient' && data.answer && !remoteAnswerApplied) {
+        remoteAnswerApplied = true;
+        try {
+          await pc.setRemoteDescription(new RTCSessionDescription(data.answer));
+          await flushPendingCandidates();
+        } catch (sigErr) {
+          console.error('[WebRTC] Patient answer apply error:', sigErr);
         }
-
-        case 'CHAT_MESSAGE': {
-          setChatMessages((prev) => [
-            ...prev,
-            {
-              id: msg.id,
-              senderId: msg.senderId,
-              senderName: msg.senderName,
-              senderRole: msg.senderRole,
-              content: msg.content,
-              createdAt: msg.createdAt,
-            },
-          ]);
-          break;
-        }
-
-        case 'CONSULTATION_STATUS_UPDATE': {
-          if (msg.status === 'ended') {
-            setCallEnded(true);
-          }
-          break;
-        }
-
-        default:
-          break;
       }
     });
 
-    ws.onopen = () => {
-      // Authenticate socket and join consultation room
-      if (user) {
-        ws.send(
-          JSON.stringify({
-            type: 'AUTH',
-            userId: user.id,
-            role: user.role,
-            name: user.name,
-          })
-        );
+    // Listen to remote ICE candidates
+    const unsubIce = cloudDb.subscribeIceCandidates(consultationId, role, async (cand) => {
+      if (!isMounted || pc.signalingState === 'closed') return;
+      try {
+        if (pc.remoteDescription) {
+          await pc.addIceCandidate(new RTCIceCandidate(cand));
+        } else {
+          pendingCandidates.push(cand);
+        }
+      } catch {
+        // ignore stale ICE candidate
       }
-      ws.send(
-        JSON.stringify({
-          type: 'JOIN_CONSULTATION',
-          consultationId,
-        })
+    });
+
+    // Real-time in-call chat listener
+    const unsubMessages = cloudDb.subscribeConsultationMessages(consultationId, (msgs) => {
+      if (!isMounted) return;
+      setChatMessages(
+        msgs.map((m: any) => ({
+          id: m.id,
+          senderId: m.senderId || m.sender_id,
+          senderName: m.senderName || m.sender_name || 'Participant',
+          senderRole: m.senderRole || m.sender_role || 'patient',
+          content: m.content,
+          createdAt: m.createdAt || m.created_at,
+        }))
       );
-    };
+    });
 
-    wsRef.current = ws;
-
-    // Cleanup tracks, PC and WS on unmount
     return () => {
       isMounted = false;
+      unsubConsultation();
+      unsubIce();
+      unsubMessages();
       if (localStreamRef.current) {
         localStreamRef.current.getTracks().forEach((track) => track.stop());
       }
-      if (pc) {
+      if (pc && pc.signalingState !== 'closed') {
         pc.close();
       }
-      if (ws && ws.readyState === WebSocket.OPEN) {
-        ws.close();
-      }
     };
-  }, [consultationId, user]);
+  }, [consultationId, role]);
 
   // Scroll chat to bottom on new message
   useEffect(() => {
@@ -359,7 +367,7 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
     }
   };
 
-  // Send Chat Message
+  // Send Chat Message (real-time synced via Cloud Firestore)
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!inputMessage.trim()) return;
@@ -367,19 +375,10 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
     const content = inputMessage.trim();
     setInputMessage('');
 
-    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-      wsRef.current.send(
-        JSON.stringify({
-          type: 'CHAT_MESSAGE',
-          content,
-        })
-      );
-    } else {
-      try {
-        await consultationApi.sendMessage(consultationId, content);
-      } catch (err) {
-        console.error('Failed to send message via HTTP:', err);
-      }
+    try {
+      await consultationApi.sendMessage(consultationId, content);
+    } catch (err) {
+      console.error('Failed to send message:', err);
     }
   };
 
@@ -388,16 +387,6 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
     try {
       await consultationApi.end(consultationId);
       setCallEnded(true);
-      if (wsRef.current?.readyState === WebSocket.OPEN) {
-        wsRef.current.send(
-          JSON.stringify({
-            type: 'CONSULTATION_STATUS_CHANGE',
-            consultationId,
-            status: 'ended',
-            patientId: consultation?.patient_id,
-          })
-        );
-      }
     } catch (err) {
       console.error('Error ending consultation:', err);
       setCallEnded(true);
