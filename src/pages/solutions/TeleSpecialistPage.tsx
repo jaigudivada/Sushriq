@@ -149,7 +149,10 @@ export default function TeleSpecialistPage() {
         'summary_and_prescriptions'
       );
       setConsentDialogOpen(false);
-      const newTab = window.open(`/teleconsult/${consultation.id}?role=patient`, '_blank');
+      const isMobile =
+        typeof window !== 'undefined' &&
+        (window.innerWidth < 768 || /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent));
+      const newTab = isMobile ? null : window.open(`/teleconsult/${consultation.id}?role=patient`, '_blank');
       if (!newTab) {
         setActiveConsultation(consultation);
       }

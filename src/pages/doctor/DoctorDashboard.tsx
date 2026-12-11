@@ -72,7 +72,10 @@ export default function DoctorDashboard() {
     const call = targetCall || incomingCall;
     if (!call) return;
     setIsProcessingCall(true);
-    const newTab = window.open(`/teleconsult/${call.id}?role=doctor`, '_blank');
+    const isMobile =
+      typeof window !== 'undefined' &&
+      (window.innerWidth < 768 || /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent));
+    const newTab = isMobile ? null : window.open(`/teleconsult/${call.id}?role=doctor`, '_blank');
     try {
       await consultationApi.accept(call.id);
       setIncomingCall(null);

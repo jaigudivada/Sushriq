@@ -188,28 +188,26 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
     let remoteAnswerApplied = false;
     const pendingCandidates: RTCIceCandidateInit[] = [];
 
+    const customTurnUrl = import.meta.env.VITE_TURN_URL as string | undefined;
+    const customTurnUser = import.meta.env.VITE_TURN_USERNAME as string | undefined;
+    const customTurnCred = import.meta.env.VITE_TURN_CREDENTIAL as string | undefined;
+
+    const iceServers: RTCIceServer[] = [
+      { urls: 'stun:stun.l.google.com:19302' },
+      { urls: 'stun:stun1.l.google.com:19302' },
+      { urls: 'stun:stun.cloudflare.com:3478' },
+      { urls: 'stun:global.stun.twilio.com:3478' },
+    ];
+    if (customTurnUrl && customTurnUser && customTurnCred) {
+      iceServers.push({
+        urls: customTurnUrl,
+        username: customTurnUser,
+        credential: customTurnCred,
+      });
+    }
+
     const pc = new RTCPeerConnection({
-      iceServers: [
-        { urls: 'stun:stun.l.google.com:19302' },
-        { urls: 'stun:stun1.l.google.com:19302' },
-        { urls: 'stun:stun.cloudflare.com:3478' },
-        { urls: 'stun:global.stun.twilio.com:3478' },
-        {
-          urls: 'turn:openrelay.metered.ca:80',
-          username: 'openrelayproject',
-          credential: 'openrelayproject',
-        },
-        {
-          urls: 'turn:openrelay.metered.ca:443',
-          username: 'openrelayproject',
-          credential: 'openrelayproject',
-        },
-        {
-          urls: 'turns:openrelay.metered.ca:443?transport=tcp',
-          username: 'openrelayproject',
-          credential: 'openrelayproject',
-        },
-      ],
+      iceServers,
       iceCandidatePoolSize: 2,
     });
     peerConnectionRef.current = pc;

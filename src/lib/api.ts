@@ -141,7 +141,9 @@ export const authApi = {
       await signInWithEmailAndPassword(firebaseAuth, 'rahul.mehra@demo.in', 'Patient#Rahul2026!').catch(() => {});
     }
     if (!firebaseAuth.currentUser) {
-      await signInAnonymously(firebaseAuth).catch(() => {});
+      await signInAnonymously(firebaseAuth).catch(async () => {
+        await signInWithEmailAndPassword(firebaseAuth, 'rahul.mehra@demo.in', 'Patient#Rahul2026!').catch(() => {});
+      });
     }
     localDb.setSession(user, patient);
     return { user, patient: normalizePatient(patient), requiresRegistration: false };
