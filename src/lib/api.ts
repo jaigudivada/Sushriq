@@ -444,13 +444,8 @@ export const patientApi = {
   async getMe() {
     const session = localDb.getSession();
     if (!session || !session.user) return null;
-    const byId = await cloudDb.findPatientById(session.patient?.id || session.user.id);
-    if (byId) return normalizePatient(byId);
-    if (session.user.phone) {
-      const byPhone = await cloudDb.findPatientByPhone(session.user.phone);
-      if (byPhone) return normalizePatient(byPhone);
-    }
-    return session.patient ? normalizePatient(session.patient) : null;
+    const pat = (await cloudDb.findPatientById(session.user.id)) || (await cloudDb.getPatients())[0];
+    return pat ? normalizePatient(pat) : null;
   },
 
   async search(queryText: string) {
@@ -701,26 +696,19 @@ export const consultationApi = {
     return cloudDb.getMessages(id);
   },
 
-  async sendMessage(id: string, content: string, senderRoleOverride?: 'patient' | 'doctor') {
+  async sendMessage(id: string, content: string) {
     const session = localDb.getSession();
-    const effectiveRole = senderRoleOverride || session?.user?.role || 'patient';
-    const effectiveName =
-      senderRoleOverride === 'doctor'
-        ? 'Doctor'
-        : senderRoleOverride === 'patient'
-        ? 'Patient'
-        : session?.user?.name || 'Participant';
     const now = new Date().toISOString();
     const msg = {
       id: `msg-${Date.now()}`,
       consultationId: id,
       content,
-      senderId: senderRoleOverride ? `${senderRoleOverride}-${session?.user?.id || 'user'}` : session?.user?.id || 'user',
-      sender_id: senderRoleOverride ? `${senderRoleOverride}-${session?.user?.id || 'user'}` : session?.user?.id || 'user',
-      senderName: session?.user?.role === effectiveRole ? session?.user?.name || effectiveName : effectiveName,
-      sender_name: session?.user?.role === effectiveRole ? session?.user?.name || effectiveName : effectiveName,
-      senderRole: effectiveRole,
-      sender_role: effectiveRole,
+      senderId: session?.user?.id || 'user',
+      sender_id: session?.user?.id || 'user',
+      senderName: session?.user?.name || 'Participant',
+      sender_name: session?.user?.name || 'Participant',
+      senderRole: session?.user?.role || 'patient',
+      sender_role: session?.user?.role || 'patient',
       createdAt: now,
       created_at: now,
     };
@@ -734,14 +722,16 @@ export const consultationApi = {
     advice?: string;
     followUpDate?: string;
   }) {
-    const c = await this.get(id).catch(() => null);
+    const consultations = await cloudDb.getConsultations().catch(() => []);
+    const consult = consultations.find((c: any) => c.id === id);
     const session = localDb.getSession();
-    const patientId = c?.patientId || 'pat-rahul';
-    const doctorId = c?.doctorId || session?.user?.id || 'doc-vikram';
-    const doctorName = c?.doctorName || session?.user?.name || 'Attending Physician';
-    const now = new Date().toISOString();
 
+    const patientId = consult?.patientId || 'pat-rahul';
+    const doctorId = consult?.doctorId || session?.user?.id || 'doc-vikram';
+    const doctorName = consult?.doctorName || session?.user?.name || 'Attending Physician';
+    const now = new Date().toISOString();
     const rxNumber = `RX-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+
     const rx = {
       id: `rx-${Date.now()}`,
       consultationId: id,
@@ -756,16 +746,17 @@ export const consultationApi = {
     };
     await cloudDb.addPrescription(rx);
 
-    // Also transfer into patient's longitudinal medical history (records collection)
+    // Also add directly to the patient's longitudinal medical history (records collection)
     const medSummary = data.medications
       .map((m) => `${m.name} ${m.dosage} (${m.frequency}, ${m.duration})`)
       .join('; ');
+
     await cloudDb.addRecord({
       id: `rec-rx-${Date.now()}`,
       patientId,
-      type: 'e-Prescription',
-      title: `${rxNumber}: ${data.diagnosis}`,
-      hospitalName: 'Sushriq Tele-Clinic',
+      type: 'prescription',
+      title: `e-Prescription (${rxNumber}): ${data.diagnosis}`,
+      hospitalName: 'Sushriq Virtual Tele-Clinic',
       doctorName,
       vitals: {
         rxNumber,

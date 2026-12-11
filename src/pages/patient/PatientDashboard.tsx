@@ -53,7 +53,7 @@ export default function PatientDashboard() {
   useEffect(() => {
     loadPatientData();
     const interval = setInterval(() => {
-      loadPatientData();
+      queueApi.getActiveSession().then(setActiveSession).catch(() => {});
     }, 6000);
     return () => clearInterval(interval);
   }, []);
@@ -285,35 +285,11 @@ export default function PatientDashboard() {
                   </div>
 
                   {rec.vitals && (
-                    <div className="p-2.5 bg-[#F8FAFC] rounded-lg border border-[#E8ECF3] text-12 text-[#475569] space-y-1.5">
-                      {(rec.vitals.bloodPressure || rec.vitals.heartRate || rec.vitals.temperature || rec.vitals.spo2) && (
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                          {rec.vitals.bloodPressure && <div>BP: {rec.vitals.bloodPressure}</div>}
-                          {rec.vitals.heartRate && <div>Pulse: {rec.vitals.heartRate} bpm</div>}
-                          {rec.vitals.temperature && <div>Temp: {rec.vitals.temperature}°F</div>}
-                          {rec.vitals.spo2 && <div>SpO2: {rec.vitals.spo2}%</div>}
-                        </div>
-                      )}
-                      {rec.vitals.diagnosis && (
-                        <div>
-                          <span className="font-semibold text-[#0F172A]">Diagnosis:</span> {rec.vitals.diagnosis}
-                        </div>
-                      )}
-                      {rec.vitals.medications && (
-                        <div>
-                          <span className="font-semibold text-[#0F172A]">Medications:</span> {rec.vitals.medications}
-                        </div>
-                      )}
-                      {rec.vitals.advice && (
-                        <div>
-                          <span className="font-semibold text-[#0F172A]">Advice:</span> {rec.vitals.advice}
-                        </div>
-                      )}
-                      {rec.vitals.followUpDate && (
-                        <div>
-                          <span className="font-semibold text-[#0F172A]">Follow-up:</span> {rec.vitals.followUpDate}
-                        </div>
-                      )}
+                    <div className="p-2.5 bg-[#F8FAFC] rounded-lg border border-[#E8ECF3] text-12 text-[#475569] grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      {rec.vitals.bloodPressure && <div>BP: {rec.vitals.bloodPressure}</div>}
+                      {rec.vitals.heartRate && <div>Pulse: {rec.vitals.heartRate} bpm</div>}
+                      {rec.vitals.temperature && <div>Temp: {rec.vitals.temperature}°F</div>}
+                      {rec.vitals.spo2 && <div>SpO2: {rec.vitals.spo2}%</div>}
                     </div>
                   )}
                 </div>

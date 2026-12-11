@@ -285,6 +285,7 @@ export const cloudDb = {
 
   async addRecord(record: LocalRecord): Promise<void> {
     localDb.addRecord(record);
+    await firebaseAuth.authStateReady();
     if (!hasFirebaseAuth()) return;
     await setDoc(doc(firestoreDb, 'records', sanitizeId(record.id)), record);
   },
@@ -307,6 +308,7 @@ export const cloudDb = {
 
   async addPrescription(rx: LocalPrescription): Promise<void> {
     localDb.addPrescription(rx);
+    await firebaseAuth.authStateReady();
     if (!hasFirebaseAuth()) return;
     await setDoc(doc(firestoreDb, 'prescriptions', sanitizeId(rx.id)), rx);
   },
@@ -324,6 +326,7 @@ export const cloudDb = {
 
   async addConsultation(c: any): Promise<any> {
     localDb.addConsultation(c);
+    await firebaseAuth.authStateReady();
     if (hasFirebaseAuth()) {
       await setDoc(doc(firestoreDb, 'consultations', sanitizeId(c.id)), c);
     }
@@ -331,6 +334,7 @@ export const cloudDb = {
   },
 
   async updateConsultationStatus(id: string, status: string, extra?: Record<string, any>): Promise<void> {
+    await firebaseAuth.authStateReady();
     if (!hasFirebaseAuth()) return;
     await updateDoc(doc(firestoreDb, 'consultations', sanitizeId(id)), { status, ...(extra || {}) });
   },
@@ -413,14 +417,13 @@ export const cloudDb = {
 
   subscribeConsultation(consultationId: string, onUpdate: (data: any) => void): () => void {
     let unsubSnapshot: (() => void) | null = null;
-    const ref = doc(firestoreDb, 'consultations', sanitizeId(consultationId));
-
     const unsubAuth = firebaseAuth.onAuthStateChanged((fbUser) => {
       if (unsubSnapshot) {
         unsubSnapshot();
         unsubSnapshot = null;
       }
       if (!fbUser) return;
+      const ref = doc(firestoreDb, 'consultations', sanitizeId(consultationId));
       unsubSnapshot = onSnapshot(
         ref,
         (snap) => {
@@ -429,7 +432,6 @@ export const cloudDb = {
         () => {}
       );
     });
-
     return () => {
       unsubAuth();
       if (unsubSnapshot) unsubSnapshot();

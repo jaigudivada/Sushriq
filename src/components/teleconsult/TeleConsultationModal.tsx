@@ -57,7 +57,6 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
   const [videoDisabled, setVideoDisabled] = useState(false);
   const [mediaError, setMediaError] = useState<string | null>(null);
   const [remoteStreamActive, setRemoteStreamActive] = useState(false);
-  const [connectionStatus, setConnectionStatus] = useState<'connecting' | 'connected' | 'reconnecting' | 'failed'>('connecting');
   const [endRequestedByPatient, setEndRequestedByPatient] = useState(false);
   const [callDuration, setCallDuration] = useState(0);
 
@@ -108,20 +107,9 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
     };
   }, []);
 
-  // 2. Timer for Call Duration & Auto-close tab when call ends
+  // 2. Timer for Call Duration
   useEffect(() => {
-    if (callEnded) {
-      if (localStreamRef.current) {
-        localStreamRef.current.getTracks().forEach((t) => t.stop());
-      }
-      if (peerConnectionRef.current && peerConnectionRef.current.signalingState !== 'closed') {
-        peerConnectionRef.current.close();
-      }
-      const closeTimer = setTimeout(() => {
-        onClose();
-      }, 600);
-      return () => clearTimeout(closeTimer);
-    }
+    if (callEnded) return;
     const timer = setInterval(() => {
       setCallDuration((prev) => prev + 1);
     }, 1000);
@@ -173,111 +161,32 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
   // 5. Initialize End-to-End Encrypted WebRTC (DTLS-SRTP) via Cloud Firestore Signaling
   useEffect(() => {
     let isMounted = true;
-    let lastOfferSdp = '';
-    let lastAnswerSdp = '';
-    let currentOfferEpoch = 0;
+    let answerSent = false;
+    let remoteOfferApplied = false;
+    let remoteAnswerApplied = false;
     const pendingCandidates: RTCIceCandidateInit[] = [];
-    const remoteStream = new MediaStream();
 
     const pc = new RTCPeerConnection({
       iceServers: [
         { urls: 'stun:stun.l.google.com:19302' },
         { urls: 'stun:stun1.l.google.com:19302' },
         { urls: 'stun:stun2.l.google.com:19302' },
-        { urls: 'stun:stun3.l.google.com:19302' },
-        { urls: 'stun:stun4.l.google.com:19302' },
       ],
       iceCandidatePoolSize: 10,
     });
     peerConnectionRef.current = pc;
 
-    const attachRemoteTrack = (track: MediaStreamTrack) => {
-      if (!remoteStream.getTracks().some((t) => t.id === track.id)) {
-        remoteStream.addTrack(track);
-      }
-      if (remoteVideoRef.current) {
-        if (remoteVideoRef.current.srcObject !== remoteStream) {
-          remoteVideoRef.current.srcObject = remoteStream;
-        }
-        remoteVideoRef.current.play().catch(() => {});
-      }
-      if (track.kind === 'video') {
-        if (!track.muted) {
-          setRemoteStreamActive(true);
-        }
-        track.onunmute = () => {
-          if (isMounted) setRemoteStreamActive(true);
-        };
-        track.onended = () => {
-          if (isMounted && remoteStream.getVideoTracks().every((t) => t.readyState === 'ended')) {
-            setRemoteStreamActive(false);
-          }
-        };
-      }
-    };
-
     pc.ontrack = (event) => {
-      if (!isMounted) return;
-      attachRemoteTrack(event.track);
-      if (event.streams[0]) {
-        event.streams[0].getTracks().forEach((t) => attachRemoteTrack(t));
+      if (remoteVideoRef.current && event.streams[0]) {
+        remoteVideoRef.current.srcObject = event.streams[0];
+        remoteVideoRef.current.play().catch(() => {});
+        setRemoteStreamActive(true);
       }
     };
 
     pc.onicecandidate = (event) => {
       if (event.candidate) {
         cloudDb.addIceCandidate(consultationId, role, event.candidate.toJSON()).catch(() => {});
-      }
-    };
-
-    const sendPatientOffer = async (iceRestart = false) => {
-      if (!isMounted || pc.signalingState === 'closed' || role !== 'patient') return;
-      try {
-        if (iceRestart && typeof pc.restartIce === 'function') {
-          pc.restartIce();
-        }
-        const offer = await pc.createOffer({
-          offerToReceiveAudio: true,
-          offerToReceiveVideo: true,
-          iceRestart,
-        });
-        await pc.setLocalDescription(offer);
-        currentOfferEpoch = Date.now();
-        lastAnswerSdp = '';
-        await cloudDb.updateConsultationSignal(consultationId, {
-          offer: { type: offer.type, sdp: offer.sdp },
-          offerEpoch: currentOfferEpoch,
-          answer: null,
-          answerEpoch: null,
-        });
-      } catch (offerErr) {
-        console.error('[WebRTC] Create offer error:', offerErr);
-      }
-    };
-
-    pc.oniceconnectionstatechange = () => {
-      if (!isMounted) return;
-      const state = pc.iceConnectionState;
-      if (state === 'connected' || state === 'completed') {
-        setConnectionStatus('connected');
-      } else if (state === 'disconnected') {
-        setConnectionStatus('reconnecting');
-      } else if (state === 'failed') {
-        setConnectionStatus('failed');
-        if (role === 'patient') {
-          sendPatientOffer(true);
-        }
-      } else {
-        setConnectionStatus('connecting');
-      }
-    };
-
-    pc.onconnectionstatechange = () => {
-      if (!isMounted) return;
-      if (pc.connectionState === 'connected') {
-        setConnectionStatus('connected');
-      } else if (pc.connectionState === 'failed') {
-        setConnectionStatus('failed');
       }
     };
 
@@ -290,22 +199,13 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
       }
     };
 
-    // Setup local media with graceful fallback (Video+Audio -> Audio-only -> Receive-only)
+    // Setup HD low-latency audio/video tracks before negotiating SDP
     const mediaReadyPromise = (async () => {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        setMediaError('MediaDevices API is unavailable. Receive-only mode active.');
-        setVideoDisabled(true);
-        setMicMuted(true);
-        if (role === 'patient') {
-          pc.addTransceiver('audio', { direction: 'recvonly' });
-          pc.addTransceiver('video', { direction: 'recvonly' });
-        }
-        return;
-      }
-
-      let stream: MediaStream | null = null;
       try {
-        stream = await navigator.mediaDevices.getUserMedia({
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          throw new Error('MediaDevices API is not supported in this browser environment.');
+        }
+        const stream = await navigator.mediaDevices.getUserMedia({
           video: {
             width: { ideal: 1280 },
             height: { ideal: 720 },
@@ -317,62 +217,47 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
             autoGainControl: true,
           },
         });
-      } catch (videoErr: any) {
-        console.warn('[TeleConsult] Video+Audio capture failed, trying Audio-only:', videoErr?.message);
-        try {
-          stream = await navigator.mediaDevices.getUserMedia({
-            audio: {
-              echoCancellation: true,
-              noiseSuppression: true,
-              autoGainControl: true,
-            },
-          });
-          if (isMounted) {
-            setVideoDisabled(true);
-            setMediaError(
-              'Camera unavailable (may be in use by another tab). Audio-only mode active — remote video will still display.'
-            );
-          }
-        } catch (audioErr: any) {
-          console.warn('[TeleConsult] Audio-only capture also failed:', audioErr?.message);
-          if (isMounted) {
-            setVideoDisabled(true);
-            setMicMuted(true);
-            setMediaError(
-              'Camera/Mic not detected or permission denied. You can still view the other participant.'
-            );
-          }
+
+        if (!isMounted) {
+          stream.getTracks().forEach((t) => t.stop());
+          return;
         }
-      }
 
-      if (!isMounted) {
-        stream?.getTracks().forEach((t) => t.stop());
-        return;
-      }
-
-      if (stream) {
         localStreamRef.current = stream;
-        if (localVideoRef.current && stream.getVideoTracks().length > 0) {
+        if (localVideoRef.current) {
           localVideoRef.current.srcObject = stream;
-          localVideoRef.current.play().catch(() => {});
         }
-        stream.getTracks().forEach((track) => {
-          pc.addTrack(track, stream!);
-        });
-      }
 
-      // Ensure video/audio transceivers exist even if local camera/mic failed
-      if (role === 'patient') {
-        const hasAudio = pc.getTransceivers().some((t) => t.sender.track?.kind === 'audio' || t.receiver.track?.kind === 'audio');
-        const hasVideo = pc.getTransceivers().some((t) => t.sender.track?.kind === 'video' || t.receiver.track?.kind === 'video');
-        if (!hasAudio) pc.addTransceiver('audio', { direction: 'recvonly' });
-        if (!hasVideo) pc.addTransceiver('video', { direction: 'recvonly' });
+        stream.getTracks().forEach((track) => {
+          pc.addTrack(track, stream);
+        });
+      } catch (err: any) {
+        console.warn('[TeleConsult] Local media capture note:', err.message);
+        if (isMounted) {
+          setMediaError(
+            'Camera/Mic not detected or permission denied. Check browser permissions to enable live video.'
+          );
+        }
       }
     })();
 
     // Caller (Patient) creates WebRTC Offer once local media is ready
     if (role === 'patient') {
-      mediaReadyPromise.then(() => sendPatientOffer(false));
+      mediaReadyPromise.then(async () => {
+        if (!isMounted || pc.signalingState === 'closed') return;
+        try {
+          const offer = await pc.createOffer({
+            offerToReceiveAudio: true,
+            offerToReceiveVideo: true,
+          });
+          await pc.setLocalDescription(offer);
+          await cloudDb.updateConsultationSignal(consultationId, {
+            offer: { type: offer.type, sdp: offer.sdp },
+          });
+        } catch (offerErr) {
+          console.error('[WebRTC] Create offer error:', offerErr);
+        }
+      });
     }
 
     // Listen to consultation document for Offer / Answer / Call End / Patient End Request
@@ -386,21 +271,18 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
         return;
       }
 
-      if (role === 'doctor' && data.offer?.sdp && data.offer.sdp !== lastOfferSdp) {
-        lastOfferSdp = data.offer.sdp;
+      if (role === 'doctor' && data.offer && !remoteOfferApplied && !answerSent) {
+        remoteOfferApplied = true;
         await mediaReadyPromise;
         if (!isMounted || pc.signalingState === 'closed') return;
         try {
-          if (pc.signalingState !== 'stable') {
-            await pc.setLocalDescription({ type: 'rollback' } as any).catch(() => {});
-          }
           await pc.setRemoteDescription(new RTCSessionDescription(data.offer));
           await flushPendingCandidates();
           const answer = await pc.createAnswer();
           await pc.setLocalDescription(answer);
+          answerSent = true;
           await cloudDb.updateConsultationSignal(consultationId, {
             answer: { type: answer.type, sdp: answer.sdp },
-            answerEpoch: data.offerEpoch || null,
             status: 'in_progress',
           });
         } catch (sigErr) {
@@ -408,14 +290,8 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
         }
       }
 
-      if (
-        role === 'patient' &&
-        data.answer?.sdp &&
-        data.answer.sdp !== lastAnswerSdp &&
-        pc.signalingState === 'have-local-offer' &&
-        (!data.offerEpoch || !data.answerEpoch || data.answerEpoch === currentOfferEpoch)
-      ) {
-        lastAnswerSdp = data.answer.sdp;
+      if (role === 'patient' && data.answer && !remoteAnswerApplied) {
+        remoteAnswerApplied = true;
         try {
           await pc.setRemoteDescription(new RTCSessionDescription(data.answer));
           await flushPendingCandidates();
@@ -508,7 +384,7 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
     setInputMessage('');
 
     try {
-      await consultationApi.sendMessage(consultationId, content, role);
+      await consultationApi.sendMessage(consultationId, content);
     } catch (err) {
       console.error('Failed to send message:', err);
     }
@@ -546,28 +422,6 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
     } catch (err) {
       console.error('Error dismissing end request:', err);
     }
-  };
-
-  // Patient Force Quit: immediately stops media, closes peer connection, ends session, and exits
-  const handleForceQuit = async () => {
-    const confirmed = window.confirm(
-      'Force quit this call immediately? Your audio/video will disconnect and the consultation window will close.'
-    );
-    if (!confirmed) return;
-
-    if (localStreamRef.current) {
-      localStreamRef.current.getTracks().forEach((t) => t.stop());
-    }
-    if (peerConnectionRef.current && peerConnectionRef.current.signalingState !== 'closed') {
-      peerConnectionRef.current.close();
-    }
-    try {
-      await consultationApi.end(consultationId);
-    } catch (err) {
-      console.error('Force quit end error:', err);
-    }
-    setCallEnded(true);
-    onClose();
   };
 
   // Add Medication Row (Doctor)
@@ -709,16 +563,10 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
             <Button
               variant="outline"
               size="sm"
-              onClick={
-                callEnded
-                  ? onClose
-                  : role === 'patient'
-                  ? handleForceQuit
-                  : handleEndCall
-              }
+              onClick={callEnded || (role === 'patient' && endRequestedByPatient) ? onClose : handleEndCall}
               className="text-xs"
             >
-              {callEnded ? 'Close' : role === 'patient' ? 'Force quit' : 'Exit window'}
+              {callEnded ? 'Close' : role === 'patient' && endRequestedByPatient ? 'Force exit' : 'Exit window'}
             </Button>
           </div>
         </div>
@@ -757,17 +605,8 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
         )}
 
         {endRequestedByPatient && !callEnded && role === 'patient' && (
-          <div className="px-4 py-2 bg-amber-50 border-b border-amber-200 text-amber-900 text-[12px] font-medium flex items-center justify-between gap-3">
-            <span>
-              End-call request sent to {doctorName}. Waiting for the doctor to end the consultation.
-            </span>
-            <button
-              type="button"
-              onClick={handleForceQuit}
-              className="px-2.5 py-1 rounded-md bg-red-600 hover:bg-red-700 text-white text-[11px] font-medium shrink-0 cursor-pointer border-0"
-            >
-              Force quit now
-            </button>
+          <div className="px-4 py-2 bg-amber-50 border-b border-amber-200 text-amber-900 text-[12px] font-medium">
+            End-call request sent to {doctorName}. Waiting for the doctor to end the consultation.
           </div>
         )}
 
@@ -802,14 +641,8 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
                   <div className="text-[12px] text-slate-400 mt-0.5">
                     {role === 'doctor' ? patientDetails : doctorSpecialty}
                   </div>
-                  <div className="mt-3 text-[11px] text-slate-300 bg-black/40 px-3 py-1 rounded-full border border-white/10">
-                    {connectionStatus === 'connected'
-                      ? 'Connected · waiting for peer camera...'
-                      : connectionStatus === 'reconnecting'
-                      ? 'Reconnecting encrypted stream...'
-                      : connectionStatus === 'failed'
-                      ? 'ICE connection interrupted · retrying...'
-                      : 'Connecting encrypted video...'}
+                  <div className="mt-3 text-[11px] text-slate-400 bg-black/40 px-3 py-1 rounded-full border border-white/10">
+                    Connecting encrypted video...
                   </div>
                 </div>
               )}
@@ -847,7 +680,7 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
             </div>
 
             {/* Bottom Call Action Toolbar */}
-            <div className="pt-3 flex items-center justify-between gap-2 flex-wrap">
+            <div className="pt-3 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -876,7 +709,7 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
                 </button>
               </div>
 
-              {/* Doctor ends call; Patient can request end-call or Force quit */}
+              {/* Doctor ends call; Patient sends end-call request to Doctor */}
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -889,20 +722,10 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
                     {role === 'doctor'
                       ? 'End consultation'
                       : endRequestedByPatient
-                      ? 'End request sent'
+                      ? 'End request sent to doctor'
                       : 'Request to end call'}
                   </span>
                 </button>
-
-                {role === 'patient' && !callEnded && (
-                  <button
-                    type="button"
-                    onClick={handleForceQuit}
-                    className="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-red-700 text-slate-100 border border-slate-600 hover:border-red-500 text-[13px] font-medium transition-colors cursor-pointer"
-                  >
-                    Force quit
-                  </button>
-                )}
               </div>
             </div>
           </div>
@@ -910,14 +733,14 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
           {/* Right Column: Dynamic Workspace (Chat, Prescription, Patient Summary) */}
           <div className="w-full md:w-5/12 lg:w-1/3 flex flex-col bg-white border-l border-[#E8ECF3]">
             
-            {/* Tabs Header: Only Chat & Prescription */}
+            {/* Tabs Header */}
             <div className="flex border-b border-[#E8ECF3] bg-[#F8FAFC]">
               <button
                 type="button"
                 onClick={() => setActiveTab('video')}
-                className={`flex-1 py-2.5 text-[12px] font-medium border-b-2 text-center transition-colors cursor-pointer ${
+                className={`flex-1 py-2.5 text-[12px] font-medium border-b-2 text-center transition-colors ${
                   activeTab === 'video'
-                    ? 'border-[#FF5C00] text-[#FF5C00] bg-white'
+                    ? 'border-[#2563EB] text-[#2563EB] bg-white'
                     : 'border-transparent text-[#64748B] hover:text-[#0F172A]'
                 }`}
               >
@@ -928,15 +751,27 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setActiveTab('rx')}
-                  className={`flex-1 py-2.5 text-[12px] font-medium border-b-2 text-center transition-colors cursor-pointer ${
+                  className={`flex-1 py-2.5 text-[12px] font-medium border-b-2 text-center transition-colors ${
                     activeTab === 'rx'
-                      ? 'border-[#FF5C00] text-[#FF5C00] bg-white'
+                      ? 'border-[#2563EB] text-[#2563EB] bg-white'
                       : 'border-transparent text-[#64748B] hover:text-[#0F172A]'
                   }`}
                 >
                   Issue e-Rx
                 </button>
               )}
+
+              <button
+                type="button"
+                onClick={() => setActiveTab('summary')}
+                className={`flex-1 py-2.5 text-[12px] font-medium border-b-2 text-center transition-colors ${
+                  activeTab === 'summary'
+                    ? 'border-[#2563EB] text-[#2563EB] bg-white'
+                    : 'border-transparent text-[#64748B] hover:text-[#0F172A]'
+                }`}
+              >
+                Clinical context
+              </button>
             </div>
 
             {/* Tab 1: Live In-Call Chat */}

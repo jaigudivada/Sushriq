@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { PageContainer } from '../../components/layout/PageContainer';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../../components/ui/Card';
@@ -6,7 +6,6 @@ import { Button } from '../../components/ui/Button';
 import { Chip } from '../../components/ui/Chip';
 import { Dialog } from '../../components/ui/Dialog';
 import { patientApi } from '../../lib/api';
-import { useAuth } from '../../context/AuthContext';
 import {
   EMERGENCY_PATIENT_RECORDS,
   EmergencyPatientRecord,
@@ -27,8 +26,6 @@ import {
 } from 'lucide-react';
 
 export default function EmergencyPassportPage() {
-  const { user } = useAuth();
-  const isPatientUser = user?.role === 'patient';
   const [selectedRecord, setSelectedRecord] = useState<EmergencyPatientRecord>(
     EMERGENCY_PATIENT_RECORDS[0]
   );
@@ -36,48 +33,8 @@ export default function EmergencyPassportPage() {
   const [doctorOverrideActive, setDoctorOverrideActive] = useState(false);
   const [showFhirExportModal, setShowFhirExportModal] = useState(false);
 
-  useEffect(() => {
-    if (!isPatientUser) return;
-    let active = true;
-    (async () => {
-      try {
-        const me = await patientApi.getMe();
-        if (!active || !me) return;
-        const passport = await patientApi.lookupPassport(me.opNumber || me.phone || me.id);
-        if (!active) return;
-        const source = passport || me;
-        setSelectedRecord({
-          name: source.name,
-          age: source.age,
-          gender: source.gender,
-          bloodGroup: source.bloodGroup,
-          universalHealthId: source.universalHealthId,
-          opNumber: source.opNumber || 'OP-LIVE-2026',
-          phone: source.phone,
-          severeAllergies:
-            passport?.severeAllergies ||
-            (source.allergies || []).map((a: any) =>
-              typeof a === 'string' ? a : `${a.allergen} (${a.severity} — ${a.reaction})`
-            ),
-          activeMedications: passport?.activeMedications || [],
-          recentHospitalAdmissions: passport?.recentHospitalAdmissions || [],
-          implantedDevices: source.implantedDevices || [],
-          emergencyContact: source.emergencyContact,
-          insuranceCoverage: 'Ayushman Bharat PM-JAY / Private Verified',
-          lastUpdated: 'Live Database Sync',
-        });
-      } catch (err) {
-        console.warn('Patient passport load note:', err);
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, [isPatientUser, user?.id]);
-
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isPatientUser) return;
     const query = searchOpInput.trim();
     if (!query) return;
 
@@ -170,41 +127,37 @@ export default function EmergencyPassportPage() {
           subtitle="Eliminate medical blindspots during hospital transfers with verified allergies, active drug regimens, and cross-hospital history."
         />
 
-        {/* Demo Record Chips (Staff only) */}
-        {!isPatientUser && (
-          <div className="flex flex-wrap items-center gap-2 pt-1 border-b border-border pb-6">
-            <span className="text-13 text-muted mr-1">Demo records:</span>
-            {EMERGENCY_PATIENT_RECORDS.map((rec) => (
-              <Chip
-                key={rec.opNumber}
-                active={selectedRecord.opNumber === rec.opNumber}
-                onClick={() => setSelectedRecord(rec)}
-              >
-                {rec.name} ({rec.opNumber})
-              </Chip>
-            ))}
-          </div>
-        )}
+        {/* Demo Record Chips */}
+        <div className="flex flex-wrap items-center gap-2 pt-1 border-b border-border pb-6">
+          <span className="text-13 text-muted mr-1">Demo records:</span>
+          {EMERGENCY_PATIENT_RECORDS.map((rec) => (
+            <Chip
+              key={rec.opNumber}
+              active={selectedRecord.opNumber === rec.opNumber}
+              onClick={() => setSelectedRecord(rec)}
+            >
+              {rec.name} ({rec.opNumber})
+            </Chip>
+          ))}
+        </div>
 
         {/* Search & Actions Bar */}
         <Card className="p-4 sm:p-5 space-y-4">
-          {!isPatientUser && (
-            <form onSubmit={handleSearch} className="flex flex-col sm:flex-row gap-2.5">
-              <div className="relative flex-1">
-                <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
-                <input
-                  type="text"
-                  placeholder="Lookup by OP number, ABHA ID, phone, or patient name..."
-                  value={searchOpInput}
-                  onChange={(e) => setSearchOpInput(e.target.value)}
-                  className="w-full h-11 pl-10 pr-4 text-14 rounded-md border border-border bg-canvas text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent"
-                />
-              </div>
-              <Button type="submit" className="h-11 shrink-0">
-                Emergency lookup
-              </Button>
-            </form>
-          )}
+          <form onSubmit={handleSearch} className="flex flex-col sm:flex-row gap-2.5">
+            <div className="relative flex-1">
+              <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
+              <input
+                type="text"
+                placeholder="Lookup by OP number, ABHA ID, phone, or patient name..."
+                value={searchOpInput}
+                onChange={(e) => setSearchOpInput(e.target.value)}
+                className="w-full h-11 pl-10 pr-4 text-14 rounded-md border border-border bg-canvas text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent"
+              />
+            </div>
+            <Button type="submit" className="h-11 shrink-0">
+              Emergency lookup
+            </Button>
+          </form>
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-border text-13 text-muted">
             <div className="flex items-center gap-2">
