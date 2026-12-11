@@ -40,6 +40,7 @@ export const AppFooter: React.FC = () => {
         { to: '/emergency-passport', label: 'Emergency passport' },
         { to: '/pharmacy-comparison', label: 'Medicine prices' },
         { to: '/blood-bank', label: 'Blood bank' },
+        { to: '/ambulance-services', label: 'Ambulance' },
       ];
     }
     return [
@@ -47,6 +48,7 @@ export const AppFooter: React.FC = () => {
       { to: '/tele-specialists', label: 'Tele-specialists' },
       { to: '/pharmacy-comparison', label: 'Medicine prices' },
       { to: '/blood-bank', label: 'Blood bank' },
+      { to: '/ambulance-services', label: 'Ambulance' },
     ];
   })();
 

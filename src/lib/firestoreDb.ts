@@ -27,6 +27,7 @@ import {
   BloodRequestRecord,
   SEED_BLOOD_DONORS,
 } from './bloodBankData';
+import { AmbulanceBookingRecord } from './ambulanceData';
 
 let seedPromise: Promise<void> | null = null;
 
@@ -653,6 +654,75 @@ export const cloudDb = {
     }
     if (hasFirebaseAuth()) {
       await updateDoc(doc(firestoreDb, 'blood_requests', sanitizeId(id)), { status }).catch(() => {});
+    }
+  },
+
+  // -------------------------------------------------------------
+  // AMBULANCE SERVICES: Dispatch Bookings (Firestore + LocalStorage)
+  // -------------------------------------------------------------
+  async getAmbulanceRequests(): Promise<AmbulanceBookingRecord[]> {
+    const localKey = 'sushriq_ambulance_requests_v1';
+    const readLocal = (): AmbulanceBookingRecord[] => {
+      try {
+        const raw = localStorage.getItem(localKey);
+        return raw ? JSON.parse(raw) : [];
+      } catch {
+        return [];
+      }
+    };
+
+    if (!hasFirebaseAuth()) {
+      return readLocal();
+    }
+
+    try {
+      const snap = await getDocs(collection(firestoreDb, 'ambulance_requests'));
+      const list = snap.docs
+        .map((d) => d.data() as AmbulanceBookingRecord)
+        .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+      localStorage.setItem(localKey, JSON.stringify(list));
+      return list;
+    } catch {
+      return readLocal();
+    }
+  },
+
+  async createAmbulanceRequest(booking: AmbulanceBookingRecord): Promise<AmbulanceBookingRecord> {
+    const localKey = 'sushriq_ambulance_requests_v1';
+    try {
+      const raw = localStorage.getItem(localKey);
+      const list: AmbulanceBookingRecord[] = raw ? JSON.parse(raw) : [];
+      list.unshift(booking);
+      localStorage.setItem(localKey, JSON.stringify(list));
+    } catch {
+      // ignore
+    }
+    if (hasFirebaseAuth()) {
+      await setDoc(doc(firestoreDb, 'ambulance_requests', sanitizeId(booking.id)), booking).catch(() => {});
+    }
+    return booking;
+  },
+
+  async updateAmbulanceRequestStatus(
+    id: string,
+    status: 'dispatched' | 'en_route' | 'completed' | 'cancelled'
+  ): Promise<void> {
+    const localKey = 'sushriq_ambulance_requests_v1';
+    try {
+      const raw = localStorage.getItem(localKey);
+      if (raw) {
+        const list: AmbulanceBookingRecord[] = JSON.parse(raw);
+        const item = list.find((r) => r.id === id);
+        if (item) {
+          item.status = status;
+          localStorage.setItem(localKey, JSON.stringify(list));
+        }
+      }
+    } catch {
+      // ignore
+    }
+    if (hasFirebaseAuth()) {
+      await updateDoc(doc(firestoreDb, 'ambulance_requests', sanitizeId(id)), { status }).catch(() => {});
     }
   },
 };

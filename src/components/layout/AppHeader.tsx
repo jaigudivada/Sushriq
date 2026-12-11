@@ -63,6 +63,7 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
         },
         { to: '/pharmacy-comparison', label: 'Medicine prices', active: location.pathname.startsWith('/pharmacy') },
         { to: '/blood-bank', label: 'Blood bank', active: location.pathname.startsWith('/blood-bank') },
+        { to: '/ambulance-services', label: 'Ambulance', active: location.pathname.startsWith('/ambulance') },
       ];
     }
     // Anonymous public navigation (no Emergency Passport before login)
@@ -71,6 +72,7 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
       { to: '/tele-specialists', label: 'Tier-2/3 specialists', active: location.pathname.startsWith('/tele') },
       { to: '/pharmacy-comparison', label: 'Medicine prices', active: location.pathname.startsWith('/pharmacy') },
       { to: '/blood-bank', label: 'Blood bank', active: location.pathname.startsWith('/blood-bank') },
+      { to: '/ambulance-services', label: 'Ambulance', active: location.pathname.startsWith('/ambulance') },
     ];
   })();
 

@@ -20,6 +20,7 @@ import {
   FileText,
   Eye,
   Droplets,
+  Ambulance,
 } from 'lucide-react';
 
 export default function PatientDashboard() {
@@ -183,7 +184,7 @@ export default function PatientDashboard() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {/* Option 1 */}
             <Link
               to="/pricing-transparency"
@@ -270,6 +271,24 @@ export default function PatientDashboard() {
               </p>
               <div className="mt-3 flex items-center text-12 font-medium text-[#2563EB] gap-1">
                 <span>Find or donate</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </div>
+            </Link>
+
+            {/* Option 6 */}
+            <Link
+              to="/ambulance-services"
+              className="p-4 bg-white rounded-xl border border-[#E8ECF3] hover:border-blue-300 hover:bg-[#F8FAFC] transition-colors no-underline block shadow-sm"
+            >
+              <div className="flex items-center justify-between mb-2">
+                <h3 className="text-14 font-semibold text-[#0F172A]">Ambulance services</h3>
+                <Ambulance className="w-4 h-4 text-[#94A3B8]" />
+              </div>
+              <p className="text-13 text-[#64748B] line-clamp-2">
+                Local hospital ambulances or private inter-city ICU ambulances for long transfers.
+              </p>
+              <div className="mt-3 flex items-center text-12 font-medium text-[#2563EB] gap-1">
+                <span>Dispatch ambulance</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </div>
             </Link>

@@ -124,5 +124,14 @@ service cloud.firestore {
         && isNonEmptyString(request.resource.data.targetName);
       allow delete: if false;
     }
+
+    // Location-based & inter-city ambulance dispatch bookings
+    match /ambulance_requests/{bookingId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn()
+        && isNonEmptyString(request.resource.data.pickupCity)
+        && isNonEmptyString(request.resource.data.destinationHospital);
+      allow delete: if false;
+    }
   }
 }

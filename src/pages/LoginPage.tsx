@@ -25,7 +25,7 @@ export default function LoginPage() {
       };
       const roleHome = roleHomeMap[user.role] || '/';
       const roleAllowedSharedPaths: Record<string, string[]> = {
-        patient: ['/profile', '/pricing-transparency', '/tele-specialists', '/emergency-passport', '/pharmacy-comparison', '/blood-bank'],
+        patient: ['/profile', '/pricing-transparency', '/tele-specialists', '/emergency-passport', '/pharmacy-comparison', '/blood-bank', '/ambulance-services'],
         doctor: ['/profile', '/emergency-passport'],
         receptionist: ['/profile'],
         hospital_admin: ['/profile'],
