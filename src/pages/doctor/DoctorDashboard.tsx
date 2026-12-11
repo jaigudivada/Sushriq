@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { PageContainer } from '../../components/layout/PageContainer';
 import { DoctorQueue } from '../../components/doctor/DoctorQueue';
 import { PatientRecordViewer } from '../../components/doctor/PatientRecordViewer';
@@ -21,7 +21,6 @@ export default function DoctorDashboard() {
   const [incomingCall, setIncomingCall] = useState<any | null>(null);
   const [activeConsultation, setActiveConsultation] = useState<any | null>(null);
   const [isProcessingCall, setIsProcessingCall] = useState(false);
-  const seenCallIdsRef = useRef<Set<string>>(new Set());
 
   // 1. Fetch Doctor Profile
   useEffect(() => {
@@ -46,23 +45,9 @@ export default function DoctorDashboard() {
       user.id,
       (calls) => {
         setWaitingCalls(calls);
-        const now = Date.now();
-        const latestRequested = calls.find((c) => {
-          if (c.status !== 'requested') return false;
-          if (seenCallIdsRef.current.has(c.id)) return false;
-          const createdMs = Date.parse(c.createdAt || '');
-          return Number.isFinite(createdMs) && now - createdMs <= 2 * 60 * 1000;
-        });
-
+        const latestRequested = calls.find((c) => c.status === 'requested');
         if (latestRequested && (!activeConsultation || activeConsultation.id !== latestRequested.id)) {
-          seenCallIdsRef.current.add(latestRequested.id);
-          setIncomingCall(latestRequested);
-        } else {
-          setIncomingCall((prev: any) => {
-            if (!prev) return null;
-            const stillRequested = calls.some((c) => c.id === prev.id && c.status === 'requested');
-            return stillRequested ? prev : null;
-          });
+          setIncomingCall((prev: any) => prev || latestRequested);
         }
       },
       user.email

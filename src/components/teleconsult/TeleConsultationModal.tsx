@@ -176,10 +176,17 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
     });
     peerConnectionRef.current = pc;
 
+    const remoteStream = new MediaStream();
+
     pc.ontrack = (event) => {
-      if (remoteVideoRef.current && event.streams[0]) {
-        remoteVideoRef.current.srcObject = event.streams[0];
+      if (event.track) {
+        remoteStream.addTrack(event.track);
+      }
+      if (remoteVideoRef.current) {
+        remoteVideoRef.current.srcObject = remoteStream;
         remoteVideoRef.current.play().catch(() => {});
+      }
+      if (event.track.kind === 'video') {
         setRemoteStreamActive(true);
       }
     };

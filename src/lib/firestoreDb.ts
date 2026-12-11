@@ -285,7 +285,6 @@ export const cloudDb = {
 
   async addRecord(record: LocalRecord): Promise<void> {
     localDb.addRecord(record);
-    await firebaseAuth.authStateReady();
     if (!hasFirebaseAuth()) return;
     await setDoc(doc(firestoreDb, 'records', sanitizeId(record.id)), record);
   },
@@ -308,7 +307,6 @@ export const cloudDb = {
 
   async addPrescription(rx: LocalPrescription): Promise<void> {
     localDb.addPrescription(rx);
-    await firebaseAuth.authStateReady();
     if (!hasFirebaseAuth()) return;
     await setDoc(doc(firestoreDb, 'prescriptions', sanitizeId(rx.id)), rx);
   },
@@ -326,7 +324,6 @@ export const cloudDb = {
 
   async addConsultation(c: any): Promise<any> {
     localDb.addConsultation(c);
-    await firebaseAuth.authStateReady();
     if (hasFirebaseAuth()) {
       await setDoc(doc(firestoreDb, 'consultations', sanitizeId(c.id)), c);
     }
@@ -334,7 +331,6 @@ export const cloudDb = {
   },
 
   async updateConsultationStatus(id: string, status: string, extra?: Record<string, any>): Promise<void> {
-    await firebaseAuth.authStateReady();
     if (!hasFirebaseAuth()) return;
     await updateDoc(doc(firestoreDb, 'consultations', sanitizeId(id)), { status, ...(extra || {}) });
   },
@@ -356,7 +352,6 @@ export const cloudDb = {
 
   async addMessage(msg: any): Promise<any> {
     localDb.addMessage(msg);
-    await firebaseAuth.authStateReady();
     if (hasFirebaseAuth()) {
       await setDoc(doc(firestoreDb, 'consultation_messages', sanitizeId(msg.id)), msg);
     }
@@ -388,15 +383,9 @@ export const cloudDb = {
       unsubSnapshot = onSnapshot(
         q,
         (snap) => {
-          const now = Date.now();
-          const maxAgeMs = 15 * 60 * 1000; // 15 minutes
           const all = snap.docs
             .map((d) => d.data())
             .filter((c: any) => {
-              const createdMs = Date.parse(c.createdAt || '');
-              if (!Number.isFinite(createdMs) || now - createdMs > maxAgeMs) {
-                return false;
-              }
               if (!doctorId && !normEmail) return true;
               const matchId = c.doctorId === doctorId || c.doctorUserId === doctorId;
               const matchEmail = normEmail && c.doctorEmail?.toLowerCase() === normEmail;
@@ -439,7 +428,7 @@ export const cloudDb = {
   },
 
   async updateConsultationSignal(consultationId: string, patch: Record<string, any>): Promise<void> {
-    await firebaseAuth.authStateReady();
+    await firebaseAuth.authStateReady().catch(() => {});
     if (!hasFirebaseAuth()) return;
     const ref = doc(firestoreDb, 'consultations', sanitizeId(consultationId));
     await setDoc(ref, patch, { merge: true });
@@ -450,7 +439,7 @@ export const cloudDb = {
     role: 'patient' | 'doctor',
     candidate: RTCIceCandidateInit
   ): Promise<void> {
-    await firebaseAuth.authStateReady();
+    await firebaseAuth.authStateReady().catch(() => {});
     if (!hasFirebaseAuth()) return;
     const subCol = role === 'patient' ? 'callerCandidates' : 'calleeCandidates';
     await addDoc(
@@ -466,7 +455,6 @@ export const cloudDb = {
   ): () => void {
     let unsubSnapshot: (() => void) | null = null;
     const remoteSubCol = role === 'patient' ? 'calleeCandidates' : 'callerCandidates';
-
     const unsubAuth = firebaseAuth.onAuthStateChanged((fbUser) => {
       if (unsubSnapshot) {
         unsubSnapshot();
@@ -485,7 +473,6 @@ export const cloudDb = {
         () => {}
       );
     });
-
     return () => {
       unsubAuth();
       if (unsubSnapshot) unsubSnapshot();
@@ -494,7 +481,6 @@ export const cloudDb = {
 
   subscribeConsultationMessages(consultationId: string, onMessages: (msgs: any[]) => void): () => void {
     let unsubSnapshot: (() => void) | null = null;
-
     const unsubAuth = firebaseAuth.onAuthStateChanged((fbUser) => {
       if (unsubSnapshot) {
         unsubSnapshot();
@@ -516,7 +502,6 @@ export const cloudDb = {
         () => {}
       );
     });
-
     return () => {
       unsubAuth();
       if (unsubSnapshot) unsubSnapshot();

@@ -722,53 +722,21 @@ export const consultationApi = {
     advice?: string;
     followUpDate?: string;
   }) {
-    const consultations = await cloudDb.getConsultations().catch(() => []);
-    const consult = consultations.find((c: any) => c.id === id);
-    const session = localDb.getSession();
-
-    const patientId = consult?.patientId || 'pat-rahul';
-    const doctorId = consult?.doctorId || session?.user?.id || 'doc-vikram';
-    const doctorName = consult?.doctorName || session?.user?.name || 'Attending Physician';
-    const now = new Date().toISOString();
     const rxNumber = `RX-2026-${Math.floor(1000 + Math.random() * 9000)}`;
-
     const rx = {
       id: `rx-${Date.now()}`,
       consultationId: id,
-      patientId,
-      doctorId,
+      patientId: 'pat-rahul',
+      doctorId: 'doc-vikram',
       rxNumber,
       diagnosis: data.diagnosis,
       medications: data.medications,
       ...(data.advice ? { advice: data.advice } : {}),
       ...(data.followUpDate ? { followUpDate: data.followUpDate } : {}),
-      createdAt: now,
+      createdAt: new Date().toISOString(),
     };
     await cloudDb.addPrescription(rx);
-
-    // Also add directly to the patient's longitudinal medical history (records collection)
-    const medSummary = data.medications
-      .map((m) => `${m.name} ${m.dosage} (${m.frequency}, ${m.duration})`)
-      .join('; ');
-
-    await cloudDb.addRecord({
-      id: `rec-rx-${Date.now()}`,
-      patientId,
-      type: 'prescription',
-      title: `e-Prescription (${rxNumber}): ${data.diagnosis}`,
-      hospitalName: 'Sushriq Virtual Tele-Clinic',
-      doctorName,
-      vitals: {
-        rxNumber,
-        diagnosis: data.diagnosis,
-        medications: medSummary,
-        ...(data.advice ? { advice: data.advice } : {}),
-        ...(data.followUpDate ? { followUpDate: data.followUpDate } : {}),
-      },
-      createdAt: now,
-    });
-
-    return { message: 'Prescription issued and added to patient medical history', rxNumber, prescriptionId: rx.id };
+    return { message: 'Prescription issued', rxNumber, prescriptionId: rx.id };
   },
 };
 
