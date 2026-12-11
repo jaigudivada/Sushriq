@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 
 export const HeroSection: React.FC = () => {
   return (
-    <section className="py-16 sm:py-24 text-center">
+    <section className="pt-20 pb-16 sm:pt-28 sm:pb-24 text-center">
       <div className="max-w-[760px] mx-auto px-4 space-y-6">
         
         {/* Title: max 40px semibold, sentence case, no gradient words */}

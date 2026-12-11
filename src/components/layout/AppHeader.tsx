@@ -82,39 +82,38 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
   })();
 
   return (
-    <header className="sticky top-3 z-40 px-3 sm:px-6">
+    <header className="sticky top-5 z-40 px-3 sm:px-6">
       <GlassSurface
         width="100%"
         height={64}
         borderRadius={32}
-        refraction={false}
-        backgroundOpacity={0.78}
-        saturation={1.4}
-        blur={12}
+        distortionScale={-180}
+        displace={0.5}
+        backgroundOpacity={0.12}
+        saturation={1.2}
+        blur={11}
         className="max-w-[1180px] mx-auto"
       >
-        <div className="w-full px-3 sm:px-5 h-full flex items-center justify-between">
-        
-        {/* Brand */}
-        <div className="flex items-center space-x-8">
+        <div className="w-full px-4 sm:px-6 h-full flex items-center justify-between gap-4">
+          {/* Left: Brand Logo */}
           <Link to="/" className="flex items-center no-underline group shrink-0">
             <img
               src="/Sushriq Logo svg.svg"
               alt="Sushriq"
-              className="h-9 w-auto object-contain transition-transform group-hover:scale-105"
+              className="h-8 w-auto object-contain transition-transform group-hover:scale-105"
             />
           </Link>
 
-          {/* Center Navigation Links */}
-          <nav className="hidden md:flex items-center space-x-7 h-full">
+          {/* Center: Navigation Links */}
+          <nav className="hidden md:flex items-center justify-center gap-5 lg:gap-7 h-full">
             {navLinks.map((item) => (
               <Link
                 key={item.to}
                 to={item.to}
-                className={`relative flex items-center h-full text-[13px] font-semibold uppercase tracking-wider no-underline transition-colors ${
+                className={`relative flex items-center h-full whitespace-nowrap text-[12px] lg:text-[13px] font-semibold uppercase tracking-wider no-underline transition-colors ${
                   item.active
                     ? 'text-[#0A0A0C]'
-                    : 'text-[#64748B] hover:text-[#0A0A0C]'
+                    : 'text-[#475569] hover:text-[#0A0A0C]'
                 }`}
               >
                 <span>{item.label}</span>
@@ -124,50 +123,48 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
               </Link>
             ))}
           </nav>
-        </div>
 
-        {/* Right side controls */}
-        <div className="flex items-center space-x-3">
-          {isAuthenticated && user ? (
-            <div className="flex items-center space-x-3">
-              <div className="text-right hidden sm:block">
-                <span className="text-[14px] font-semibold text-[#0A0A0C] block leading-tight">{user.name}</span>
-                <span className="text-[11px] font-mono text-[#FF5C00] uppercase tracking-wider block">
-                  {user.role.replace('_', ' ')}
-                </span>
+          {/* Right: Account / Auth Controls */}
+          <div className="flex items-center gap-3 shrink-0">
+            {isAuthenticated && user ? (
+              <div className="flex items-center gap-3">
+                <div className="text-right hidden sm:block">
+                  <span className="text-[13px] font-semibold text-[#0A0A0C] block leading-tight whitespace-nowrap">{user.name}</span>
+                  <span className="text-[10px] font-mono text-[#FF5C00] uppercase tracking-wider block">
+                    {user.role.replace('_', ' ')}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="text-[12px] font-medium text-[#475569] hover:text-red-600 hover:bg-white/70 transition-colors py-1.5 px-3 rounded-full border border-[#E5E7EB] cursor-pointer whitespace-nowrap"
+                >
+                  Sign out
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="text-[13px] font-medium text-[#475569] hover:text-red-600 hover:bg-[#F8FAFC] transition-colors py-1.5 px-3 rounded-md border border-[#E5E7EB] cursor-pointer"
-              >
-                Sign out
-              </button>
-            </div>
-          ) : (
-            !isLogin && (
-              <Link
-                to="/login"
-                className="inline-flex items-center justify-center gap-1.5 text-[12px] font-bold uppercase tracking-wider text-white bg-[#FF5C00] hover:bg-[#E04F00] transition-colors h-9 px-4 rounded-md no-underline cursor-pointer shadow-xs"
-              >
-                <span>Sign in</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            )
-          )}
+            ) : (
+              !isLogin && (
+                <Link
+                  to="/login"
+                  className="inline-flex items-center justify-center gap-1.5 text-[12px] font-bold uppercase tracking-wider text-white bg-[#FF5C00] hover:bg-[#E04F00] transition-colors h-9 px-4 rounded-full no-underline cursor-pointer shadow-xs whitespace-nowrap"
+                >
+                  <span>Sign in</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              )
+            )}
 
-          {/* Mobile menu toggle */}
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="p-2 rounded-md border border-[#E5E7EB] text-[#475569] md:hidden hover:bg-[#F8FAFC] cursor-pointer"
-            aria-label="Toggle navigation menu"
-          >
-            {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
-          </button>
+            {/* Mobile menu toggle */}
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              className="p-2 rounded-full border border-[#E5E7EB] text-[#475569] md:hidden hover:bg-white/70 cursor-pointer"
+              aria-label="Toggle navigation menu"
+            >
+              {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            </button>
+          </div>
         </div>
-
-      </div>
       </GlassSurface>
 
       {/* Mobile Nav Dropdown */}
