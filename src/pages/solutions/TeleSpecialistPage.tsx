@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { PageContainer } from '../../components/layout/PageContainer';
 import { PageHeader } from '../../components/ui/PageHeader';
+import { Card } from '../../components/ui/Card';
 import { StatRow } from '../../components/ui/StatRow';
 import { Button } from '../../components/ui/Button';
 import { Chip } from '../../components/ui/Chip';
@@ -271,9 +272,9 @@ export default function TeleSpecialistPage() {
                     .join('') || 'DR';
 
                 return (
-                  <div
+                  <Card
                     key={doc.id}
-                    className="border border-[#E8ECF3] rounded-xl p-5 bg-white flex flex-col justify-between space-y-4 hover:border-[#CBD5E1] transition-colors"
+                    className="p-5 flex flex-col justify-between space-y-4"
                   >
                     {/* Doctor Header */}
                     <div className="space-y-3">
@@ -348,7 +349,7 @@ export default function TeleSpecialistPage() {
                         {doc.isOnline ? 'Connect video' : 'Doctor offline'}
                       </Button>
                     </div>
-                  </div>
+                  </Card>
                 );
               })}
             </div>

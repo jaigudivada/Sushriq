@@ -120,7 +120,7 @@ export default function PatientDashboard() {
     <PageContainer roleName="Patient">
       <div className="space-y-8 font-sans text-left">
         {/* Patient Demographic Banner */}
-        <div className="border border-[#E8ECF3] rounded-xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white shadow-sm">
+        <Card className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <div className="w-12 h-12 rounded-lg bg-[#F8FAFC] border border-[#E8ECF3] text-[#0F172A] flex items-center justify-center font-bold text-16 shrink-0">
               {initials}
@@ -175,7 +175,7 @@ export default function PatientDashboard() {
               Call history
             </Button>
           </div>
-        </div>
+        </Card>
 
         {/* Current Active Visit Status Card */}
         <VisitStatusCard session={activeSession} />
@@ -194,93 +194,98 @@ export default function PatientDashboard() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {/* Option 1 */}
-            <Link
-              to="/pricing-transparency"
-              className="p-4 bg-white rounded-xl border border-[#E8ECF3] hover:border-blue-300 hover:bg-[#F8FAFC] transition-colors no-underline block shadow-sm"
-            >
-              <div className="flex items-center justify-between mb-2">
-                <h3 className="text-14 font-semibold text-[#0F172A]">Procedure pricing</h3>
-                <Scale className="w-4 h-4 text-[#94A3B8]" />
-              </div>
-              <p className="text-13 text-[#64748B] line-clamp-2">
-                Standardized surgery rates, hospital tiers, and bill item price-gouging auditor.
-              </p>
-              <div className="mt-3 flex items-center text-12 font-medium text-[#2563EB] gap-1">
-                <span>Check prices</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </div>
+            <Link to="/pricing-transparency" className="no-underline block h-full">
+              <Card interactive className="p-5 flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <h3 className="text-14 font-semibold text-[#0F172A]">Procedure pricing</h3>
+                    <Scale className="w-4 h-4 text-[#94A3B8]" />
+                  </div>
+                  <p className="text-13 text-[#64748B] line-clamp-2">
+                    Standardized surgery rates, hospital tiers, and bill item price-gouging auditor.
+                  </p>
+                </div>
+                <div className="mt-3 flex items-center text-12 font-medium text-[#2563EB] gap-1">
+                  <span>Check prices</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </div>
+              </Card>
             </Link>
 
             {/* Option 2 */}
-            <Link
-              to="/tele-specialists"
-              className="p-4 bg-white rounded-xl border border-[#E8ECF3] hover:border-blue-300 hover:bg-[#F8FAFC] transition-colors no-underline block shadow-sm"
-            >
-              <div className="flex items-center justify-between mb-2">
-                <h3 className="text-14 font-semibold text-[#0F172A]">Tier-2/3 specialists</h3>
-                <Stethoscope className="w-4 h-4 text-[#94A3B8]" />
-              </div>
-              <p className="text-13 text-[#64748B] line-clamp-2">
-                Direct tele-consults with metro super-specialists in minutes, eliminating long travel.
-              </p>
-              <div className="mt-3 flex items-center text-12 font-medium text-[#2563EB] gap-1">
-                <span>Book slot</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </div>
+            <Link to="/tele-specialists" className="no-underline block h-full">
+              <Card interactive className="p-5 flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <h3 className="text-14 font-semibold text-[#0F172A]">Tier-2/3 specialists</h3>
+                    <Stethoscope className="w-4 h-4 text-[#94A3B8]" />
+                  </div>
+                  <p className="text-13 text-[#64748B] line-clamp-2">
+                    Direct tele-consults with metro super-specialists in minutes, eliminating long travel.
+                  </p>
+                </div>
+                <div className="mt-3 flex items-center text-12 font-medium text-[#2563EB] gap-1">
+                  <span>Book slot</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </div>
+              </Card>
             </Link>
 
             {/* Option 4 */}
-            <Link
-              to="/pharmacy-comparison"
-              className="p-4 bg-white rounded-xl border border-[#E8ECF3] hover:border-blue-300 hover:bg-[#F8FAFC] transition-colors no-underline block shadow-sm"
-            >
-              <div className="flex items-center justify-between mb-2">
-                <h3 className="text-14 font-semibold text-[#0F172A]">Medicine prices</h3>
-                <Pill className="w-4 h-4 text-[#94A3B8]" />
-              </div>
-              <p className="text-13 text-[#64748B] line-clamp-2">
-                Real-time pharmacy comparison and bioequivalent generic alternatives saving 70-90%.
-              </p>
-              <div className="mt-3 flex items-center text-12 font-medium text-[#2563EB] gap-1">
-                <span>Compare prices</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </div>
+            <Link to="/pharmacy-comparison" className="no-underline block h-full">
+              <Card interactive className="p-5 flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <h3 className="text-14 font-semibold text-[#0F172A]">Medicine prices</h3>
+                    <Pill className="w-4 h-4 text-[#94A3B8]" />
+                  </div>
+                  <p className="text-13 text-[#64748B] line-clamp-2">
+                    Real-time pharmacy comparison and bioequivalent generic alternatives saving 70-90%.
+                  </p>
+                </div>
+                <div className="mt-3 flex items-center text-12 font-medium text-[#2563EB] gap-1">
+                  <span>Compare prices</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </div>
+              </Card>
             </Link>
 
             {/* Option 5 */}
-            <Link
-              to="/blood-bank"
-              className="p-4 bg-white rounded-xl border border-[#E8ECF3] hover:border-blue-300 hover:bg-[#F8FAFC] transition-colors no-underline block shadow-sm"
-            >
-              <div className="flex items-center justify-between mb-2">
-                <h3 className="text-14 font-semibold text-[#0F172A]">Blood bank</h3>
-                <Droplets className="w-4 h-4 text-[#94A3B8]" />
-              </div>
-              <p className="text-13 text-[#64748B] line-clamp-2">
-                Search blood bank stock by city, donate blood, or request from registered donors.
-              </p>
-              <div className="mt-3 flex items-center text-12 font-medium text-[#2563EB] gap-1">
-                <span>Find or donate</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </div>
+            <Link to="/blood-bank" className="no-underline block h-full">
+              <Card interactive className="p-5 flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <h3 className="text-14 font-semibold text-[#0F172A]">Blood bank</h3>
+                    <Droplets className="w-4 h-4 text-[#94A3B8]" />
+                  </div>
+                  <p className="text-13 text-[#64748B] line-clamp-2">
+                    Search blood bank stock by city, donate blood, or request from registered donors.
+                  </p>
+                </div>
+                <div className="mt-3 flex items-center text-12 font-medium text-[#2563EB] gap-1">
+                  <span>Find or donate</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </div>
+              </Card>
             </Link>
 
             {/* Option 6 */}
-            <Link
-              to="/ambulance-services"
-              className="p-4 bg-white rounded-xl border border-[#E8ECF3] hover:border-blue-300 hover:bg-[#F8FAFC] transition-colors no-underline block shadow-sm"
-            >
-              <div className="flex items-center justify-between mb-2">
-                <h3 className="text-14 font-semibold text-[#0F172A]">Ambulance services</h3>
-                <Ambulance className="w-4 h-4 text-[#94A3B8]" />
-              </div>
-              <p className="text-13 text-[#64748B] line-clamp-2">
-                Local hospital ambulances or private inter-city ICU ambulances for long transfers.
-              </p>
-              <div className="mt-3 flex items-center text-12 font-medium text-[#2563EB] gap-1">
-                <span>Dispatch ambulance</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </div>
+            <Link to="/ambulance-services" className="no-underline block h-full">
+              <Card interactive className="p-5 flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <h3 className="text-14 font-semibold text-[#0F172A]">Ambulance services</h3>
+                    <Ambulance className="w-4 h-4 text-[#94A3B8]" />
+                  </div>
+                  <p className="text-13 text-[#64748B] line-clamp-2">
+                    Local hospital ambulances or private inter-city ICU ambulances for long transfers.
+                  </p>
+                </div>
+                <div className="mt-3 flex items-center text-12 font-medium text-[#2563EB] gap-1">
+                  <span>Dispatch ambulance</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </div>
+              </Card>
             </Link>
           </div>
         </div>

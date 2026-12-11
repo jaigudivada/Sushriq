@@ -208,7 +208,7 @@ export default function ProcedurePricingPage() {
           <div className="lg:col-span-7 space-y-6">
             
             {/* Header info */}
-            <div className="border border-[#E8ECF3] rounded-xl p-6 bg-white space-y-6">
+            <Card className="p-6 space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-4 border-b border-[#E8ECF3]">
                 <div className="space-y-1">
                   <h2 className="text-[20px] font-semibold text-[#0F172A]">
@@ -348,7 +348,7 @@ export default function ProcedurePricingPage() {
                 </div>
               </div>
 
-            </div>
+            </Card>
 
             {/* Bill Item Auditor Tool: flat card */}
             <Card>

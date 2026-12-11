@@ -6,6 +6,7 @@ import { StaffManagement } from './tabs/StaffManagement';
 import { PatientsManagement } from './tabs/PatientsManagement';
 import { HospitalAdminStats } from './components/HospitalAdminStats';
 import { hospitalsApi, staffApi, queueApi } from '../../lib/api';
+import { Card } from '../../components/ui/Card';
 
 export const HospitalAdminDashboard: React.FC = () => {
   const { hospitalId } = useAuth();
@@ -44,7 +45,7 @@ export const HospitalAdminDashboard: React.FC = () => {
     <PageContainer roleName="Hospital Administrator">
       <div className="space-y-6 font-sans text-left">
         {/* Banner */}
-        <div className="border border-[#E8ECF3] rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white shadow-sm">
+        <Card className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-1">
             <h1 className="text-18 font-semibold text-[#0F172A]">Hospital administration portal</h1>
             <p className="text-13 text-[#64748B]">
@@ -60,7 +61,7 @@ export const HospitalAdminDashboard: React.FC = () => {
               </span>
             </div>
           )}
-        </div>
+        </Card>
 
         {/* Real-Time Facility Stats */}
         <HospitalAdminStats staff={staff} sessions={sessions} />

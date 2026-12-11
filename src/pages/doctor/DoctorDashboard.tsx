@@ -5,6 +5,7 @@ import { PatientRecordViewer } from '../../components/doctor/PatientRecordViewer
 import { TeleConsultationModal } from '../../components/teleconsult/TeleConsultationModal';
 import { Dialog } from '../../components/ui/Dialog';
 import { Button } from '../../components/ui/Button';
+import { Card } from '../../components/ui/Card';
 import { useAuth } from '../../context/AuthContext';
 import { doctorApi, consultationApi } from '../../lib/api';
 import { cloudDb } from '../../lib/firestoreDb';
@@ -108,7 +109,7 @@ export default function DoctorDashboard() {
     <PageContainer roleName="Doctor">
       <div className="space-y-6 font-sans text-left">
         {/* Banner with Doctor Details & Availability Switch */}
-        <div className="border border-[#E8ECF3] rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white shadow-sm">
+        <Card className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <h1 className="text-18 font-semibold text-[#0F172A]">
               OPD Physician Consultation Desk
@@ -146,10 +147,10 @@ export default function DoctorDashboard() {
               <span>{isAvailable ? 'Status: Online & Available' : 'Status: Offline / Busy'}</span>
             </button>
           </div>
-        </div>
+        </Card>
 
         {/* Persistent Waiting Tele-Consultation Calls Panel */}
-        <div className="border border-[#E5E7EB] rounded-xl p-5 bg-white space-y-3">
+        <Card className="p-5 space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <h2 className="text-[15px] font-semibold text-[#0A0A0C]">
@@ -165,7 +166,7 @@ export default function DoctorDashboard() {
           </div>
 
           {waitingCalls.length === 0 ? (
-            <div className="p-4 rounded-lg bg-[#F8FAFC] border border-[#E5E7EB] text-[13px] text-[#64748B]">
+            <div className="p-4 rounded-lg bg-[#F8FAFC]/80 border border-[#E5E7EB] text-[13px] text-[#64748B]">
               No one is currently waiting in a video call. Incoming requests will appear here automatically.
             </div>
           ) : (
@@ -173,7 +174,7 @@ export default function DoctorDashboard() {
               {waitingCalls.map((call) => (
                 <div
                   key={call.id}
-                  className="p-4 rounded-lg border border-[#E5E7EB] bg-[#F8FAFC] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  className="p-4 rounded-lg border border-[#E5E7EB] bg-[#F8FAFC]/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                 >
                   <div className="space-y-0.5">
                     <div className="text-[14px] font-semibold text-[#0A0A0C]">
@@ -206,7 +207,7 @@ export default function DoctorDashboard() {
               ))}
             </div>
           )}
-        </div>
+        </Card>
 
         {/* Content Section: Queue or Patient Detail */}
         <div>

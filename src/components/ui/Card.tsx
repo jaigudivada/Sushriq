@@ -32,7 +32,10 @@ export const Card: React.FC<CardProps> = ({
       interactive && 'cursor-pointer transition-all'
     )}
   >
-    <div className={clsx('w-full h-full', className)} {...props}>
+    <div
+      className={clsx('w-full h-full', className ? className.replace(/\bbg-white\b/g, '') : '')}
+      {...props}
+    >
       {children}
     </div>
   </GlassSurface>

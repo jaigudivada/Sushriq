@@ -5,6 +5,7 @@ import { ActiveQueueList } from '../../components/reception/ActiveQueueList';
 import { FileManagementPanel } from '../../components/reception/FileManagementPanel';
 import { useAuth } from '../../context/AuthContext';
 import { hospitalsApi } from '../../lib/api';
+import { Card } from '../../components/ui/Card';
 
 export default function ReceptionDashboard() {
   const { user, hospitalId: authHospitalId } = useAuth();
@@ -34,7 +35,7 @@ export default function ReceptionDashboard() {
     <PageContainer roleName="Receptionist">
       <div className="space-y-6 font-sans text-left">
         {/* Banner */}
-        <div className="border border-[#E8ECF3] rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white shadow-sm">
+        <Card className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-1">
             <h1 className="text-18 font-semibold text-[#0F172A]">Front Desk Reception</h1>
             <p className="text-13 text-[#64748B]">
@@ -57,7 +58,7 @@ export default function ReceptionDashboard() {
               </span>
             )}
           </div>
-        </div>
+        </Card>
 
         {/* 2-Column Grid Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">

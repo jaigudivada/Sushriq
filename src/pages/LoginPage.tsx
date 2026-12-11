@@ -3,6 +3,7 @@ import { Link, useNavigate, useLocation, useSearchParams } from 'react-router-do
 import { AppHeader } from '../components/layout/AppHeader';
 import { AppFooter } from '../components/layout/AppFooter';
 import { LoginPanel } from '../components/landing/LoginPanel';
+import { Card } from '../components/ui/Card';
 import { useAuth } from '../context/AuthContext';
 
 export default function LoginPage() {
@@ -69,9 +70,9 @@ export default function LoginPage() {
           </div>
 
           {/* Form wrapper - NO OVERLAYS */}
-          <div className="border border-[#E5E7EB] rounded-2xl p-5 sm:p-6 bg-white text-left shadow-xs">
+          <Card className="p-5 sm:p-6 text-left">
             <LoginPanel />
-          </div>
+          </Card>
         </div>
       </main>
 
