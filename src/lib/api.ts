@@ -11,6 +11,7 @@ import { uploadFileToCloudinary } from './cloudinary';
 import { firebaseAuth } from './firebaseAuth';
 import {
   signInWithEmailAndPassword,
+  signInAnonymously,
   sendPasswordResetEmail,
   signOut as firebaseSignOut,
   updatePassword,
@@ -138,6 +139,9 @@ export const authApi = {
     const clean = phone.replace(/\D/g, '').slice(-10);
     if (clean === '9876543210') {
       await signInWithEmailAndPassword(firebaseAuth, 'rahul.mehra@demo.in', 'Patient#Rahul2026!').catch(() => {});
+    }
+    if (!firebaseAuth.currentUser) {
+      await signInAnonymously(firebaseAuth).catch(() => {});
     }
     localDb.setSession(user, patient);
     return { user, patient: normalizePatient(patient), requiresRegistration: false };

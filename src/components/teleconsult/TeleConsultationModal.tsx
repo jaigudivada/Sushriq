@@ -57,6 +57,7 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
   const [videoDisabled, setVideoDisabled] = useState(false);
   const [mediaError, setMediaError] = useState<string | null>(null);
   const [remoteStreamActive, setRemoteStreamActive] = useState(false);
+  const [remoteAudioBlocked, setRemoteAudioBlocked] = useState(false);
   const [endRequestedByPatient, setEndRequestedByPatient] = useState(false);
   const [callDuration, setCallDuration] = useState(0);
 
@@ -84,6 +85,7 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
   const localVideoRef = useRef<HTMLVideoElement>(null);
   const remoteVideoRef = useRef<HTMLVideoElement>(null);
   const localStreamRef = useRef<MediaStream | null>(null);
+  const remoteMediaStreamRef = useRef<MediaStream | null>(null);
   const peerConnectionRef = useRef<RTCPeerConnection | null>(null);
   const chatBottomRef = useRef<HTMLDivElement>(null);
 
@@ -206,18 +208,35 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
     peerConnectionRef.current = pc;
 
     const remoteStream = new MediaStream();
+    remoteMediaStreamRef.current = remoteStream;
 
     pc.ontrack = (event) => {
+      const targetStream =
+        event.streams && event.streams[0]
+          ? event.streams[0]
+          : (() => {
+              if (event.track && !remoteStream.getTracks().some((t) => t.id === event.track.id)) {
+                remoteStream.addTrack(event.track);
+              }
+              return remoteStream;
+            })();
+
+      remoteMediaStreamRef.current = targetStream;
+
       if (remoteVideoRef.current) {
-        if (event.streams && event.streams[0]) {
-          remoteVideoRef.current.srcObject = event.streams[0];
-        } else {
-          if (event.track) remoteStream.addTrack(event.track);
-          remoteVideoRef.current.srcObject = remoteStream;
+        if (remoteVideoRef.current.srcObject !== targetStream) {
+          remoteVideoRef.current.srcObject = targetStream;
         }
-        remoteVideoRef.current.play().catch(() => {});
+        remoteVideoRef.current.play().catch(() => {
+          // Browser autoplay policy can block unmuted playback in a freshly opened tab
+          if (remoteVideoRef.current) {
+            remoteVideoRef.current.muted = true;
+            remoteVideoRef.current.play().catch(() => {});
+            setRemoteAudioBlocked(true);
+          }
+        });
       }
-      if (event.track.kind === 'video') {
+      if (event.track.kind === 'video' || targetStream.getVideoTracks().length > 0) {
         setRemoteStreamActive(true);
       }
     };
@@ -237,24 +256,35 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
       }
     };
 
-    // Setup HD low-latency audio/video tracks before negotiating SDP
+    // Setup audio/video tracks with graceful fallback (HD -> standard -> audio-only)
     const mediaReadyPromise = (async () => {
       try {
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
           throw new Error('MediaDevices API is not supported in this browser environment.');
         }
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: {
-            width: { ideal: 1280 },
-            height: { ideal: 720 },
-            frameRate: { ideal: 30, max: 30 },
-          },
-          audio: {
-            echoCancellation: true,
-            noiseSuppression: true,
-            autoGainControl: true,
-          },
-        });
+
+        let stream: MediaStream | null = null;
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: {
+              width: { ideal: 1280 },
+              height: { ideal: 720 },
+              frameRate: { ideal: 30, max: 30 },
+            },
+            audio: {
+              echoCancellation: true,
+              noiseSuppression: true,
+              autoGainControl: true,
+            },
+          });
+        } catch {
+          try {
+            stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+          } catch {
+            stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            if (isMounted) setVideoDisabled(true);
+          }
+        }
 
         if (!isMounted) {
           stream.getTracks().forEach((t) => t.stop());
@@ -264,10 +294,11 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
         localStreamRef.current = stream;
         if (localVideoRef.current) {
           localVideoRef.current.srcObject = stream;
+          localVideoRef.current.play().catch(() => {});
         }
 
         stream.getTracks().forEach((track) => {
-          pc.addTrack(track, stream);
+          pc.addTrack(track, stream!);
         });
       } catch (err: any) {
         console.warn('[TeleConsult] Local media capture note:', err.message);
@@ -695,6 +726,22 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
                     {role === 'doctor' ? 'Patient' : 'Doctor'} &middot; Encrypted live
                   </div>
                 </div>
+              )}
+
+              {remoteAudioBlocked && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (remoteVideoRef.current) {
+                      remoteVideoRef.current.muted = false;
+                      remoteVideoRef.current.play().catch(() => {});
+                    }
+                    setRemoteAudioBlocked(false);
+                  }}
+                  className="absolute top-4 left-4 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[12px] font-medium shadow-md cursor-pointer border-0"
+                >
+                  Tap to enable remote audio
+                </button>
               )}
 
               {/* Local Picture-in-Picture Video */}
