@@ -288,7 +288,7 @@ export default function AmbulanceProviderDashboard() {
               No dispatch requests assigned to your fleet right now.
             </Card>
           ) : (
-            <div className="divide-y divide-[#E8ECF3] border border-[#E8ECF3] rounded-xl bg-white">
+            <div className="divide-y divide-black/6 border border-white/60 rounded-2xl bg-white/55 backdrop-blur-md shadow-sm">
               {myRequests.map((req) => (
                 <div
                   key={req.id}

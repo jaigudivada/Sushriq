@@ -87,31 +87,31 @@ export const DemoCredentialsButton: React.FC<DemoCredentialsProps> = ({ classNam
   };
 
   return (
-    <div className={`w-full text-left space-y-2.5 pt-3 border-t border-[#E5E7EB] ${className}`}>
-      <div className="flex items-center justify-between">
+    <div className={`w-full text-left space-y-3.5 ${className}`}>
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-black/8">
         <span className="text-[12px] font-bold text-[#0A0A0C] uppercase tracking-wider">
           Instant 1-Click Demo Access
         </span>
-        <span className="text-[11px] text-[#64748B]">Click to sign in instantly</span>
+        <span className="text-[11px] text-[#64748B]">Click to sign in</span>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2.5">
         {DEMO_ACCOUNTS.map((acc) => (
           <button
             key={acc.id}
             type="button"
             onClick={() => handleQuickLogin(acc.role)}
-            className="flex items-center justify-between p-2.5 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#FFF4ED] hover:border-[#FF5C00] transition-colors text-left cursor-pointer group"
+            className="flex items-center justify-between gap-3 p-3 rounded-xl border border-white/70 bg-white/55 backdrop-blur-sm hover:bg-[#FFF4ED]/90 hover:border-[#FF5C00] transition-colors text-left cursor-pointer group"
           >
-            <div>
-              <span className="block text-[11px] font-bold uppercase tracking-wider text-[#FF5C00]">
+            <div className="min-w-0">
+              <span className="block text-[10.5px] font-bold uppercase tracking-wider text-[#FF5C00]">
                 {acc.label}
               </span>
-              <span className="block text-[13px] font-medium text-[#0A0A0C] leading-tight">
+              <span className="block text-[13px] font-medium text-[#0A0A0C] leading-snug truncate">
                 {acc.subtext}
               </span>
             </div>
-            <span className="text-[12px] text-[#64748B] group-hover:text-[#FF5C00] font-semibold pl-2">
+            <span className="text-[12px] text-[#64748B] group-hover:text-[#FF5C00] font-semibold whitespace-nowrap shrink-0">
               Login &rarr;
             </span>
           </button>

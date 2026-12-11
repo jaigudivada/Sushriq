@@ -50,29 +50,25 @@ export default function LoginPage() {
     <div className="min-h-screen bg-transparent flex flex-col antialiased">
       <AppHeader />
 
-      <main className="flex-1 flex items-center justify-center px-4 py-8 sm:py-12">
-        <div className="w-full max-w-[480px] space-y-5 text-center">
-          {/* Logo & Title - NO GRADIENTS */}
-          <div className="space-y-1">
-            <Link to="/" className="inline-flex items-center justify-center no-underline">
+      <main className="flex-1 flex items-center justify-center px-4 sm:px-6 pt-10 pb-14 sm:pt-14 sm:pb-20">
+        <div className="w-full max-w-[980px] space-y-7 text-center">
+          <div className="space-y-2 pt-2">
+            <Link to="/" className="inline-flex items-center justify-center no-underline mb-1">
               <img
                 src="/Sushriq Logo svg.svg"
                 alt="Sushriq"
-                className="h-10 w-auto object-contain"
+                className="h-9 w-auto object-contain"
               />
             </Link>
-            <h1 className="text-[22px] font-bold text-[#0A0A0C]">
+            <h1 className="text-[26px] sm:text-[30px] font-bold tracking-tight text-[#0A0A0C]">
               Sign in to Sushriq
             </h1>
-            <p className="text-[13px] text-[#64748B]">
-              Select your role or click instant demo access below.
+            <p className="text-[14px] text-[#64748B] max-w-[460px] mx-auto">
+              Select your role to sign in with your credentials, or use instant 1-click demo access.
             </p>
           </div>
 
-          {/* Form wrapper - NO OVERLAYS */}
-          <Card className="p-5 sm:p-6 text-left">
-            <LoginPanel />
-          </Card>
+          <LoginPanel />
         </div>
       </main>
 

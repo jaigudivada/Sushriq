@@ -270,7 +270,7 @@ export const AllUsersManagement: React.FC<AllUsersManagementProps> = ({ hospital
       ) : users.length === 0 ? (
         <Card className="p-8 text-center text-xs text-[#64748B]">No users match your filter.</Card>
       ) : (
-        <div className="divide-y divide-[#E8ECF3] border border-[#E8ECF3] rounded-xl bg-white">
+        <div className="divide-y divide-black/6 border border-white/60 rounded-2xl bg-white/55 backdrop-blur-md shadow-sm">
           {users.map((u) => {
             const isSelf = currentUser?.id === u.id;
             return (
@@ -349,7 +349,7 @@ export const AllUsersManagement: React.FC<AllUsersManagementProps> = ({ hospital
         {auditLogs.length === 0 ? (
           <p className="text-xs text-[#64748B]">No admin user management actions logged yet.</p>
         ) : (
-          <div className="divide-y divide-[#E8ECF3] border border-[#E8ECF3] rounded-xl bg-white max-h-64 overflow-y-auto">
+          <div className="divide-y divide-black/6 border border-white/60 rounded-2xl bg-white/55 backdrop-blur-md shadow-sm max-h-64 overflow-y-auto">
             {auditLogs.slice(0, 20).map((log) => (
               <div key={log.id} className="px-4 py-2.5 text-[12px] flex items-center justify-between gap-2">
                 <div>

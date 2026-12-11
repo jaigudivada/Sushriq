@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Tabs, TabsContent } from '../ui/Tabs';
+import { Card } from '../ui/Card';
 import { RoleTabs } from './RoleTabs';
 import { PatientLoginForm } from './PatientLoginForm';
 import { StaffLoginForm } from './StaffLoginForm';
@@ -10,37 +11,40 @@ export const LoginPanel: React.FC = () => {
   const [activeRole, setActiveRole] = useState<UserRole>('patient');
 
   return (
-    <div className="w-full text-left space-y-4">
-      <Tabs value={activeRole} onValueChange={(val) => setActiveRole(val as UserRole)} variant="segmented">
-        <RoleTabs activeRole={activeRole} onRoleChange={(r) => setActiveRole(r)} />
+    <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-6 items-start text-left">
+      <Card className="lg:col-span-7 p-6 sm:p-8 text-left">
+        <Tabs value={activeRole} onValueChange={(val) => setActiveRole(val as UserRole)} variant="segmented">
+          <RoleTabs activeRole={activeRole} onRoleChange={(r) => setActiveRole(r)} />
 
-        <TabsContent value="patient">
-          <PatientLoginForm />
-        </TabsContent>
+          <TabsContent value="patient">
+            <PatientLoginForm />
+          </TabsContent>
 
-        <TabsContent value="doctor">
-          <StaffLoginForm role="doctor" />
-        </TabsContent>
+          <TabsContent value="doctor">
+            <StaffLoginForm role="doctor" />
+          </TabsContent>
 
-        <TabsContent value="receptionist">
-          <StaffLoginForm role="receptionist" />
-        </TabsContent>
+          <TabsContent value="receptionist">
+            <StaffLoginForm role="receptionist" />
+          </TabsContent>
 
-        <TabsContent value="main_admin">
-          <StaffLoginForm role="main_admin" />
-        </TabsContent>
+          <TabsContent value="main_admin">
+            <StaffLoginForm role="main_admin" />
+          </TabsContent>
 
-        <TabsContent value="hospital_admin">
-          <StaffLoginForm role="hospital_admin" />
-        </TabsContent>
+          <TabsContent value="hospital_admin">
+            <StaffLoginForm role="hospital_admin" />
+          </TabsContent>
 
-        <TabsContent value="ambulance_provider">
-          <StaffLoginForm role="ambulance_provider" />
-        </TabsContent>
-      </Tabs>
+          <TabsContent value="ambulance_provider">
+            <StaffLoginForm role="ambulance_provider" />
+          </TabsContent>
+        </Tabs>
+      </Card>
 
-      {/* Clean static inline demo accounts: NO OVERLAY, NO POPUP, NO GRADIENT */}
-      <DemoCredentialsButton />
+      <Card className="lg:col-span-5 p-6 sm:p-7 text-left">
+        <DemoCredentialsButton />
+      </Card>
     </div>
   );
 };
