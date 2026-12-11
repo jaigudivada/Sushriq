@@ -53,13 +53,12 @@ export default function LoginPage() {
         <div className="w-full max-w-[480px] space-y-5 text-center">
           {/* Logo & Title - NO GRADIENTS */}
           <div className="space-y-1">
-            <Link to="/" className="inline-flex items-center gap-2 no-underline">
-              <div className="w-8 h-8 rounded-lg bg-[#FF5C00] flex items-center justify-center text-white text-sm font-bold shadow-xs">
-                S
-              </div>
-              <span className="font-bold text-[18px] text-[#0A0A0C] tracking-tight">
-                SUSH<span className="text-[#FF5C00]">RIQ</span>
-              </span>
+            <Link to="/" className="inline-flex items-center justify-center no-underline">
+              <img
+                src="/Sushriq Logo svg.svg"
+                alt="Sushriq"
+                className="h-10 w-auto object-contain"
+              />
             </Link>
             <h1 className="text-[22px] font-bold text-[#0A0A0C]">
               Sign in to Sushriq

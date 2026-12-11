@@ -86,16 +86,12 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
         
         {/* Brand */}
         <div className="flex items-center space-x-8">
-          <Link to="/" className="flex items-center space-x-2.5 no-underline group">
-            {/* Aditya Orange emblem */}
-            <div className="w-8 h-8 rounded-lg bg-[#FF5C00] flex items-center justify-center font-bold text-white text-sm shadow-xs transition-transform group-hover:scale-105">
-              S
-            </div>
-            <div className="flex flex-col">
-              <span className="font-bold text-[18px] text-[#0A0A0C] tracking-tight leading-none">
-                SUSH<span className="text-[#FF5C00]">RIQ</span>
-              </span>
-            </div>
+          <Link to="/" className="flex items-center no-underline group shrink-0">
+            <img
+              src="/Sushriq Logo svg.svg"
+              alt="Sushriq"
+              className="h-9 w-auto object-contain transition-transform group-hover:scale-105"
+            />
           </Link>
 
           {/* Center Navigation Links */}
