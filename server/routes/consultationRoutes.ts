@@ -135,6 +135,24 @@ consultationRouter.post('/:id/decline', requireAuth, (req: AuthenticatedRequest,
   consultationRepo.setStatus(consultation.id, 'declined');
   consentRepo.revokeForConsultation(consultation.id);
 
+  db.prepare(`
+    INSERT INTO call_history (
+      id, consultation_id, patient_id, patient_name, doctor_id, doctor_name,
+      started_at, accepted_at, ended_at, duration_seconds, status, prescription_json
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, datetime('now'), 0, 'declined', NULL)
+    ON CONFLICT(consultation_id) DO UPDATE SET
+      ended_at = excluded.ended_at,
+      status = 'declined'
+  `).run(
+    `call-${consultation.id}`,
+    consultation.id,
+    consultation.patient_id,
+    consultation.patient_name || 'Patient',
+    consultation.doctor_id,
+    consultation.doctor_name || 'Doctor',
+    consultation.requested_at || new Date().toISOString()
+  );
+
   auditRepo.log({
     actor_id: req.user!.user_id,
     actor_name: req.user!.name,
@@ -161,7 +179,10 @@ consultationRouter.post('/:id/end', requireAuth, (req: AuthenticatedRequest, res
     return res.status(403).json({ error: { code: 'FORBIDDEN', message: 'Access denied.' } });
   }
 
-  consultationRepo.setStatus(consultation.id, 'ended');
+  const wasDeclined = consultation.status === 'declined';
+  if (!wasDeclined) {
+    consultationRepo.setStatus(consultation.id, 'ended');
+  }
   consentRepo.revokeForConsultation(consultation.id);
 
   const updated = consultationRepo.findById(consultation.id);
@@ -188,7 +209,7 @@ consultationRouter.post('/:id/end', requireAuth, (req: AuthenticatedRequest, res
     consultation.requested_at || new Date().toISOString(),
     consultation.accepted_at || null,
     durationSeconds,
-    consultation.accepted_at ? 'completed' : 'missed',
+    consultation.accepted_at ? 'accepted' : wasDeclined ? 'declined' : 'missed',
     rx ? JSON.stringify(rx) : null
   );
 

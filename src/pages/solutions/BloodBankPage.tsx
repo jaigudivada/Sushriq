@@ -388,7 +388,7 @@ export default function BloodBankPage() {
                             })
                           }
                         >
-                          {units > 0 ? 'Request blood units' : 'Out of stock'}
+                          {units > 0 ? 'Request blood units' : 'Not available'}
                         </Button>
                       </div>
                     </Card>

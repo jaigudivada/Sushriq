@@ -162,17 +162,27 @@ export default function ProfilePage() {
                             ? `Patient: ${call.patientName}`
                             : `Doctor: ${call.doctorName}`}
                         </span>
-                        <span
-                          className={`text-[11px] font-medium px-2 py-0.5 rounded-full capitalize border ${
-                            call.status === 'completed'
-                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                              : call.status === 'declined' || call.status === 'missed'
-                              ? 'bg-red-50 text-red-700 border-red-200'
-                              : 'bg-amber-50 text-amber-800 border-amber-200'
-                          }`}
-                        >
-                          {String(call.status || 'completed').replace('_', ' ')}
-                        </span>
+                        {(() => {
+                          const displayStatus =
+                            call.status === 'declined'
+                              ? 'declined'
+                              : call.status === 'missed'
+                              ? 'missed'
+                              : 'accepted';
+                          return (
+                            <span
+                              className={`text-[11px] font-medium px-2 py-0.5 rounded-full capitalize border ${
+                                displayStatus === 'accepted'
+                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                  : displayStatus === 'declined'
+                                  ? 'bg-red-50 text-red-700 border-red-200'
+                                  : 'bg-amber-50 text-amber-800 border-amber-200'
+                              }`}
+                            >
+                              {displayStatus}
+                            </span>
+                          );
+                        })()}
                       </div>
                       <div className="text-[12px] text-[#64748B] flex flex-wrap gap-x-3 gap-y-0.5">
                         <span>

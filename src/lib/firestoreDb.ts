@@ -894,7 +894,7 @@ export const cloudDb = {
     acceptedAt?: string | null;
     endedAt?: string | null;
     durationSeconds: number;
-    status: 'completed' | 'missed' | 'declined' | 'ended_early';
+    status: 'accepted' | 'declined' | 'missed';
     prescription?: {
       rxNumber: string;
       diagnosis: string;

@@ -1004,7 +1004,7 @@ export const consultationApi = {
         acceptedAt,
         endedAt: null,
         durationSeconds: 0,
-        status: 'ended_early',
+        status: 'accepted',
       });
     }
     return { message: 'Accepted' };
@@ -1035,7 +1035,6 @@ export const consultationApi = {
 
   async end(id: string, reason?: 'completed' | 'ended_early' | 'missed') {
     const endedAt = new Date().toISOString();
-    await cloudDb.updateConsultationStatus(id, 'ended', { endedAt }).catch(() => {});
 
     const [allConsults, existingCalls] = await Promise.all([
       cloudDb.getConsultations().catch(() => []),
@@ -1047,21 +1046,27 @@ export const consultationApi = {
     const acceptedMs = Date.parse(c?.acceptedAt || prevCall?.acceptedAt || '');
     const startMs = Date.parse(c?.createdAt || prevCall?.startedAt || '');
     const endMs = Date.parse(endedAt);
-    const durationSeconds =
-      Number.isFinite(acceptedMs) && acceptedMs > 0
-        ? Math.max(1, Math.round((endMs - acceptedMs) / 1000))
-        : 0;
+    const wasAccepted =
+      (Number.isFinite(acceptedMs) && acceptedMs > 0) ||
+      c?.status === 'in_progress' ||
+      c?.status === 'accepted' ||
+      prevCall?.status === 'accepted';
+    const durationSeconds = wasAccepted
+      ? Math.max(1, Math.round((endMs - (Number.isFinite(acceptedMs) && acceptedMs > 0 ? acceptedMs : endMs)) / 1000))
+      : 0;
 
-    let finalStatus: 'completed' | 'missed' | 'declined' | 'ended_early' = 'completed';
-    if (prevCall?.status === 'declined' || c?.status === 'declined') {
+    let finalStatus: 'accepted' | 'declined' | 'missed' = 'missed';
+    if (wasAccepted) {
+      finalStatus = 'accepted';
+    } else if (c?.status === 'declined' || prevCall?.status === 'declined') {
       finalStatus = 'declined';
-    } else if (!Number.isFinite(acceptedMs) || acceptedMs <= 0) {
+    } else if (reason === 'missed') {
       finalStatus = 'missed';
-    } else if (reason === 'ended_early' || durationSeconds < 10) {
-      finalStatus = 'ended_early';
     } else {
-      finalStatus = reason || 'completed';
+      finalStatus = 'missed';
     }
+
+    await cloudDb.updateConsultationStatus(id, finalStatus === 'declined' ? 'declined' : 'ended', { endedAt }).catch(() => {});
 
     await cloudDb.upsertCallHistory({
       id: `call-${id}`,
@@ -1164,7 +1169,7 @@ export const consultationApi = {
       acceptedAt: consult?.acceptedAt || prevCall?.acceptedAt || now,
       endedAt: prevCall?.endedAt || null,
       durationSeconds: prevCall?.durationSeconds || 0,
-      status: prevCall?.status || 'completed',
+      status: prevCall?.status === 'declined' ? 'declined' : prevCall?.status === 'missed' ? 'missed' : 'accepted',
       prescription: {
         rxNumber,
         diagnosis: data.diagnosis,
