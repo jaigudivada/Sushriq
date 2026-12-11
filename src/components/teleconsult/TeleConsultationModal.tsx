@@ -310,9 +310,11 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
       }
     })();
 
+    let offerSentPromise: Promise<void> = Promise.resolve();
+
     // Caller (Patient) creates WebRTC Offer once local media is ready
     if (role === 'patient') {
-      mediaReadyPromise.then(async () => {
+      offerSentPromise = mediaReadyPromise.then(async () => {
         if (!isMounted || pc.signalingState === 'closed') return;
         try {
           const offer = await pc.createOffer({
@@ -355,16 +357,21 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
             status: 'in_progress',
           });
         } catch (sigErr) {
+          remoteOfferApplied = false;
           console.error('[WebRTC] Doctor answer error:', sigErr);
         }
       }
 
       if (role === 'patient' && data.answer && !remoteAnswerApplied) {
+        await offerSentPromise;
+        if (!isMounted || pc.signalingState === 'closed' || remoteAnswerApplied) return;
+        if (pc.signalingState !== 'have-local-offer') return;
         remoteAnswerApplied = true;
         try {
           await pc.setRemoteDescription(new RTCSessionDescription(data.answer));
           await flushPendingCandidates();
         } catch (sigErr) {
+          remoteAnswerApplied = false;
           console.error('[WebRTC] Patient answer apply error:', sigErr);
         }
       }
