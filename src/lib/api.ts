@@ -722,21 +722,47 @@ export const consultationApi = {
     advice?: string;
     followUpDate?: string;
   }) {
+    const all = await cloudDb.getConsultations().catch(() => []);
+    const consult = all.find((c: any) => c.id === id);
+    const session = localDb.getSession();
+
+    const patientId = consult?.patientId || 'pat-rahul';
+    const doctorId = consult?.doctorId || session?.user?.id || 'doc-vikram';
+    const doctorName = consult?.doctorName || session?.user?.name || 'Attending Physician';
+    const now = new Date().toISOString();
     const rxNumber = `RX-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+
     const rx = {
       id: `rx-${Date.now()}`,
       consultationId: id,
-      patientId: 'pat-rahul',
-      doctorId: 'doc-vikram',
+      patientId,
+      doctorId,
       rxNumber,
       diagnosis: data.diagnosis,
       medications: data.medications,
       ...(data.advice ? { advice: data.advice } : {}),
       ...(data.followUpDate ? { followUpDate: data.followUpDate } : {}),
-      createdAt: new Date().toISOString(),
+      createdAt: now,
     };
     await cloudDb.addPrescription(rx);
-    return { message: 'Prescription issued', rxNumber, prescriptionId: rx.id };
+
+    // Also save directly into the patient's medical history (records collection)
+    await cloudDb.addRecord({
+      id: `rec-rx-${Date.now()}`,
+      patientId,
+      type: 'e-prescription',
+      title: `e-Prescription (${rxNumber}): ${data.diagnosis}`,
+      hospitalName: 'Sushriq Virtual Tele-Clinic',
+      doctorName,
+      vitals: {
+        rxNumber,
+        medicationsCount: data.medications.length,
+        medicationsSummary: data.medications.map((m) => `${m.name} ${m.dosage}`).join(', '),
+      },
+      createdAt: now,
+    });
+
+    return { message: 'Prescription issued and saved to patient history', rxNumber, prescriptionId: rx.id };
   },
 };
 

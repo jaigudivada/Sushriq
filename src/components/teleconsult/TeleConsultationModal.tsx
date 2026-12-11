@@ -47,7 +47,7 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
   onPrescriptionCreated,
 }) => {
   const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState<'video' | 'chat' | 'rx' | 'summary'>('video');
+  const [activeTab, setActiveTab] = useState<'video' | 'rx'>('video');
   const [consultation, setConsultation] = useState<any>(consultationData || null);
   const [callEnded, setCallEnded] = useState(false);
   const [createdRx, setCreatedRx] = useState<any>(null);
@@ -87,10 +87,12 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
   const peerConnectionRef = useRef<RTCPeerConnection | null>(null);
   const chatBottomRef = useRef<HTMLDivElement>(null);
 
-  // 1. Body Scroll Lock & Esc Key
+  // 1. Body Scroll Lock, Hide AI Assistant During Call, & Esc Key
   useEffect(() => {
     const originalOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    document.body.dataset.inCall = 'true';
+    window.dispatchEvent(new Event('sushriq-call-state'));
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -103,9 +105,26 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
 
     return () => {
       document.body.style.overflow = originalOverflow;
+      delete document.body.dataset.inCall;
+      window.dispatchEvent(new Event('sushriq-call-state'));
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, []);
+
+  // Auto-close tab/window for BOTH Doctor and Patient when call ends
+  useEffect(() => {
+    if (!callEnded) return;
+    if (localStreamRef.current) {
+      localStreamRef.current.getTracks().forEach((t) => t.stop());
+    }
+    if (peerConnectionRef.current && peerConnectionRef.current.signalingState !== 'closed') {
+      peerConnectionRef.current.close();
+    }
+    const closeTimer = setTimeout(() => {
+      onClose();
+    }, 800);
+    return () => clearTimeout(closeTimer);
+  }, [callEnded]);
 
   // 2. Timer for Call Duration
   useEffect(() => {
@@ -171,6 +190,16 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
         { urls: 'stun:stun.l.google.com:19302' },
         { urls: 'stun:stun1.l.google.com:19302' },
         { urls: 'stun:stun2.l.google.com:19302' },
+        {
+          urls: 'turn:openrelay.metered.ca:80',
+          username: 'openrelayproject',
+          credential: 'openrelayproject',
+        },
+        {
+          urls: 'turn:openrelay.metered.ca:443',
+          username: 'openrelayproject',
+          credential: 'openrelayproject',
+        },
       ],
       iceCandidatePoolSize: 10,
     });
@@ -179,11 +208,13 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
     const remoteStream = new MediaStream();
 
     pc.ontrack = (event) => {
-      if (event.track) {
-        remoteStream.addTrack(event.track);
-      }
       if (remoteVideoRef.current) {
-        remoteVideoRef.current.srcObject = remoteStream;
+        if (event.streams && event.streams[0]) {
+          remoteVideoRef.current.srcObject = event.streams[0];
+        } else {
+          if (event.track) remoteStream.addTrack(event.track);
+          remoteVideoRef.current.srcObject = remoteStream;
+        }
         remoteVideoRef.current.play().catch(() => {});
       }
       if (event.track.kind === 'video') {
@@ -716,8 +747,17 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
                 </button>
               </div>
 
-              {/* Doctor ends call; Patient sends end-call request to Doctor */}
+              {/* Doctor ends call; Patient sends end-call request or Force quits */}
               <div className="flex items-center gap-2">
+                {role === 'patient' && (
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="px-3 py-2 rounded-lg border border-slate-600 bg-slate-800 hover:bg-slate-700 text-slate-200 text-[13px] font-medium cursor-pointer"
+                  >
+                    Force quit
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={handleEndCall}
@@ -737,7 +777,7 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
             </div>
           </div>
 
-          {/* Right Column: Dynamic Workspace (Chat, Prescription, Patient Summary) */}
+          {/* Right Column: Only Chat & Prescription during call */}
           <div className="w-full md:w-5/12 lg:w-1/3 flex flex-col bg-white border-l border-[#E8ECF3]">
             
             {/* Tabs Header */}
@@ -767,18 +807,6 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
                   Issue e-Rx
                 </button>
               )}
-
-              <button
-                type="button"
-                onClick={() => setActiveTab('summary')}
-                className={`flex-1 py-2.5 text-[12px] font-medium border-b-2 text-center transition-colors ${
-                  activeTab === 'summary'
-                    ? 'border-[#2563EB] text-[#2563EB] bg-white'
-                    : 'border-transparent text-[#64748B] hover:text-[#0F172A]'
-                }`}
-              >
-                Clinical context
-              </button>
             </div>
 
             {/* Tab 1: Live In-Call Chat */}
@@ -958,51 +986,6 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
                     {isSubmittingRx ? 'Finalizing e-Prescription...' : 'Sign & Issue e-Prescription'}
                   </Button>
                 </form>
-              </div>
-            )}
-
-            {/* Tab 3: Clinical Context (Consented Health Summary) */}
-            {activeTab === 'summary' && (
-              <div className="flex-1 overflow-y-auto p-4 space-y-4 text-[13px]">
-                <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-900 flex items-start gap-2">
-                  <Shield className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                  <span className="text-[12px]">
-                    Temporary clinical consent active for this tele-consultation session.
-                  </span>
-                </div>
-
-                <div className="space-y-3">
-                  <div className="border border-[#E8ECF3] rounded-lg p-3 bg-[#F8FAFC]">
-                    <div className="text-[11px] text-[#94A3B8] uppercase font-semibold tracking-wider mb-1">
-                      Patient Demographics
-                    </div>
-                    <div className="font-medium text-[#0F172A]">{patientName}</div>
-                    <div className="text-[12px] text-[#475569]">{patientDetails}</div>
-                    <div className="text-[11px] font-mono text-[#2563EB] mt-1">
-                      ABHA: {consultation?.universal_health_id || 'ABHA-2026-9021-4412'}
-                    </div>
-                  </div>
-
-                  <div className="border border-[#E8ECF3] rounded-lg p-3 bg-red-50/50 border-red-100">
-                    <div className="text-[11px] text-red-700 uppercase font-semibold tracking-wider mb-1 flex items-center gap-1">
-                      <AlertCircle className="w-3.5 h-3.5 text-red-600" />
-                      Known Clinical Allergies
-                    </div>
-                    <ul className="text-[12px] text-red-900 list-disc list-inside space-y-0.5">
-                      <li>Penicillin (CRITICAL: Anaphylactic reaction)</li>
-                      <li>Ciprofloxacin (HIGH: Urticaria)</li>
-                    </ul>
-                  </div>
-
-                  <div className="border border-[#E8ECF3] rounded-lg p-3 bg-[#F8FAFC]">
-                    <div className="text-[11px] text-[#94A3B8] uppercase font-semibold tracking-wider mb-1">
-                      Chronic Conditions
-                    </div>
-                    <p className="text-[12px] text-[#475569]">
-                      Essential Hypertension &middot; Mild Dyslipidemia &middot; Coronary DES (2024)
-                    </p>
-                  </div>
-                </div>
               </div>
             )}
 

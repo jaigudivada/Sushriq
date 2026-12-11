@@ -383,9 +383,12 @@ export const cloudDb = {
       unsubSnapshot = onSnapshot(
         q,
         (snap) => {
+          const tenMinutesAgo = Date.now() - 10 * 60 * 1000;
           const all = snap.docs
             .map((d) => d.data())
             .filter((c: any) => {
+              const createdMs = Date.parse(c.createdAt || '');
+              if (!Number.isFinite(createdMs) || createdMs < tenMinutesAgo) return false;
               if (!doctorId && !normEmail) return true;
               const matchId = c.doctorId === doctorId || c.doctorUserId === doctorId;
               const matchEmail = normEmail && c.doctorEmail?.toLowerCase() === normEmail;

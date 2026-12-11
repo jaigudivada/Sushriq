@@ -12,6 +12,17 @@ export const SushriqAssistant: React.FC = () => {
   const { user, role } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const [inCall, setInCall] = useState(
+    () => typeof document !== 'undefined' && document.body.dataset.inCall === 'true'
+  );
+
+  useEffect(() => {
+    const syncCallState = () => {
+      setInCall(document.body.dataset.inCall === 'true');
+    };
+    window.addEventListener('sushriq-call-state', syncCallState);
+    return () => window.removeEventListener('sushriq-call-state', syncCallState);
+  }, []);
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -19,7 +30,7 @@ export const SushriqAssistant: React.FC = () => {
     }
   }, [messages, isOpen]);
 
-  if (location.pathname.startsWith('/teleconsult')) {
+  if (inCall || location.pathname.startsWith('/teleconsult')) {
     return null;
   }
 
