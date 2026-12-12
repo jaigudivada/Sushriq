@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
@@ -18,6 +18,15 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
   const navigate = useNavigate();
   const { user, isAuthenticated, logout } = useAuth();
   const isLogin = location.pathname === '/login';
+  const isHome = location.pathname === '/';
+  const [isScrolled, setIsScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setIsScrolled(window.scrollY > 40);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   const handleLogout = async () => {
     await logout();
@@ -87,10 +96,16 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
 
   return (
     <header className="sticky top-5 z-40 px-3 sm:px-6">
-      {/* Desktop Header: Logo left (plain) | Nav links center (GlassSurface) | Auth right (plain) */}
+      {/* Desktop Header: Logo left (shifts slightly left on scroll) | Center nav (hidden on Home) | Right controls */}
       <div className="hidden md:flex max-w-[1180px] mx-auto items-center justify-between gap-4">
-        {/* Left: Brand Logo (outside liquidity) */}
-        <Link to="/" className="flex items-center no-underline group shrink-0" aria-label="Sushriq Home">
+        {/* Left: Brand Logo (moves slightly left on scroll to avoid overlaying content) */}
+        <Link
+          to="/"
+          className={`flex items-center no-underline group shrink-0 transition-transform duration-300 ${
+            isScrolled ? 'lg:-translate-x-10 xl:-translate-x-16' : 'translate-x-0'
+          }`}
+          aria-label="Sushriq Home"
+        >
           <SushriqLogoAnimated
             autoPlay={false}
             playOnClick
@@ -98,8 +113,9 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
           />
         </Link>
 
-        {/* Center: Navigation Links ONLY inside GlassSurface */}
-        <GlassSurface
+        {/* Center: Navigation Links ONLY inside GlassSurface (hidden on Home page where SVG features act as links) */}
+        {!isHome && (
+          <GlassSurface
           width="auto"
           height={48}
           borderRadius={24}
@@ -137,6 +153,7 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
             ))}
           </nav>
         </GlassSurface>
+        )}
 
         {/* Right: Language Switcher & Auth Controls (outside liquidity) */}
         <div className="flex items-center gap-2.5 shrink-0">

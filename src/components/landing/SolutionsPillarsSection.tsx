@@ -4,7 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
 import { Card } from '../ui/Card';
 
-export const SolutionsPillarsSection: React.FC = () => {
+export const SolutionsPillarsSection: React.FC<{ compactContainer?: boolean }> = ({
+  compactContainer = false,
+}) => {
   const { t } = useTranslation();
   const { user, isAuthenticated } = useAuth();
   const role = isAuthenticated && user ? user.role : null;
@@ -48,8 +50,8 @@ export const SolutionsPillarsSection: React.FC = () => {
   ];
 
   return (
-    <section id="solutions" className="py-16 border-t border-[#E8ECF3]">
-      <div className="max-w-[1120px] mx-auto px-4 sm:px-6 space-y-12">
+    <section id="solutions" className="py-12 border-t border-[#E8ECF3]">
+      <div className={compactContainer ? 'space-y-8' : 'max-w-[1120px] mx-auto px-4 sm:px-6 space-y-12'}>
         
         {/* Section Header */}
         <div className="max-w-[640px] space-y-2 text-left">

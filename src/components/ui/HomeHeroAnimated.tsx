@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useMemo, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import gsap from 'gsap';
 import { HOME_HERO_DATA } from './homeHeroPaths';
 import { usePreloaderDone } from '../layout/Preloader';
@@ -8,13 +9,13 @@ export interface HomeHeroAnimatedProps {
 }
 
 const FEATURE_META = [
-  { id: 'feat_top_left', cx: 520, cy: 230, rot: -8 },
-  { id: 'feat_top_right', cx: 860, cy: 190, rot: 8 },
-  { id: 'feat_mid_left', cx: 215, cy: 505, rot: -10 },
-  { id: 'feat_mid_right', cx: 1200, cy: 510, rot: 10 },
-  { id: 'feat_bottom_left', cx: 240, cy: 815, rot: -8 },
-  { id: 'feat_bottom_right', cx: 1200, cy: 850, rot: 8 },
-  { id: 'feat_bottom_badge', cx: 930, cy: 985, rot: 6 },
+  { id: 'feat_top_left', cx: 520, cy: 230, rot: -8, to: '/pricing-transparency', label: 'Procedure pricing' },
+  { id: 'feat_top_right', cx: 860, cy: 190, rot: 8, to: '/blood-bank', label: 'Blood bank' },
+  { id: 'feat_mid_left', cx: 215, cy: 505, rot: -10, to: '/patient', label: 'Medical history & passport' },
+  { id: 'feat_mid_right', cx: 1200, cy: 510, rot: 10, to: '/ambulance-services', label: 'Ambulance services' },
+  { id: 'feat_bottom_left', cx: 240, cy: 815, rot: -8, to: '/live-consulting', label: 'Live Consulting' },
+  { id: 'feat_bottom_right', cx: 1200, cy: 850, rot: 8, to: '/pharmacy-comparison', label: 'Medicine prices' },
+  { id: 'feat_bottom_badge', cx: 930, cy: 985, rot: 6, to: null, label: null },
 ] as const;
 
 const BOT_CENTER_X = 690;
@@ -26,6 +27,7 @@ export const HomeHeroAnimated: React.FC<HomeHeroAnimatedProps> = ({
   const uid = useId().replace(/:/g, '');
   const svgRef = useRef<SVGSVGElement | null>(null);
   const preloaderDone = usePreloaderDone();
+  const navigate = useNavigate();
 
   const mapFill = (fill: string) =>
     fill.startsWith('url(#') ? `url(#${uid}_${fill.slice(5, -1)})` : fill;
@@ -52,7 +54,6 @@ export const HomeHeroAnimated: React.FC<HomeHeroAnimatedProps> = ({
     const ctx = gsap.context(() => {
       const bot = svg.querySelector('#hero-bot-core');
 
-      // Keep bot and features in their pre-entry positions until preloader finishes
       gsap.set(bot, {
         scale: 0.78,
         y: 36,
@@ -75,18 +76,19 @@ export const HomeHeroAnimated: React.FC<HomeHeroAnimatedProps> = ({
 
       if (!preloaderDone) return;
 
-      const tl = gsap.timeline({ delay: 0.1 });
+      const tl = gsap.timeline({ delay: 0.08 });
 
       // 1. Bot arrives first
       tl.to(bot, {
         scale: 1,
         y: 0,
         opacity: 1,
-        duration: 0.65,
+        duration: 0.6,
         ease: 'back.out(1.35)',
+        force3D: true,
       });
 
-      // 2. Surrounding healthcare features emerge slowly from behind the bot
+      // 2. Surrounding healthcare feature blocks emerge from behind the bot
       FEATURE_META.forEach((f, idx) => {
         const el = svg.querySelector(`#${f.id}`);
         if (!el) return;
@@ -98,34 +100,12 @@ export const HomeHeroAnimated: React.FC<HomeHeroAnimatedProps> = ({
             scale: 1,
             rotation: 0,
             opacity: 1,
-            duration: 0.75,
+            duration: 0.68,
             ease: 'back.out(1.3)',
+            force3D: true,
           },
-          0.45 + idx * 0.1
+          0.4 + idx * 0.085
         );
-      });
-
-      // 3. Subtle ambient floating motion once assembled
-      tl.add(() => {
-        gsap.to(bot, {
-          y: -8,
-          duration: 2.8,
-          repeat: -1,
-          yoyo: true,
-          ease: 'sine.inOut',
-        });
-        FEATURE_META.forEach((f, idx) => {
-          const el = svg.querySelector(`#${f.id}`);
-          if (!el) return;
-          gsap.to(el, {
-            y: idx % 2 === 0 ? -7 : 7,
-            duration: 2.6 + (idx % 3) * 0.5,
-            delay: idx * 0.18,
-            repeat: -1,
-            yoyo: true,
-            ease: 'sine.inOut',
-          });
-        });
       });
     }, svgRef);
 
@@ -139,7 +119,7 @@ export const HomeHeroAnimated: React.FC<HomeHeroAnimatedProps> = ({
       viewBox="0 0 1383 1137"
       className={className}
       role="img"
-      aria-label="Sushriq healthcare assistant and connected platform features"
+      aria-label="Sushriq healthcare assistant and interactive feature links"
     >
       <defs>
         {HOME_HERO_DATA.gradients.map((g) => (
@@ -159,15 +139,44 @@ export const HomeHeroAnimated: React.FC<HomeHeroAnimatedProps> = ({
         ))}
       </defs>
 
-      {/* Layer 1: Surrounding healthcare features (behind the bot so they emerge from behind it) */}
+      {/* Layer 1: Clickable feature hyperlinks emerging from behind the bot */}
       <g id="hero-features-layer">
-        {featureGroups.map((group) => (
-          <g key={group.id} id={group.id}>
-            {group.paths.map((p, idx) => (
-              <path key={`${group.id}-${idx}`} fill={mapFill(p.fill)} d={p.d} />
-            ))}
-          </g>
-        ))}
+        {featureGroups.map((group) => {
+          const isLink = Boolean(group.to);
+          return (
+            <g
+              key={group.id}
+              id={group.id}
+              role={isLink ? 'link' : undefined}
+              tabIndex={isLink ? 0 : undefined}
+              aria-label={group.label || undefined}
+              onClick={
+                group.to
+                  ? () => {
+                      navigate(group.to!);
+                    }
+                  : undefined
+              }
+              onKeyDown={
+                group.to
+                  ? (e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        navigate(group.to!);
+                      }
+                    }
+                  : undefined
+              }
+              style={isLink ? { cursor: 'pointer' } : undefined}
+              className={isLink ? 'transition-transform duration-200 hover:scale-[1.04] focus:outline-none' : undefined}
+            >
+              {group.label && <title>{group.label}</title>}
+              {group.paths.map((p, idx) => (
+                <path key={`${group.id}-${idx}`} fill={mapFill(p.fill)} d={p.d} />
+              ))}
+            </g>
+          );
+        })}
       </g>
 
       {/* Layer 2: Central Sushriq Bot */}

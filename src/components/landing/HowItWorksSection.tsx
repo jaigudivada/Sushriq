@@ -2,7 +2,9 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Card } from '../ui/Card';
 
-export const HowItWorksSection: React.FC = () => {
+export const HowItWorksSection: React.FC<{ compactContainer?: boolean }> = ({
+  compactContainer = false,
+}) => {
   const { t } = useTranslation();
 
   const steps = [
@@ -24,8 +26,8 @@ export const HowItWorksSection: React.FC = () => {
   ];
 
   return (
-    <section className="py-16 border-t border-[#E8ECF3]">
-      <div className="max-w-[1120px] mx-auto px-4 sm:px-6 space-y-12">
+    <section className="py-12 border-t border-[#E8ECF3]">
+      <div className={compactContainer ? 'space-y-8' : 'max-w-[1120px] mx-auto px-4 sm:px-6 space-y-12'}>
         
         {/* Section Header */}
         <div className="max-w-[640px] space-y-2 text-left">

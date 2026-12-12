@@ -3,15 +3,19 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { HomeHeroAnimated } from '../ui/HomeHeroAnimated';
 
-export const HeroSection: React.FC = () => {
+interface HeroSectionProps {
+  hideDesktopVisual?: boolean;
+}
+
+export const HeroSection: React.FC<HeroSectionProps> = ({ hideDesktopVisual = false }) => {
   const { t } = useTranslation();
 
   return (
-    <section className="pt-10 pb-14 sm:pt-14 sm:pb-20">
-      <div className="max-w-[1180px] mx-auto px-4 sm:px-6">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
-          {/* Left: Headline, copy, CTAs, and trust line */}
-          <div className="lg:col-span-6 space-y-6 text-center lg:text-left">
+    <section className="pt-10 pb-12 sm:pt-14 sm:pb-16">
+      <div className={hideDesktopVisual ? 'space-y-6 text-center lg:text-left' : 'max-w-[1180px] mx-auto px-4 sm:px-6'}>
+        <div className={hideDesktopVisual ? 'space-y-6' : 'grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center'}>
+          {/* Headline, copy, CTAs, and trust line */}
+          <div className={`${hideDesktopVisual ? '' : 'lg:col-span-6'} space-y-6 text-center lg:text-left`}>
             <h1 className="text-3xl sm:text-[42px] sm:leading-[50px] font-semibold text-[#0F172A] -tracking-[0.015em]">
               {t('hero.title')}
             </h1>
@@ -40,9 +44,9 @@ export const HeroSection: React.FC = () => {
             </p>
           </div>
 
-          {/* Right: Animated Bot & Connected Features SVG */}
-          <div className="lg:col-span-6 flex items-center justify-center">
-            <div className="w-full max-w-[540px]">
+          {/* Mobile/tablet SVG visual (desktop visual is rendered sticky in LandingPage) */}
+          <div className={`${hideDesktopVisual ? 'lg:hidden' : 'lg:col-span-6'} flex items-center justify-center pt-4 lg:pt-0`}>
+            <div className="w-full max-w-[480px]">
               <HomeHeroAnimated className="w-full h-auto drop-shadow-sm" />
             </div>
           </div>
