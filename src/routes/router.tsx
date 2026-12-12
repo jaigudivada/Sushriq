@@ -12,6 +12,7 @@ import MainAdminDashboard from '../pages/admin/MainAdminDashboard';
 import HospitalAdminDashboard from '../pages/admin/HospitalAdminDashboard';
 import ProfilePage from '../pages/profile/ProfilePage';
 import ForbiddenPage from '../pages/ForbiddenPage';
+import NotFoundPage from '../pages/NotFoundPage';
 
 import ProcedurePricingPage from '../pages/solutions/ProcedurePricingPage';
 import TeleSpecialistPage from '../pages/solutions/TeleSpecialistPage';
@@ -228,7 +229,7 @@ export default function AppRoutes() {
         }
       />
 
-      {/* Catch-all */}
+      {/* Catch-all 404 */}
       <Route
         path="*"
         element={
@@ -236,22 +237,8 @@ export default function AppRoutes() {
             <div className="min-h-screen bg-canvas flex flex-col items-center justify-center font-sans">
               <div className="w-8 h-8 border-2 border-accent border-t-transparent rounded-full animate-spin" />
             </div>
-          ) : status === 'authenticated' && user ? (
-            <Navigate
-              to={
-                {
-                  main_admin: '/admin/main',
-                  hospital_admin: '/admin/hospital',
-                  admin: '/admin/main',
-                  doctor: '/doctor',
-                  receptionist: '/reception',
-                  patient: '/patient',
-                }[user.role] || '/'
-              }
-              replace
-            />
           ) : (
-            <Navigate to="/" replace />
+            <NotFoundPage />
           )
         }
       />
