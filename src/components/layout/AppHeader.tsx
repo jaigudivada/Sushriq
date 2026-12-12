@@ -195,7 +195,7 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
         <GlassSurface
           width="100%"
           height={60}
-          borderRadius={30}
+          borderRadius={24}
           refraction={false}
           backgroundOpacity={0.78}
           saturation={1.15}
@@ -264,7 +264,7 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
             labelColor="#FFFFFF"
             width={68}
             height={40}
-            radius={10}
+            radius={8}
             tabHeight={6}
             flapAngle={24}
             restAngle={10}

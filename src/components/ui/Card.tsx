@@ -25,7 +25,7 @@ export const Card: React.FC<CardProps> = ({
     <GlassSurface
       width="100%"
       height="auto"
-      borderRadius={20}
+      borderRadius={16}
       refraction={false}
       backgroundOpacity={0.72}
       saturation={1.1}

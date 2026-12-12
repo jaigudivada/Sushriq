@@ -33,7 +33,7 @@ export const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({
           }))}
           ariaLabel={t('common.language')}
           size="sm"
-          radius={10}
+          radius={12}
           menuWidth={148}
           align="right"
           fullWidth={false}
