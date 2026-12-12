@@ -24,6 +24,7 @@ import AmbulanceProviderDashboard from '../pages/ambulance/AmbulanceProviderDash
 import { RequireAuth } from '../components/auth/RequireAuth';
 import { useAuth } from '../context/AuthContext';
 import { SushriqAssistant } from '../components/assistant/SushriqAssistant';
+import Plasma from '../components/ui/Plasma';
 import { PreloaderProvider } from '../components/layout/Preloader';
 
 function ScrollToTop() {
@@ -55,29 +56,19 @@ export default function AppRoutes() {
         aria-hidden="true"
         className="fixed inset-0 z-0 pointer-events-none overflow-hidden bg-[#FAF9F7]"
       >
-        <div
-          className="absolute -top-24 -left-24 w-[60vw] h-[60vw] max-w-[780px] max-h-[780px] rounded-full opacity-[0.18] blur-[72px]"
-          style={{
-            background: 'radial-gradient(circle at 35% 35%, #FF5C00 0%, #FF944D 38%, rgba(255, 92, 0, 0) 72%)',
-            animation: 'ambientFloatA 14s ease-in-out infinite alternate',
-            willChange: 'transform',
-          }}
-        />
-        <div
-          className="absolute top-[22%] right-[-12%] w-[54vw] h-[54vw] max-w-[720px] max-h-[720px] rounded-full opacity-[0.15] blur-[76px]"
-          style={{
-            background: 'radial-gradient(circle at 60% 40%, #FF7A29 0%, #FFB88C 42%, rgba(255, 122, 41, 0) 72%)',
-            animation: 'ambientFloatB 18s ease-in-out infinite alternate',
-            willChange: 'transform',
-          }}
-        />
-        <div
-          className="absolute -bottom-28 left-[18%] w-[56vw] h-[56vw] max-w-[740px] max-h-[740px] rounded-full opacity-[0.11] blur-[80px]"
-          style={{
-            background: 'radial-gradient(circle at 50% 50%, #3B82F6 0%, #93C5FD 40%, rgba(59, 130, 246, 0) 72%)',
-            animation: 'ambientFloatA 21s ease-in-out infinite alternate-reverse',
-            willChange: 'transform',
-          }}
+        <Plasma
+          color="#FF5C00"
+          lightMode={true}
+          opacity={0.28}
+          brightness={1.0}
+          speed={0.7}
+          scale={1.05}
+          softness={0.6}
+          shine={0.7}
+          fade={0.15}
+          quality={0.28}
+          dpr={1}
+          mouseInteractive={false}
         />
       </div>
       <div className="relative z-10 min-h-screen">
