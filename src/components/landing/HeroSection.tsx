@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { HomeHeroAnimated } from '../ui/HomeHeroAnimated';
+import SpecularButton from '../ui/SpecularButton';
 
 interface HeroSectionProps {
   hideDesktopVisual?: boolean;
@@ -25,17 +26,36 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ hideDesktopVisual = fa
             </p>
 
             <div className="flex flex-wrap items-center justify-center lg:justify-start gap-4 pt-1">
-              <Link
-                to="/login"
-                className="inline-flex items-center justify-center h-10 px-6 rounded-full bg-[#FF5C00] hover:bg-[#E04F00] text-white text-[14px] font-semibold shadow-xs transition-colors no-underline cursor-pointer whitespace-nowrap"
-              >
-                {t('hero.signInCta')}
+              <Link to="/login" className="no-underline">
+                <SpecularButton
+                  size="md"
+                  radius={9999}
+                  tint="#FF5C00"
+                  tintOpacity={0.94}
+                  textColor="#FFFFFF"
+                  lineColor="#FFD6BE"
+                  baseColor="#E04F00"
+                  className="h-10 px-6 text-[14px] font-semibold"
+                >
+                  {t('hero.signInCta')}
+                </SpecularButton>
               </Link>
-              <a
-                href="#solutions"
-                className="inline-flex items-center justify-center h-10 px-6 rounded-full border border-[#CBD5E1] bg-white/70 backdrop-blur-sm hover:bg-white hover:border-[#94A3B8] text-[#0F172A] text-[14px] font-medium transition-colors no-underline cursor-pointer whitespace-nowrap"
-              >
-                {t('hero.exploreCta')}
+              <a href="#solutions" className="no-underline">
+                <SpecularButton
+                  size="md"
+                  radius={9999}
+                  tint="#FFFFFF"
+                  tintOpacity={0.78}
+                  blur={8}
+                  textColor="#0F172A"
+                  lineColor="#FF5C00"
+                  baseColor="#CBD5E1"
+                  idleIntensity={0.25}
+                  glow={0.55}
+                  className="h-10 px-6 text-[14px] font-medium"
+                >
+                  {t('hero.exploreCta')}
+                </SpecularButton>
               </a>
             </div>
 

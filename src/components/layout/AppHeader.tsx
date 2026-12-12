@@ -7,6 +7,7 @@ import GlassSurface from '../ui/GlassSurface';
 import { SushriqLogoAnimated } from '../ui/SushriqLogoAnimated';
 import { LanguageSwitcher } from '../ui/LanguageSwitcher';
 import FolderFloat from '../ui/FolderFloat';
+import SpecularButton from '../ui/SpecularButton';
 
 export interface AppHeaderProps {
   roleName?: string;
@@ -171,22 +172,40 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
                   {t(`login.roles.${user.role}`, { defaultValue: user.role.replace('_', ' ') })}
                 </span>
               </div>
-              <button
+              <SpecularButton
                 type="button"
+                size="sm"
+                radius={9999}
+                tint="#FFFFFF"
+                tintOpacity={0.84}
+                blur={8}
+                textColor="#1E293B"
+                lineColor="#EF4444"
+                baseColor="#E5E7EB"
+                idleIntensity={0.2}
+                glow={0.45}
                 onClick={handleLogout}
-                className="text-[12px] font-medium text-[#1E293B] hover:text-red-600 bg-white/80 hover:bg-white transition-colors py-1.5 px-3 rounded-full border border-[#E5E7EB] cursor-pointer whitespace-nowrap"
+                className="text-[12px] font-medium h-8 px-3 whitespace-nowrap"
               >
                 {t('nav.signOut')}
-              </button>
+              </SpecularButton>
             </div>
           ) : (
             !isLogin && (
-              <Link
-                to="/login"
-                className="inline-flex items-center justify-center gap-1.5 text-[12px] font-bold uppercase tracking-wider text-white bg-[#FF5C00] hover:bg-[#E04F00] transition-colors h-9 px-4 rounded-full no-underline cursor-pointer shadow-xs whitespace-nowrap"
-              >
-                <span>{t('nav.signIn')}</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+              <Link to="/login" className="no-underline">
+                <SpecularButton
+                  size="sm"
+                  radius={9999}
+                  tint="#FF5C00"
+                  tintOpacity={0.94}
+                  textColor="#FFFFFF"
+                  lineColor="#FFD6BE"
+                  baseColor="#E04F00"
+                  className="text-[12px] font-bold uppercase tracking-wider h-9 px-4 whitespace-nowrap"
+                >
+                  <span>{t('nav.signIn')}</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </SpecularButton>
               </Link>
             )
           )}
