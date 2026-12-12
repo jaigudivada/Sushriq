@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { staffApi } from '../../../lib/api';
 import { Button } from '../../../components/ui/Button';
+import GlideSelect from '../../../components/ui/GlideSelect';
 
 interface CreateHospitalAdminModalProps {
   hospitals: any[];
@@ -73,18 +74,14 @@ export const CreateHospitalAdminModal: React.FC<CreateHospitalAdminModalProps> =
             <label className="block font-medium text-[#0F172A] mb-1">
               Assigned Hospital Facility *
             </label>
-            <select
+            <GlideSelect
               value={formData.hospitalId}
-              onChange={(e) => setFormData({ ...formData, hospitalId: e.target.value })}
-              className="w-full px-3 py-2 border border-[#E8ECF3] rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2563EB]"
-              required
-            >
-              {hospitals.map((h) => (
-                <option key={h.id} value={h.id}>
-                  {h.name}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setFormData({ ...formData, hospitalId: val })}
+              options={hospitals.map((h) => ({ value: h.id, label: h.name }))}
+              ariaLabel="Assigned Hospital Facility"
+              size="md"
+              menuWidth={280}
+            />
           </div>
 
           <div>

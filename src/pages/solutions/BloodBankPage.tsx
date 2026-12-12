@@ -7,6 +7,7 @@ import { Button } from '../../components/ui/Button';
 import { Chip } from '../../components/ui/Chip';
 import { Dialog } from '../../components/ui/Dialog';
 import { Input } from '../../components/ui/Input';
+import GlideSelect from '../../components/ui/GlideSelect';
 import { useAuth } from '../../context/AuthContext';
 import { cloudDb } from '../../lib/firestoreDb';
 import {
@@ -296,17 +297,14 @@ export default function BloodBankPage() {
                     <MapPin className="w-4 h-4 text-[#64748B]" />
                     1. Select location (city)
                   </label>
-                  <select
+                  <GlideSelect
                     value={selectedCity}
-                    onChange={(e) => setSelectedCity(e.target.value)}
-                    className="w-full h-11 px-3 rounded-lg border border-[#E5E7EB] bg-white text-[14px] text-[#0F172A] focus:outline-none focus:border-[#2563EB]"
-                  >
-                    {BLOOD_BANK_CITIES.map((city) => (
-                      <option key={city} value={city}>
-                        {city}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(val) => setSelectedCity(val)}
+                    options={BLOOD_BANK_CITIES.map((city) => ({ value: city, label: city }))}
+                    ariaLabel="Select location"
+                    size="lg"
+                    menuWidth={240}
+                  />
                 </div>
 
                 <div className="space-y-2">
@@ -531,27 +529,25 @@ export default function BloodBankPage() {
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="block text-[13px] font-medium text-[#0F172A] mb-1">Your city</label>
-                      <select
+                      <GlideSelect
                         value={donorCity}
-                        onChange={(e) => setDonorCity(e.target.value)}
-                        className="w-full h-11 px-3 rounded-lg border border-[#E5E7EB] bg-white text-[14px] text-[#0F172A]"
-                      >
-                        {BLOOD_BANK_CITIES.map((c) => (
-                          <option key={c} value={c}>{c}</option>
-                        ))}
-                      </select>
+                        onChange={(val) => setDonorCity(val)}
+                        options={BLOOD_BANK_CITIES.map((c) => ({ value: c, label: c }))}
+                        ariaLabel="Your city"
+                        size="lg"
+                        menuWidth={200}
+                      />
                     </div>
                     <div>
                       <label className="block text-[13px] font-medium text-[#0F172A] mb-1">Blood group</label>
-                      <select
+                      <GlideSelect
                         value={donorBloodGroup}
-                        onChange={(e) => setDonorBloodGroup(e.target.value as BloodGroup)}
-                        className="w-full h-11 px-3 rounded-lg border border-[#E5E7EB] bg-white text-[14px] text-[#0F172A]"
-                      >
-                        {BLOOD_GROUPS.map((bg) => (
-                          <option key={bg} value={bg}>{bg}</option>
-                        ))}
-                      </select>
+                        onChange={(val) => setDonorBloodGroup(val as BloodGroup)}
+                        options={BLOOD_GROUPS.map((bg) => ({ value: bg, label: bg }))}
+                        ariaLabel="Blood group"
+                        size="lg"
+                        menuWidth={140}
+                      />
                     </div>
                   </div>
 
@@ -695,15 +691,18 @@ export default function BloodBankPage() {
               />
               <div>
                 <label className="block text-[13px] font-medium text-[#0F172A] mb-1">Urgency</label>
-                <select
+                <GlideSelect
                   value={urgency}
-                  onChange={(e) => setUrgency(e.target.value as any)}
-                  className="w-full h-11 px-3 rounded-lg border border-[#E5E7EB] bg-white text-[14px] text-[#0F172A]"
-                >
-                  <option value="critical">Critical (Immediate)</option>
-                  <option value="urgent">Urgent (Within 6 hrs)</option>
-                  <option value="standard">Scheduled Surgery</option>
-                </select>
+                  onChange={(val) => setUrgency(val as any)}
+                  options={[
+                    { value: 'critical', label: 'Critical (Immediate)', tag: 'SOS' },
+                    { value: 'urgent', label: 'Urgent (Within 6 hrs)' },
+                    { value: 'standard', label: 'Scheduled Surgery' },
+                  ]}
+                  ariaLabel="Urgency"
+                  size="lg"
+                  menuWidth={240}
+                />
               </div>
             </div>
 

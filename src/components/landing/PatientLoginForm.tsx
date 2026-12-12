@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext';
 import { Input } from '../ui/Input';
 import { Button } from '../ui/Button';
 import CodeSlots from '../ui/CodeSlots';
+import GlideSelect from '../ui/GlideSelect';
 
 interface PatientLoginFormProps {
   presetPhone?: string;
@@ -303,32 +304,25 @@ export const PatientLoginForm: React.FC<PatientLoginFormProps> = ({ presetPhone 
             />
             <div>
               <label className="block text-[13px] font-medium text-[#0F172A] mb-1">Gender</label>
-              <select
+              <GlideSelect
                 value={regGender}
-                onChange={(e) => setRegGender(e.target.value)}
-                className="w-full h-11 px-2.5 rounded-lg border border-[#E5E7EB] bg-white text-[14px] text-[#0F172A] focus:outline-none focus:border-[#2563EB]"
-              >
-                <option value="Male">Male</option>
-                <option value="Female">Female</option>
-                <option value="Other">Other</option>
-              </select>
+                onChange={(val) => setRegGender(val)}
+                options={['Male', 'Female', 'Other']}
+                ariaLabel="Gender"
+                size="lg"
+                menuWidth={140}
+              />
             </div>
             <div>
               <label className="block text-[13px] font-medium text-[#0F172A] mb-1">Blood Group</label>
-              <select
+              <GlideSelect
                 value={regBloodGroup}
-                onChange={(e) => setRegBloodGroup(e.target.value)}
-                className="w-full h-11 px-2.5 rounded-lg border border-[#E5E7EB] bg-white text-[14px] text-[#0F172A] focus:outline-none focus:border-[#2563EB]"
-              >
-                <option value="O+">O+</option>
-                <option value="O-">O-</option>
-                <option value="A+">A+</option>
-                <option value="A-">A-</option>
-                <option value="B+">B+</option>
-                <option value="B-">B-</option>
-                <option value="AB+">AB+</option>
-                <option value="AB-">AB-</option>
-              </select>
+                onChange={(val) => setRegBloodGroup(val)}
+                options={['O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-']}
+                ariaLabel="Blood Group"
+                size="lg"
+                menuWidth={130}
+              />
             </div>
           </div>
 

@@ -5,6 +5,7 @@ import { authApi } from '../../lib/api';
 import { AMBULANCE_CITIES } from '../../lib/ambulanceData';
 import { Input } from '../ui/Input';
 import { Button } from '../ui/Button';
+import GlideSelect from '../ui/GlideSelect';
 
 interface StaffLoginFormProps {
   role: 'doctor' | 'receptionist' | 'main_admin' | 'hospital_admin' | 'ambulance_provider' | 'admin';
@@ -173,15 +174,14 @@ export const StaffLoginForm: React.FC<StaffLoginFormProps> = ({
             />
             <div>
               <label className="block text-[13px] font-medium text-[#0A0A0C] mb-1">Base City</label>
-              <select
+              <GlideSelect
                 value={regCity}
-                onChange={(e) => setRegCity(e.target.value)}
-                className="w-full h-11 px-2.5 rounded-lg border border-[#E5E7EB] bg-white text-[14px] text-[#0F172A]"
-              >
-                {AMBULANCE_CITIES.map((c) => (
-                  <option key={c.code} value={c.name}>{c.name}</option>
-                ))}
-              </select>
+                onChange={(val) => setRegCity(val)}
+                options={AMBULANCE_CITIES.map((c) => ({ value: c.name, label: c.name }))}
+                ariaLabel="Base City"
+                size="lg"
+                menuWidth={180}
+              />
             </div>
           </div>
           <Input

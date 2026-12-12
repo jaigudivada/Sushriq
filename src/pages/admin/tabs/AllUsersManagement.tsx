@@ -4,6 +4,7 @@ import { Button } from '../../../components/ui/Button';
 import { Chip } from '../../../components/ui/Chip';
 import { Dialog } from '../../../components/ui/Dialog';
 import { Input } from '../../../components/ui/Input';
+import GlideSelect from '../../../components/ui/GlideSelect';
 import { adminUsersApi } from '../../../lib/api';
 import { useAuth } from '../../../context/AuthContext';
 import { Search, Plus, Eye, Edit2, Key, Trash2, ShieldAlert, CheckCircle2 } from 'lucide-react';
@@ -400,18 +401,21 @@ export const AllUsersManagement: React.FC<AllUsersManagementProps> = ({ hospital
           <Input label="Full Name" value={formName} onChange={(e) => setFormName(e.target.value)} required />
           <div>
             <label className="block text-[13px] font-medium text-[#0F172A] mb-1">Role</label>
-            <select
+            <GlideSelect
               value={formRole}
-              onChange={(e) => setFormRole(e.target.value)}
-              className="w-full h-11 px-3 rounded-lg border border-[#E5E7EB] bg-white text-[14px]"
-            >
-              <option value="patient">Patient</option>
-              <option value="doctor">Doctor</option>
-              <option value="receptionist">Receptionist</option>
-              <option value="hospital_admin">Hospital Admin</option>
-              <option value="ambulance_provider">Ambulance Provider</option>
-              <option value="main_admin">Main Admin</option>
-            </select>
+              onChange={(val) => setFormRole(val)}
+              options={[
+                { value: 'patient', label: 'Patient' },
+                { value: 'doctor', label: 'Doctor' },
+                { value: 'receptionist', label: 'Receptionist' },
+                { value: 'hospital_admin', label: 'Hospital Admin' },
+                { value: 'ambulance_provider', label: 'Ambulance Provider' },
+                { value: 'main_admin', label: 'Main Admin' },
+              ]}
+              ariaLabel="Role"
+              size="lg"
+              menuWidth={240}
+            />
           </div>
           <Input label="Email" type="email" value={formEmail} onChange={(e) => setFormEmail(e.target.value)} />
           <Input label="Phone" type="tel" value={formPhone} onChange={(e) => setFormPhone(e.target.value)} />

@@ -5,6 +5,7 @@ import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Dialog } from '../../components/ui/Dialog';
 import { Input } from '../../components/ui/Input';
+import GlideSelect from '../../components/ui/GlideSelect';
 import { useAuth } from '../../context/AuthContext';
 import { cloudDb } from '../../lib/firestoreDb';
 import {
@@ -364,27 +365,29 @@ export default function AmbulanceProviderDashboard() {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-[13px] font-medium text-[#0F172A] mb-1">Base city</label>
-              <select
+              <GlideSelect
                 value={baseCity}
-                onChange={(e) => setBaseCity(e.target.value)}
-                className="w-full h-11 px-3 rounded-lg border border-[#E5E7EB] bg-white text-[14px]"
-              >
-                {AMBULANCE_CITIES.map((c) => (
-                  <option key={c.code} value={c.name}>{c.name}</option>
-                ))}
-              </select>
+                onChange={(val) => setBaseCity(val)}
+                options={AMBULANCE_CITIES.map((c) => ({ value: c.name, label: c.name }))}
+                ariaLabel="Base city"
+                size="lg"
+                menuWidth={200}
+              />
             </div>
             <div>
               <label className="block text-[13px] font-medium text-[#0F172A] mb-1">Support level</label>
-              <select
+              <GlideSelect
                 value={vehicleType}
-                onChange={(e) => setVehicleType(e.target.value as any)}
-                className="w-full h-11 px-3 rounded-lg border border-[#E5E7EB] bg-white text-[14px]"
-              >
-                <option value="Cardiac ICU & Ventilator">Cardiac ICU &amp; Ventilator</option>
-                <option value="ALS (Advanced Life Support)">ALS (Advanced Life Support)</option>
-                <option value="BLS (Basic Life Support)">BLS (Basic Life Support)</option>
-              </select>
+                onChange={(val) => setVehicleType(val as any)}
+                options={[
+                  { value: 'Cardiac ICU & Ventilator', label: 'Cardiac ICU & Ventilator' },
+                  { value: 'ALS (Advanced Life Support)', label: 'ALS (Advanced Life Support)' },
+                  { value: 'BLS (Basic Life Support)', label: 'BLS (Basic Life Support)' },
+                ]}
+                ariaLabel="Support level"
+                size="lg"
+                menuWidth={240}
+              />
             </div>
           </div>
 

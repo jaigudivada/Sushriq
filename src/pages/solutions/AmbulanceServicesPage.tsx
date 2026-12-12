@@ -6,6 +6,7 @@ import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Dialog } from '../../components/ui/Dialog';
 import { Input } from '../../components/ui/Input';
+import GlideSelect from '../../components/ui/GlideSelect';
 import { useAuth } from '../../context/AuthContext';
 import { cloudDb } from '../../lib/firestoreDb';
 import {
@@ -253,17 +254,14 @@ export default function AmbulanceServicesPage() {
                   {detectingGps ? 'Detecting...' : 'Use GPS'}
                 </button>
               </div>
-              <select
+              <GlideSelect
                 value={pickupCity}
-                onChange={(e) => setPickupCity(e.target.value)}
-                className="w-full h-11 px-3 rounded-lg border border-[#E5E7EB] bg-white text-[14px] text-[#0F172A]"
-              >
-                {AMBULANCE_CITIES.map((c) => (
-                  <option key={c.code} value={c.name}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => setPickupCity(val)}
+                options={AMBULANCE_CITIES.map((c) => ({ value: c.name, label: c.name }))}
+                ariaLabel="Pickup city"
+                size="lg"
+                menuWidth={220}
+              />
             </div>
 
             {/* Destination City */}
@@ -272,17 +270,14 @@ export default function AmbulanceServicesPage() {
                 <MapPin className="w-4 h-4 text-red-600" />
                 Destination city
               </label>
-              <select
+              <GlideSelect
                 value={destinationCity}
-                onChange={(e) => setDestinationCity(e.target.value)}
-                className="w-full h-11 px-3 rounded-lg border border-[#E5E7EB] bg-white text-[14px] text-[#0F172A]"
-              >
-                {AMBULANCE_CITIES.map((c) => (
-                  <option key={c.code} value={c.name}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => setDestinationCity(val)}
+                options={AMBULANCE_CITIES.map((c) => ({ value: c.name, label: c.name }))}
+                ariaLabel="Destination city"
+                size="lg"
+                menuWidth={220}
+              />
             </div>
 
             {/* Destination Hospital */}
@@ -291,18 +286,17 @@ export default function AmbulanceServicesPage() {
                 <Building2 className="w-4 h-4 text-[#64748B]" />
                 Destination hospital
               </label>
-              <select
+              <GlideSelect
                 value={destinationHospital}
-                onChange={(e) => setDestinationHospital(e.target.value)}
-                className="w-full h-11 px-3 rounded-lg border border-[#E5E7EB] bg-white text-[14px] text-[#0F172A]"
-              >
-                {destCityMeta.hospitals.map((hosp) => (
-                  <option key={hosp} value={hosp}>
-                    {hosp}
-                  </option>
-                ))}
-                <option value="__custom__">Other hospital in {destinationCity}...</option>
-              </select>
+                onChange={(val) => setDestinationHospital(val)}
+                options={[
+                  ...destCityMeta.hospitals.map((hosp) => ({ value: hosp, label: hosp })),
+                  { value: '__custom__', label: `Other hospital in ${destinationCity}...` },
+                ]}
+                ariaLabel="Destination hospital"
+                size="lg"
+                menuWidth={280}
+              />
             </div>
           </div>
 

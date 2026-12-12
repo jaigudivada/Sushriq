@@ -1,5 +1,5 @@
-import React from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 
 import LandingPage from '../pages/LandingPage';
 import LoginPage from '../pages/LoginPage';
@@ -27,11 +27,31 @@ import { SushriqAssistant } from '../components/assistant/SushriqAssistant';
 import Plasma from '../components/ui/Plasma';
 import { PreloaderProvider } from '../components/layout/Preloader';
 
+function ScrollToTop() {
+  const { pathname, hash } = useLocation();
+
+  useEffect(() => {
+    if (hash) {
+      const target = document.getElementById(hash.slice(1));
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth' });
+        return;
+      }
+    }
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+  }, [pathname, hash]);
+
+  return null;
+}
+
 export default function AppRoutes() {
   const { user, status } = useAuth();
 
   return (
     <PreloaderProvider>
+      <ScrollToTop />
       <div className="fixed inset-0 z-0 pointer-events-none bg-white">
         <Plasma
           color="#FF5C00"
