@@ -210,14 +210,60 @@ export const cloudDb = {
   },
 
   // Doctors
+  async ensureDoctorProfileForUser(
+    user: LocalUser,
+    overrides?: Partial<LocalDoctor>
+  ): Promise<LocalDoctor> {
+    const hospitals = await this.getHospitals();
+    const hosp = hospitals.find((h) => h.id === user.hospitalId);
+    const created: LocalDoctor = {
+      id: `doc-${user.id}`,
+      userId: user.id,
+      name: user.name,
+      specialty: 'General Medicine',
+      qualifications: 'MBBS, MD',
+      hospitalAffiliation: hosp?.name || 'Sushriq Partner Hospital',
+      city: user.city || hosp?.city || 'Hyderabad',
+      yearsExp: 5,
+      consultFee: 800,
+      teleEnabled: true,
+      isAvailable: true,
+      isOnline: true,
+      bio: `Consultant physician at ${hosp?.name || 'Sushriq Partner Hospital'}.`,
+      ...overrides,
+    };
+    await this.addDoctor(created);
+    return created;
+  },
+
+  async mergeMissingDoctorUsers(docs: LocalDoctor[]): Promise<LocalDoctor[]> {
+    try {
+      const users = await this.getUsers();
+      const doctorUsers = users.filter((u) => u.role === 'doctor' && u.status !== 'inactive');
+      const existingByUserId = new Set(docs.map((d) => d.userId));
+      const existingByName = new Set(docs.map((d) => d.name.trim().toLowerCase()));
+      const missing = doctorUsers.filter(
+        (u) => !existingByUserId.has(u.id) && !existingByName.has(u.name.trim().toLowerCase())
+      );
+      if (missing.length === 0) return docs;
+      const createdList = await Promise.all(missing.map((u) => this.ensureDoctorProfileForUser(u)));
+      return [...docs, ...createdList];
+    } catch {
+      return docs;
+    }
+  },
+
   async getDoctors(): Promise<LocalDoctor[]> {
-    if (!hasFirebaseAuth()) return localDb.getDoctors();
+    if (!hasFirebaseAuth()) return this.mergeMissingDoctorUsers(localDb.getDoctors());
     try {
       await ensureSeeded();
       const snap = await getDocs(collection(firestoreDb, 'doctors'));
-      return snap.docs.map((d) => d.data() as LocalDoctor);
+      const docs = snap.docs.map((d) => d.data() as LocalDoctor);
+      const merged = await this.mergeMissingDoctorUsers(docs);
+      localDb.saveDoctors(merged);
+      return merged;
     } catch {
-      return localDb.getDoctors();
+      return this.mergeMissingDoctorUsers(localDb.getDoctors());
     }
   },
 
@@ -229,27 +275,25 @@ export const cloudDb = {
   async addDoctor(doctor: LocalDoctor): Promise<void> {
     localDb.addDoctor(doctor);
     if (!hasFirebaseAuth()) return;
-    await setDoc(doc(firestoreDb, 'doctors', sanitizeId(doctor.id)), doctor);
+    await setDoc(doc(firestoreDb, 'doctors', sanitizeId(doctor.id)), doctor, { merge: true });
   },
 
   subscribeDoctors(callback: (doctors: LocalDoctor[]) => void): () => void {
     if (!hasFirebaseAuth()) {
-      callback(localDb.getDoctors());
+      this.mergeMissingDoctorUsers(localDb.getDoctors()).then(callback);
       return () => {};
     }
     return onSnapshot(
       collection(firestoreDb, 'doctors'),
-      (snap) => {
+      async (snap) => {
         const list = snap.docs.map((d) => d.data() as LocalDoctor);
-        if (list.length > 0) {
-          localDb.saveDoctors(list);
-          callback(list);
-        } else {
-          callback(localDb.getDoctors());
-        }
+        const base = list.length > 0 ? list : localDb.getDoctors();
+        const merged = await this.mergeMissingDoctorUsers(base);
+        localDb.saveDoctors(merged);
+        callback(merged);
       },
-      () => {
-        callback(localDb.getDoctors());
+      async () => {
+        callback(await this.mergeMissingDoctorUsers(localDb.getDoctors()));
       }
     );
   },
@@ -261,51 +305,34 @@ export const cloudDb = {
       const users = await this.getUsers();
       const user = users.find((u) => u.id === userId);
       if (user) {
-        docMeta = docs.find((d) => d.name === user.name);
+        docMeta = docs.find((d) => d.name.trim().toLowerCase() === user.name.trim().toLowerCase());
         if (!docMeta && user.role === 'doctor') {
-          const hospitals = await this.getHospitals();
-          const hosp = hospitals.find((h) => h.id === user.hospitalId);
-          docMeta = {
-            id: `doc-${user.id}`,
-            userId: user.id,
-            name: user.name,
-            specialty: 'General Medicine',
-            qualifications: 'MBBS, MD',
-            hospitalAffiliation: hosp?.name || 'Sushriq Partner Hospital',
-            city: user.city || hosp?.city || 'Hyderabad',
-            yearsExp: 5,
-            consultFee: 800,
-            teleEnabled: true,
-            isAvailable,
-            isOnline: isAvailable,
-            bio: 'Consultant physician available for live video consultations.',
-          };
-          await this.addDoctor(docMeta);
+          await this.ensureDoctorProfileForUser(user, { isAvailable, isOnline: isAvailable });
           return;
         }
       }
     }
     if (docMeta) {
-      localDb.addDoctor({ ...docMeta, isAvailable, isOnline: isAvailable });
-      if (hasFirebaseAuth()) {
-        await setDoc(
-          doc(firestoreDb, 'doctors', sanitizeId(docMeta.id)),
-          { ...docMeta, isAvailable, isOnline: isAvailable },
-          { merge: true }
-        );
-      }
+      await this.addDoctor({ ...docMeta, isAvailable, isOnline: isAvailable });
     }
   },
 
   async setDoctorConsultFee(userId: string, consultFee: number): Promise<void> {
-    const docMeta = await this.findDoctorByUserId(userId);
-    if (docMeta) {
-      localDb.addDoctor({ ...docMeta, consultFee });
-      if (hasFirebaseAuth()) {
-        await updateDoc(doc(firestoreDb, 'doctors', sanitizeId(docMeta.id)), {
-          consultFee,
-        });
+    const docs = await this.getDoctors();
+    let docMeta = docs.find((d) => d.userId === userId);
+    if (!docMeta) {
+      const users = await this.getUsers();
+      const user = users.find((u) => u.id === userId);
+      if (user) {
+        docMeta = docs.find((d) => d.name.trim().toLowerCase() === user.name.trim().toLowerCase());
+        if (!docMeta && user.role === 'doctor') {
+          await this.ensureDoctorProfileForUser(user, { consultFee });
+          return;
+        }
       }
+    }
+    if (docMeta) {
+      await this.addDoctor({ ...docMeta, consultFee });
     }
   },
 
