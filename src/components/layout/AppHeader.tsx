@@ -113,9 +113,8 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
           />
         </Link>
 
-        {/* Center: Navigation Links ONLY inside GlassSurface (hidden on Home page where SVG features act as links) */}
-        {!isHome && (
-          <GlassSurface
+        {/* Center: Navigation Links inside GlassSurface (on Home, animates into the hero SVG upon scrolling) */}
+        <GlassSurface
           width="auto"
           height={48}
           borderRadius={24}
@@ -132,7 +131,11 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
             backdropFilter: 'blur(4px) var(--filter-id) saturate(var(--glass-saturation, 1.2))',
             WebkitBackdropFilter: 'blur(4px) var(--filter-id) saturate(var(--glass-saturation, 1.2))',
           }}
-          className="px-2"
+          className={`px-2 transition-all duration-500 ease-out ${
+            isHome && isScrolled
+              ? 'translate-x-36 translate-y-16 scale-50 opacity-0 pointer-events-none'
+              : 'translate-x-0 translate-y-0 scale-100 opacity-100'
+          }`}
         >
           <nav className="flex items-center justify-center gap-5 lg:gap-6 px-4 h-full">
             {navLinks.map((item) => (
@@ -153,7 +156,6 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
             ))}
           </nav>
         </GlassSurface>
-        )}
 
         {/* Right: Language Switcher & Auth Controls (outside liquidity) */}
         <div className="flex items-center gap-2.5 shrink-0">

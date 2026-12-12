@@ -43,7 +43,8 @@ export default function AppRoutes() {
           softness={0.65}
           shine={0.5}
           fade={0.35}
-          quality={0.65}
+          quality={0.38}
+          dpr={1}
           mouseInteractive={true}
         />
       </div>
