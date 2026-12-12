@@ -98,13 +98,11 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
     <header className="sticky top-5 z-40 px-3 sm:px-6">
       {/* Desktop Header: Logo left | Center nav (animates into SVG on Home scroll) | Right controls */}
       <div className="hidden md:flex max-w-[1400px] mx-auto items-center justify-between gap-4">
-        {/* Left: Brand Logo (tucks cleanly into left margin on scroll to avoid overlaying content) */}
+        {/* Left: Brand Logo (no background) */}
         <Link
           to="/"
-          className={`flex items-center no-underline group shrink-0 transition-all duration-300 origin-left ${
-            isScrolled
-              ? 'scale-[0.82] bg-white/80 backdrop-blur-md px-2.5 py-1 rounded-full shadow-xs'
-              : 'scale-100'
+          className={`flex items-center no-underline group shrink-0 transition-transform duration-300 origin-left ${
+            isScrolled ? 'scale-[0.86]' : 'scale-100'
           }`}
           aria-label="Sushriq Home"
         >
@@ -139,7 +137,7 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
               : 'translate-x-0 translate-y-0 scale-100 opacity-100'
           }`}
         >
-          <nav className="flex items-center justify-center gap-5 lg:gap-6 px-4 h-full">
+          <nav className="flex items-center justify-center gap-3 lg:gap-6 px-2.5 lg:px-4 h-full">
             {navLinks.map((item) => (
               <Link
                 key={item.to}
@@ -209,7 +207,7 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
           }}
           className="w-full mx-auto"
         >
-          <div className="w-full pl-3 pr-[78px] h-full flex items-center justify-between gap-2">
+          <div className="w-full pl-3 pr-[84px] h-full flex items-center justify-between gap-2">
             <Link to="/" className="flex items-center no-underline shrink-0" aria-label="Sushriq Home">
               <SushriqLogoAnimated
                 autoPlay={false}
