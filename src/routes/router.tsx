@@ -59,16 +59,16 @@ export default function AppRoutes() {
         <Plasma
           color="#FF5C00"
           lightMode={true}
-          opacity={0.32}
-          brightness={1.15}
+          opacity={0.44}
+          brightness={1.2}
           speed={0.65}
           scale={1.08}
-          softness={0.6}
-          shine={0.85}
+          softness={0.78}
+          shine={1.1}
           fade={0.12}
           quality={0.28}
           dpr={1}
-          mouseInteractive={false}
+          mouseInteractive={true}
         />
       </div>
       <div className="relative z-10 min-h-screen">
