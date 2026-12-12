@@ -101,6 +101,9 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
         {/* Left: Brand Logo (no background) */}
         <Link
           to="/"
+          onClick={(e) => {
+            if (isHome) e.preventDefault();
+          }}
           className={`flex items-center no-underline group shrink-0 transition-transform duration-300 origin-left ${
             isScrolled ? 'scale-[0.86]' : 'scale-100'
           }`}
@@ -208,7 +211,14 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
           className="w-full mx-auto"
         >
           <div className="w-full pl-4 pr-[88px] h-full flex items-center justify-between gap-2">
-            <Link to="/" className="flex items-center no-underline shrink-0" aria-label="Sushriq Home">
+            <Link
+              to="/"
+              onClick={(e) => {
+                if (isHome) e.preventDefault();
+              }}
+              className="flex items-center no-underline shrink-0"
+              aria-label="Sushriq Home"
+            >
               <SushriqLogoAnimated
                 autoPlay={false}
                 playOnClick
