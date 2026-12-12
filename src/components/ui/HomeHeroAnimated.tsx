@@ -55,9 +55,9 @@ export const HomeHeroAnimated: React.FC<HomeHeroAnimatedProps> = ({
       const bot = svg.querySelector('#hero-bot-core');
 
       gsap.set(bot, {
-        scale: 0.78,
-        y: 36,
-        opacity: 0,
+        scale: 0.92,
+        y: 12,
+        opacity: 1,
         transformOrigin: `${BOT_CENTER_X}px ${BOT_CENTER_Y}px`,
       });
 
@@ -65,10 +65,10 @@ export const HomeHeroAnimated: React.FC<HomeHeroAnimatedProps> = ({
         const el = svg.querySelector(`#${f.id}`);
         if (!el) return;
         gsap.set(el, {
-          x: (BOT_CENTER_X - f.cx) * 0.8,
-          y: (BOT_CENTER_Y - f.cy) * 0.8,
-          scale: 0.3,
-          rotation: f.rot,
+          x: (BOT_CENTER_X - f.cx) * 0.45,
+          y: (BOT_CENTER_Y - f.cy) * 0.45,
+          scale: 0.65,
+          rotation: f.rot * 0.5,
           opacity: 0,
           transformOrigin: `${f.cx}px ${f.cy}px`,
         });
@@ -76,19 +76,19 @@ export const HomeHeroAnimated: React.FC<HomeHeroAnimatedProps> = ({
 
       if (!preloaderDone) return;
 
-      const tl = gsap.timeline({ delay: 0.02 });
+      const tl = gsap.timeline();
 
-      // 1. Bot arrives first
+      // 1. Bot snaps into place immediately
       tl.to(bot, {
         scale: 1,
         y: 0,
         opacity: 1,
-        duration: 0.42,
-        ease: 'back.out(1.35)',
+        duration: 0.28,
+        ease: 'power3.out',
         force3D: true,
       });
 
-      // 2. Surrounding healthcare feature blocks emerge from behind the bot
+      // 2. Surrounding healthcare feature blocks emerge briskly from behind the bot
       FEATURE_META.forEach((f, idx) => {
         const el = svg.querySelector(`#${f.id}`);
         if (!el) return;
@@ -100,11 +100,11 @@ export const HomeHeroAnimated: React.FC<HomeHeroAnimatedProps> = ({
             scale: 1,
             rotation: 0,
             opacity: 1,
-            duration: 0.4,
-            ease: 'back.out(1.3)',
+            duration: 0.28,
+            ease: 'back.out(1.2)',
             force3D: true,
           },
-          0.18 + idx * 0.045
+          0.06 + idx * 0.025
         );
       });
     }, svgRef);

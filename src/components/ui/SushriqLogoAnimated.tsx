@@ -72,7 +72,7 @@ export const SushriqLogoAnimated: React.FC<SushriqLogoAnimatedProps> = ({
           transformOrigin: '1458px 432px',
         });
 
-        const speed = compact ? 0.5 : 0.62;
+        const speed = compact ? 0.42 : 0.45;
         const tl = gsap.timeline({
           onComplete: () => {
             onComplete?.();

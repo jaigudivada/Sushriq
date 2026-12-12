@@ -7,11 +7,18 @@ const PreloaderContext = createContext<boolean>(true);
 export const usePreloaderDone = () => useContext(PreloaderContext);
 
 export const PreloaderProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [visible, setVisible] = useState(true);
-  const [done, setDone] = useState(false);
+  const alreadyLoaded =
+    typeof window !== 'undefined' && sessionStorage.getItem('sushriq_preloaded') === '1';
+  const [visible, setVisible] = useState(!alreadyLoaded);
+  const [done, setDone] = useState(alreadyLoaded);
   const overlayRef = useRef<HTMLDivElement | null>(null);
 
   const handleAnimationComplete = useCallback(() => {
+    try {
+      sessionStorage.setItem('sushriq_preloaded', '1');
+    } catch {
+      // ignore storage errors
+    }
     const el = overlayRef.current;
     if (!el) {
       setDone(true);
@@ -20,10 +27,10 @@ export const PreloaderProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }
     gsap.to(el, {
       opacity: 0,
-      y: -8,
-      duration: 0.26,
-      delay: 0.06,
-      ease: 'power2.inOut',
+      y: -6,
+      duration: 0.18,
+      delay: 0.02,
+      ease: 'power2.out',
       onStart: () => {
         // Trigger home hero animation as the preloader curtain lifts
         setDone(true);
