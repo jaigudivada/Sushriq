@@ -24,7 +24,6 @@ import AmbulanceProviderDashboard from '../pages/ambulance/AmbulanceProviderDash
 import { RequireAuth } from '../components/auth/RequireAuth';
 import { useAuth } from '../context/AuthContext';
 import { SushriqAssistant } from '../components/assistant/SushriqAssistant';
-import Plasma from '../components/ui/Plasma';
 import { PreloaderProvider } from '../components/layout/Preloader';
 
 function ScrollToTop() {
@@ -52,20 +51,23 @@ export default function AppRoutes() {
   return (
     <PreloaderProvider>
       <ScrollToTop />
-      <div className="fixed inset-0 z-0 pointer-events-none bg-[#FCFCFD] bg-[radial-gradient(ellipse_at_15%_15%,rgba(255,92,0,0.02),transparent_48%),radial-gradient(ellipse_at_85%_75%,rgba(37,99,235,0.015),transparent_50%)]">
-        <Plasma
-          color="#FF5C00"
-          lightMode={true}
-          opacity={0.055}
-          brightness={0.72}
-          speed={0.55}
-          scale={1.08}
-          softness={0.7}
-          shine={0.25}
-          fade={0.25}
-          quality={0.25}
-          dpr={1}
-          mouseInteractive={false}
+      <div
+        aria-hidden="true"
+        className="fixed inset-0 z-0 pointer-events-none overflow-hidden bg-[#FCFCFD]"
+      >
+        <div
+          className="absolute -top-32 -left-24 w-[52vw] h-[52vw] max-w-[680px] max-h-[680px] rounded-full opacity-[0.07] blur-[90px]"
+          style={{
+            background: 'radial-gradient(circle, #FF5C00 0%, rgba(255, 92, 0, 0) 70%)',
+            animation: 'ambientFloatA 18s ease-in-out infinite alternate',
+          }}
+        />
+        <div
+          className="absolute -bottom-32 -right-24 w-[48vw] h-[48vw] max-w-[640px] max-h-[640px] rounded-full opacity-[0.05] blur-[90px]"
+          style={{
+            background: 'radial-gradient(circle, #2563EB 0%, rgba(37, 99, 235, 0) 70%)',
+            animation: 'ambientFloatB 22s ease-in-out infinite alternate',
+          }}
         />
       </div>
       <div className="relative z-10 min-h-screen">

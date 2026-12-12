@@ -13,7 +13,7 @@ export interface AppHeaderProps {
 }
 
 export const AppHeader: React.FC<AppHeaderProps> = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
   const { user, isAuthenticated, logout } = useAuth();
@@ -247,9 +247,7 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
               if (val.startsWith('route:')) {
                 navigate(val.slice(6));
               } else if (val.startsWith('lang:')) {
-                import('../../i18n').then(({ default: i18nInstance }) => {
-                  i18nInstance.changeLanguage(val.slice(5));
-                });
+                i18n.changeLanguage(val.slice(5));
               } else if (val === 'auth:login') {
                 navigate('/login');
               } else if (val === 'auth:logout') {
