@@ -64,7 +64,7 @@ export default function AppRoutes() {
           speed={0.65}
           scale={1.08}
           softness={0.78}
-          shine={1.1}
+          shine={0.75}
           fade={0.12}
           quality={0.28}
           dpr={1}

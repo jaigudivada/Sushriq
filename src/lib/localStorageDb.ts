@@ -649,6 +649,21 @@ class LocalStorageDatabase {
     return this.getDoctors().find((d) => d.userId === userId);
   }
 
+  public saveDoctors(doctors: LocalDoctor[]) {
+    this.setItem('doctors', doctors);
+  }
+
+  public addDoctor(doctor: LocalDoctor) {
+    const docs = this.getDoctors();
+    const idx = docs.findIndex((d) => d.id === doctor.id || d.userId === doctor.userId);
+    if (idx >= 0) {
+      docs[idx] = doctor;
+    } else {
+      docs.push(doctor);
+    }
+    this.saveDoctors(docs);
+  }
+
   // Hospitals
   public getHospitals(): LocalHospital[] {
     return this.getItem<LocalHospital[]>('hospitals', DEFAULT_HOSPITALS);

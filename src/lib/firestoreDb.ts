@@ -226,24 +226,86 @@ export const cloudDb = {
     return all.find((d) => d.userId === userId);
   },
 
-  async setDoctorAvailability(userId: string, isAvailable: boolean): Promise<void> {
+  async addDoctor(doctor: LocalDoctor): Promise<void> {
+    localDb.addDoctor(doctor);
     if (!hasFirebaseAuth()) return;
-    const docMeta = await this.findDoctorByUserId(userId);
+    await setDoc(doc(firestoreDb, 'doctors', sanitizeId(doctor.id)), doctor);
+  },
+
+  subscribeDoctors(callback: (doctors: LocalDoctor[]) => void): () => void {
+    if (!hasFirebaseAuth()) {
+      callback(localDb.getDoctors());
+      return () => {};
+    }
+    return onSnapshot(
+      collection(firestoreDb, 'doctors'),
+      (snap) => {
+        const list = snap.docs.map((d) => d.data() as LocalDoctor);
+        if (list.length > 0) {
+          localDb.saveDoctors(list);
+          callback(list);
+        } else {
+          callback(localDb.getDoctors());
+        }
+      },
+      () => {
+        callback(localDb.getDoctors());
+      }
+    );
+  },
+
+  async setDoctorAvailability(userId: string, isAvailable: boolean): Promise<void> {
+    const docs = await this.getDoctors();
+    let docMeta = docs.find((d) => d.userId === userId);
+    if (!docMeta) {
+      const users = await this.getUsers();
+      const user = users.find((u) => u.id === userId);
+      if (user) {
+        docMeta = docs.find((d) => d.name === user.name);
+        if (!docMeta && user.role === 'doctor') {
+          const hospitals = await this.getHospitals();
+          const hosp = hospitals.find((h) => h.id === user.hospitalId);
+          docMeta = {
+            id: `doc-${user.id}`,
+            userId: user.id,
+            name: user.name,
+            specialty: 'General Medicine',
+            qualifications: 'MBBS, MD',
+            hospitalAffiliation: hosp?.name || 'Sushriq Partner Hospital',
+            city: user.city || hosp?.city || 'Hyderabad',
+            yearsExp: 5,
+            consultFee: 800,
+            teleEnabled: true,
+            isAvailable,
+            isOnline: isAvailable,
+            bio: 'Consultant physician available for live video consultations.',
+          };
+          await this.addDoctor(docMeta);
+          return;
+        }
+      }
+    }
     if (docMeta) {
-      await updateDoc(doc(firestoreDb, 'doctors', sanitizeId(docMeta.id)), {
-        isAvailable,
-        isOnline: isAvailable,
-      });
+      localDb.addDoctor({ ...docMeta, isAvailable, isOnline: isAvailable });
+      if (hasFirebaseAuth()) {
+        await setDoc(
+          doc(firestoreDb, 'doctors', sanitizeId(docMeta.id)),
+          { ...docMeta, isAvailable, isOnline: isAvailable },
+          { merge: true }
+        );
+      }
     }
   },
 
   async setDoctorConsultFee(userId: string, consultFee: number): Promise<void> {
-    if (!hasFirebaseAuth()) return;
     const docMeta = await this.findDoctorByUserId(userId);
     if (docMeta) {
-      await updateDoc(doc(firestoreDb, 'doctors', sanitizeId(docMeta.id)), {
-        consultFee,
-      });
+      localDb.addDoctor({ ...docMeta, consultFee });
+      if (hasFirebaseAuth()) {
+        await updateDoc(doc(firestoreDb, 'doctors', sanitizeId(docMeta.id)), {
+          consultFee,
+        });
+      }
     }
   },
 

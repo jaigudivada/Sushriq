@@ -9,6 +9,7 @@ import { Chip } from '../../components/ui/Chip';
 import { Dialog } from '../../components/ui/Dialog';
 import { TeleConsultationModal } from '../../components/teleconsult/TeleConsultationModal';
 import { doctorApi, consultationApi, createWebSocket } from '../../lib/api';
+import { cloudDb } from '../../lib/firestoreDb';
 import { useAuth } from '../../context/AuthContext';
 import { Shield, Clock, AlertCircle } from 'lucide-react';
 
@@ -88,8 +89,26 @@ export default function TeleSpecialistPage() {
     loadDoctors();
   }, [selectedCity, selectedSpecialty]);
 
-  // 2. Real-time WebSocket Presence Listener
+  // 2. Real-time Firestore + WebSocket Presence Listener (reflects new doctors & live online/offline toggles immediately)
   useEffect(() => {
+    const unsubDoctors = cloudDb.subscribeDoctors((allDocs) => {
+      let filtered = allDocs;
+      if (selectedCity !== 'All cities') {
+        filtered = filtered.filter((d) => d.city.toLowerCase() === selectedCity.toLowerCase());
+      }
+      if (selectedSpecialty !== 'All specialties') {
+        filtered = filtered.filter((d) => d.specialty.toLowerCase().includes(selectedSpecialty.toLowerCase()));
+      }
+      setDoctors(
+        filtered.map((d) => ({
+          ...d,
+          canConnect: Boolean(d.teleEnabled && d.isAvailable && d.isOnline),
+          isDemo: true,
+        }))
+      );
+      setLoading(false);
+    });
+
     const ws = createWebSocket((msg) => {
       if (msg.type === 'PRESENCE_UPDATE') {
         const { doctorId, isOnline, isAvailable } = msg;
@@ -112,11 +131,12 @@ export default function TeleSpecialistPage() {
     });
 
     return () => {
+      unsubDoctors();
       if (ws.readyState === WebSocket.OPEN) {
         ws.close();
       }
     };
-  }, []);
+  }, [selectedCity, selectedSpecialty]);
 
   const visibleCities = useMemo(() => {
     if (showMoreCities || TIER_2_3_CITIES.length <= 8) {

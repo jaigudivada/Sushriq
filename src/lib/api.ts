@@ -376,6 +376,26 @@ export const staffApi = {
     };
     await cloudDb.addUser(user);
 
+    if (data.role === 'doctor') {
+      const hospitals = await cloudDb.getHospitals();
+      const hosp = hospitals.find((h) => h.id === data.hospitalId);
+      await cloudDb.addDoctor({
+        id: `doc-${id}`,
+        userId: id,
+        name: data.name,
+        specialty: data.specialty || 'General Medicine',
+        qualifications: data.qualifications || 'MBBS, MD',
+        hospitalAffiliation: hosp?.name || 'Sushriq Partner Hospital',
+        city: hosp?.city || 'Hyderabad',
+        yearsExp: 5,
+        consultFee: 800,
+        teleEnabled: true,
+        isAvailable: true,
+        isOnline: true,
+        bio: `${data.specialty || 'General Medicine'} consultant at ${hosp?.name || 'Sushriq Partner Hospital'}.`,
+      });
+    }
+
     // Also register in Firebase Auth so login & password reset work across devices
     try {
       const apiKey = firebaseAuth.app.options.apiKey;
@@ -477,6 +497,26 @@ export const adminUsersApi = {
       mustChangePassword: data.role !== 'patient',
     };
     await cloudDb.addUser(user);
+
+    if (data.role === 'doctor') {
+      const hospitals = await cloudDb.getHospitals();
+      const hosp = hospitals.find((h) => h.id === user.hospitalId);
+      await cloudDb.addDoctor({
+        id: `doc-${id}`,
+        userId: id,
+        name: user.name,
+        specialty: 'General Medicine',
+        qualifications: 'MBBS, MD',
+        hospitalAffiliation: hosp?.name || 'Sushriq Partner Hospital',
+        city: user.city || hosp?.city || 'Hyderabad',
+        yearsExp: 5,
+        consultFee: 800,
+        teleEnabled: true,
+        isAvailable: true,
+        isOnline: true,
+        bio: `Consultant physician at ${hosp?.name || 'Sushriq Partner Hospital'}.`,
+      });
+    }
 
     if (data.role === 'patient') {
       await cloudDb.addPatient({
@@ -707,16 +747,21 @@ export const doctorApi = {
         localDb.saveDoctors(localDocs);
       }
     }
-    // Sync with Express backend if active
-    try {
-      await fetch('/api/doctors/me/fee', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ consultFee: rounded }),
-      });
-    } catch {
-      // ignore when running static/Firestore-only
+    // Sync with Express backend when running locally
+    const isLocalHost =
+      typeof window !== 'undefined' &&
+      (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+    if (isLocalHost) {
+      try {
+        await fetch('/api/doctors/me/fee', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ consultFee: rounded }),
+        });
+      } catch {
+        // ignore if local Express server is not running
+      }
     }
     return { consultFee: rounded, message: `Live consulting fee updated to ₹${rounded}.` };
   },
