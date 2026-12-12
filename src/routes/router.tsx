@@ -53,20 +53,30 @@ export default function AppRoutes() {
       <ScrollToTop />
       <div
         aria-hidden="true"
-        className="fixed inset-0 z-0 pointer-events-none overflow-hidden bg-[#FCFCFD]"
+        className="fixed inset-0 z-0 pointer-events-none overflow-hidden bg-[#FAF9F7]"
       >
         <div
-          className="absolute -top-32 -left-24 w-[52vw] h-[52vw] max-w-[680px] max-h-[680px] rounded-full opacity-[0.07] blur-[90px]"
+          className="absolute -top-24 -left-24 w-[60vw] h-[60vw] max-w-[780px] max-h-[780px] rounded-full opacity-[0.18] blur-[72px]"
           style={{
-            background: 'radial-gradient(circle, #FF5C00 0%, rgba(255, 92, 0, 0) 70%)',
-            animation: 'ambientFloatA 18s ease-in-out infinite alternate',
+            background: 'radial-gradient(circle at 35% 35%, #FF5C00 0%, #FF944D 38%, rgba(255, 92, 0, 0) 72%)',
+            animation: 'ambientFloatA 14s ease-in-out infinite alternate',
+            willChange: 'transform',
           }}
         />
         <div
-          className="absolute -bottom-32 -right-24 w-[48vw] h-[48vw] max-w-[640px] max-h-[640px] rounded-full opacity-[0.05] blur-[90px]"
+          className="absolute top-[22%] right-[-12%] w-[54vw] h-[54vw] max-w-[720px] max-h-[720px] rounded-full opacity-[0.15] blur-[76px]"
           style={{
-            background: 'radial-gradient(circle, #2563EB 0%, rgba(37, 99, 235, 0) 70%)',
-            animation: 'ambientFloatB 22s ease-in-out infinite alternate',
+            background: 'radial-gradient(circle at 60% 40%, #FF7A29 0%, #FFB88C 42%, rgba(255, 122, 41, 0) 72%)',
+            animation: 'ambientFloatB 18s ease-in-out infinite alternate',
+            willChange: 'transform',
+          }}
+        />
+        <div
+          className="absolute -bottom-28 left-[18%] w-[56vw] h-[56vw] max-w-[740px] max-h-[740px] rounded-full opacity-[0.11] blur-[80px]"
+          style={{
+            background: 'radial-gradient(circle at 50% 50%, #3B82F6 0%, #93C5FD 40%, rgba(59, 130, 246, 0) 72%)',
+            animation: 'ambientFloatA 21s ease-in-out infinite alternate-reverse',
+            willChange: 'transform',
           }}
         />
       </div>
