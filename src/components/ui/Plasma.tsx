@@ -62,14 +62,14 @@ void main() {
   float z = 0.0;
   float density = 0.0;
   float band = 0.0;
-  for (int i = 0; i < 24; i++) {
+  for (int i = 0; i < 44; i++) {
     vec3 p = ro + rd * z;
     vec3 s = p;
     float d = p.y - uTime;
     p.x += uWave * (1.0 + p.y) * sin(d + p.x * 0.1) * cos(0.34 * d + p.x * 0.05);
     vec2 q = p.xz *= mat2(cos(p.y * uTwist + vec4(0.0, 11.0, 33.0, 0.0) - uTime));
     float shell = abs(sqrt(length(q * q)) - 0.25 * (5.0 + s.y)) / 3.0;
-    float stepLength = shell + 0.0025;
+    float stepLength = shell * 1.45 + 0.006;
     z += stepLength;
     float phase = s.y + p.z * 0.5 + s.z - length(s - p);
     float weight = (1.0 + sin(phase + 8.0)) * exp(-shell * uSharpness) * stepLength;
