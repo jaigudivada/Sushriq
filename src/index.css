@@ -135,7 +135,7 @@ button, input, select, a, [role="tab"] {
     transform: translate3d(0, 0, 0) scale(1);
   }
   100% {
-    transform: translate3d(9vw, 6vh, 0) scale(1.12);
+    transform: translate3d(4vw, 3vh, 0) scale(1.06);
   }
 }
 
@@ -144,7 +144,7 @@ button, input, select, a, [role="tab"] {
     transform: translate3d(0, 0, 0) scale(1);
   }
   100% {
-    transform: translate3d(-8vw, -6vh, 0) scale(1.1);
+    transform: translate3d(-4vw, -3vh, 0) scale(1.05);
   }
 }
 

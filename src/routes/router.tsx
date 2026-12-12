@@ -54,19 +54,19 @@ export default function AppRoutes() {
       <ScrollToTop />
       <div
         aria-hidden="true"
-        className="fixed inset-0 z-0 pointer-events-none overflow-hidden bg-[#FAF9F7]"
+        className="fixed inset-0 z-0 pointer-events-none overflow-hidden bg-[#FCFCFD]"
       >
         <Plasma
           color="#FF5C00"
           lightMode={true}
-          opacity={0.32}
-          brightness={1.05}
-          speed={0.75}
-          scale={1.05}
-          softness={0.6}
-          shine={0.75}
-          fade={0.14}
-          quality={0.32}
+          opacity={0.16}
+          brightness={0.95}
+          speed={0.65}
+          scale={1.08}
+          softness={0.62}
+          shine={0.6}
+          fade={0.18}
+          quality={0.28}
           dpr={1}
           mouseInteractive={false}
         />
