@@ -612,7 +612,6 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
         onPrescriptionCreated(rxData);
       }
 
-      await handleEndCall();
       setActiveTab('rx');
     } catch (err: any) {
       alert(err.message || 'Failed to save e-prescription.');
@@ -1003,7 +1002,7 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
                 <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg text-blue-900 text-[12px] flex items-start gap-2">
                   <FileText className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
                   <span>
-                    Issuing this prescription will formally register it to the patient’s Sushriq clinical record and conclude the consultation.
+                    Issuing this prescription will formally register it to the patient’s Sushriq clinical record. The video call will remain active until you click End Call.
                   </span>
                 </div>
 

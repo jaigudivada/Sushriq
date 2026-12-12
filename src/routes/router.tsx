@@ -52,16 +52,16 @@ export default function AppRoutes() {
   return (
     <PreloaderProvider>
       <ScrollToTop />
-      <div className="fixed inset-0 z-0 pointer-events-none bg-[#FCFCFD] bg-[radial-gradient(ellipse_at_15%_15%,rgba(255,92,0,0.035),transparent_48%),radial-gradient(ellipse_at_85%_75%,rgba(37,99,235,0.025),transparent_50%)]">
+      <div className="fixed inset-0 z-0 pointer-events-none bg-[#FCFCFD] bg-[radial-gradient(ellipse_at_15%_15%,rgba(255,92,0,0.02),transparent_48%),radial-gradient(ellipse_at_85%_75%,rgba(37,99,235,0.015),transparent_50%)]">
         <Plasma
           color="#FF5C00"
           lightMode={true}
-          opacity={0.09}
-          brightness={0.85}
+          opacity={0.055}
+          brightness={0.72}
           speed={0.55}
           scale={1.08}
           softness={0.7}
-          shine={0.4}
+          shine={0.25}
           fade={0.25}
           quality={0.25}
           dpr={1}
