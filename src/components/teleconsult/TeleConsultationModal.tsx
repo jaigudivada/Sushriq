@@ -168,7 +168,7 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
         const c = await consultationApi.get(consultationId);
         if (isMounted && c) {
           setConsultation(c);
-          if (c.status === 'ended') {
+          if (c.status === 'ended' || c.status === 'declined' || c.status === 'missed') {
             setCallEnded(true);
           }
         }
@@ -380,7 +380,7 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
 
       setEndRequestedByPatient(Boolean(data.endRequestedByPatient));
 
-      if (data.status === 'ended') {
+      if (data.status === 'ended' || data.status === 'declined' || data.status === 'missed') {
         setCallEnded(true);
         return;
       }
