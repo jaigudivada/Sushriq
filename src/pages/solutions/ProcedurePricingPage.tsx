@@ -130,7 +130,7 @@ export default function ProcedurePricingPage() {
 
         {/* Search input: no heavy wrapping container */}
         <div className="relative max-w-xl text-left">
-          <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#94A3B8]" />
+          <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#334155]" />
           <input
             type="text"
             placeholder={t('pricing.searchPlaceholder')}
@@ -152,7 +152,7 @@ export default function ProcedurePricingPage() {
                 className={`py-2.5 text-[14px] font-medium border-b-2 -mb-[1px] whitespace-nowrap transition-colors cursor-pointer ${
                   isActive
                     ? 'text-[#0F172A] border-[#2563EB]'
-                    : 'text-[#475569] hover:text-[#0F172A] border-transparent'
+                    : 'text-[#1E293B] hover:text-[#0F172A] border-transparent'
                 }`}
               >
                 {cat}
@@ -188,7 +188,7 @@ export default function ProcedurePricingPage() {
                           <span className="text-[15px] font-medium text-[#0F172A] block leading-snug">
                             {proc.name}
                           </span>
-                          <span className="text-[13px] text-[#94A3B8] block">
+                          <span className="text-[13px] text-[#334155] block">
                             {proc.category} &middot; Stay ~{proc.avgStayDays} {proc.avgStayDays <= 1 ? 'day' : 'days'}
                           </span>
                         </div>
@@ -200,7 +200,7 @@ export default function ProcedurePricingPage() {
                   );
                 })}
                 {filteredProcedures.length === 0 && (
-                  <div className="p-8 text-center text-[13px] text-[#94A3B8]">
+                  <div className="p-8 text-center text-[13px] text-[#334155]">
                     No procedures match your search.
                   </div>
                 )}
@@ -218,17 +218,17 @@ export default function ProcedurePricingPage() {
                   <h2 className="text-[20px] font-semibold text-[#0F172A]">
                     {selectedProcedure.name}
                   </h2>
-                  <p className="text-[14px] text-[#475569] max-w-md">
+                  <p className="text-[14px] text-[#1E293B] max-w-md">
                     {selectedProcedure.description}
                   </p>
                 </div>
 
                 <div className="text-left sm:text-right shrink-0">
-                  <span className="text-[13px] text-[#94A3B8] block">Fair benchmark</span>
+                  <span className="text-[13px] text-[#334155] block">Fair benchmark</span>
                   <span className="text-[24px] font-semibold text-[#0F172A] block font-mono">
                     ₹{selectedProcedure.fairBenchmarkINR.toLocaleString('en-IN')}
                   </span>
-                  <span className="text-[12px] text-[#94A3B8] block">
+                  <span className="text-[12px] text-[#334155] block">
                     Statutory cap: ₹{selectedProcedure.nationalUpperLimitCapINR.toLocaleString('en-IN')}
                   </span>
                 </div>
@@ -243,7 +243,7 @@ export default function ProcedurePricingPage() {
                 <div className="border-t border-[#E8ECF3] divide-y divide-[#E8ECF3]">
                   {breakdownRows.map((row, i) => (
                     <div key={i} className="py-2.5 flex items-center justify-between text-[14px]">
-                      <span className="text-[#475569] flex items-center gap-2">
+                      <span className="text-[#1E293B] flex items-center gap-2">
                         {row.label}
                         {row.note && (
                           <span className="text-[11px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">
@@ -268,7 +268,7 @@ export default function ProcedurePricingPage() {
               {/* Hospital Tier Comparison */}
               <div className="space-y-3 pt-2">
                 <span className="text-[14px] font-medium text-[#0F172A] flex items-center gap-1.5">
-                  <Building2 className="w-4 h-4 text-[#94A3B8]" />
+                  <Building2 className="w-4 h-4 text-[#334155]" />
                   Hospital tier comparison
                 </span>
 
@@ -283,7 +283,7 @@ export default function ProcedurePricingPage() {
                       >
                         <div>
                           <span className="font-medium text-[#0F172A]">{tier.hospitalName}</span>
-                          <span className="text-[#94A3B8] ml-2">({tier.tierName} &middot; {tier.city})</span>
+                          <span className="text-[#334155] ml-2">({tier.tierName} &middot; {tier.city})</span>
                         </div>
                         <div className="text-right">
                           <span className="font-medium font-mono text-[#0F172A]">
@@ -291,7 +291,7 @@ export default function ProcedurePricingPage() {
                           </span>
                           <span
                             className={`ml-2 text-[12px] ${
-                              isHigh ? 'text-amber-600' : isLow ? 'text-emerald-600' : 'text-[#475569]'
+                              isHigh ? 'text-amber-600' : isLow ? 'text-emerald-600' : 'text-[#1E293B]'
                             }`}
                           >
                             {tier.varianceVsBenchmark > 0 ? '+' : ''}
@@ -331,7 +331,7 @@ export default function ProcedurePricingPage() {
                       className={`p-2.5 rounded-lg border text-left text-[13px] font-medium transition-colors cursor-pointer ${
                         roomTypeMultiplier === r.mult
                           ? 'border-[#2563EB] bg-[#EFF4FF] text-[#2563EB]'
-                          : 'border-[#E8ECF3] bg-white text-[#475569] hover:bg-[#F8FAFC]'
+                          : 'border-[#E8ECF3] bg-white text-[#1E293B] hover:bg-[#F8FAFC]'
                       }`}
                     >
                       {r.label}
@@ -358,7 +358,7 @@ export default function ProcedurePricingPage() {
             <Card>
               <CardHeader>
                 <CardTitle>Bill line-item auditor</CardTitle>
-                <p className="text-[13px] text-[#94A3B8] mt-1">
+                <p className="text-[13px] text-[#334155] mt-1">
                   Check if a billed charge violates standardized procedural pricing caps.
                 </p>
               </CardHeader>
@@ -421,13 +421,13 @@ export default function ProcedurePricingPage() {
             <div className="p-4 border border-[#E8ECF3] rounded-lg bg-[#F8FAFC] space-y-3">
               <div className="flex items-center justify-between border-b border-[#E8ECF3] pb-2">
                 <div>
-                  <span className="text-[12px] text-[#94A3B8] block">Certificate reference ID</span>
+                  <span className="text-[12px] text-[#334155] block">Certificate reference ID</span>
                   <span className="text-[13px] font-mono font-medium text-[#0F172A]">
                     SUSHRIQ-CERT-2026-{selectedProcedure.id.toUpperCase()}-7892
                   </span>
                 </div>
                 <div className="text-right">
-                  <span className="text-[12px] text-[#94A3B8] block">Issuance date</span>
+                  <span className="text-[12px] text-[#334155] block">Issuance date</span>
                   <span className="text-[13px] text-[#0F172A]">
                     {new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
                   </span>
@@ -436,11 +436,11 @@ export default function ProcedurePricingPage() {
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <span className="text-[12px] text-[#94A3B8] block">Procedure</span>
+                  <span className="text-[12px] text-[#334155] block">Procedure</span>
                   <span className="text-[#0F172A] font-medium">{selectedProcedure.name}</span>
                 </div>
                 <div>
-                  <span className="text-[12px] text-[#94A3B8] block">Room preference</span>
+                  <span className="text-[12px] text-[#334155] block">Room preference</span>
                   <span className="text-[#0F172A] font-medium">{roomTypeName}</span>
                 </div>
               </div>
@@ -452,13 +452,13 @@ export default function ProcedurePricingPage() {
                 <span className="text-[20px] font-semibold text-[#2563EB] font-mono">
                   ₹{adjustedCost.toLocaleString('en-IN')}
                 </span>
-                <span className="text-[11px] text-[#475569] block mt-0.5">
+                <span className="text-[11px] text-[#1E293B] block mt-0.5">
                   Variance beyond +10% requires clinical justification committee approval under Sushriq Charter.
                 </span>
               </div>
             </div>
 
-            <div className="text-[12px] text-[#94A3B8] space-y-1">
+            <div className="text-[12px] text-[#334155] space-y-1">
               <p>&bull; Present this certificate at hospital admission during scheduled or emergency admission.</p>
               <p>&bull; Hospitals are bound by pre-disclosed package limits for standard consumables and doctor rounds.</p>
             </div>

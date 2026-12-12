@@ -200,11 +200,11 @@ export default function AmbulanceProviderDashboard() {
           </h2>
 
           {loading ? (
-            <p className="text-[13px] text-[#64748B]">Loading fleet...</p>
+            <p className="text-[13px] text-[#1E293B]">Loading fleet...</p>
           ) : myUnits.length === 0 ? (
             <Card className="p-8 text-center space-y-3">
               <p className="text-[14px] font-medium text-[#0F172A]">No ambulance units listed yet</p>
-              <p className="text-[13px] text-[#64748B]">
+              <p className="text-[13px] text-[#1E293B]">
                 Add your first ambulance unit so patients and hospitals can dispatch you.
               </p>
               <Button size="sm" onClick={openAddUnit}>
@@ -222,7 +222,7 @@ export default function AmbulanceProviderDashboard() {
                           <Ambulance className="w-4 h-4 text-[#2563EB]" />
                           {unit.name}
                         </h3>
-                        <p className="text-[12px] text-[#64748B] mt-0.5">
+                        <p className="text-[12px] text-[#1E293B] mt-0.5">
                           {unit.vehicleType} &middot;{' '}
                           {unit.supportsInterCity ? 'Inter-city & Local' : 'Local only'}
                         </p>
@@ -238,7 +238,7 @@ export default function AmbulanceProviderDashboard() {
                       </span>
                     </div>
 
-                    <div className="text-[12px] text-[#475569] flex flex-wrap gap-x-4 gap-y-1">
+                    <div className="text-[12px] text-[#1E293B] flex flex-wrap gap-x-4 gap-y-1">
                       <span className="flex items-center gap-1">
                         <MapPin className="w-3 h-3" /> {unit.baseCity}
                       </span>
@@ -285,7 +285,7 @@ export default function AmbulanceProviderDashboard() {
           </h2>
 
           {myRequests.length === 0 ? (
-            <Card className="p-6 text-center text-[13px] text-[#64748B]">
+            <Card className="p-6 text-center text-[13px] text-[#1E293B]">
               No dispatch requests assigned to your fleet right now.
             </Card>
           ) : (
@@ -299,11 +299,11 @@ export default function AmbulanceProviderDashboard() {
                     <div className="text-[14px] font-semibold text-[#0F172A]">
                       {req.requesterName} &middot; {req.ambulanceName}
                     </div>
-                    <div className="text-[12px] text-[#475569]">
+                    <div className="text-[12px] text-[#1E293B]">
                       Pickup: {req.pickupAddress}, {req.pickupCity} &rarr; {req.destinationHospital} (
                       {req.destinationCity}, ~{req.estimatedKm} km)
                     </div>
-                    <div className="text-[12px] text-[#64748B]">
+                    <div className="text-[12px] text-[#1E293B]">
                       Phone: {req.requesterPhone} &middot; Case: {req.patientCondition} &middot; Est: ₹
                       {req.estimatedFare.toLocaleString('en-IN')}
                     </div>

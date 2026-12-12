@@ -11,10 +11,10 @@ export const VisitStatusCard: React.FC<VisitStatusCardProps> = ({ session }) => 
   if (!session) {
     return (
       <Card className="bg-white border-[#E8ECF3] text-left">
-        <CardContent className="p-5 text-center text-xs text-[#64748B] space-y-1">
-          <Clock className="w-5 h-5 text-[#94A3B8] mx-auto mb-1" />
+        <CardContent className="p-5 text-center text-xs text-[#1E293B] space-y-1">
+          <Clock className="w-5 h-5 text-[#334155] mx-auto mb-1" />
           <p className="font-semibold text-[#0F172A]">No Active OPD Visit Session</p>
-          <p className="text-[11px] text-[#64748B]">
+          <p className="text-[11px] text-[#1E293B]">
             Visit reception desk at any affiliated hospital to check in for consultation.
           </p>
         </CardContent>
@@ -49,16 +49,16 @@ export const VisitStatusCard: React.FC<VisitStatusCardProps> = ({ session }) => 
             <span className="font-mono text-lg font-bold text-[#2563EB]">{session.op_number || session.opNumber}</span>
             {getStatusBadge(session.status)}
           </div>
-          <span className="text-xs text-[#64748B]">Live OPD Token</span>
+          <span className="text-xs text-[#1E293B]">Live OPD Token</span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-[#475569]">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-[#1E293B]">
           <div className="flex items-center gap-2">
-            <Building2 className="w-4 h-4 text-[#94A3B8]" />
+            <Building2 className="w-4 h-4 text-[#334155]" />
             <span>Facility: <strong className="text-[#0F172A]">{session.hospital_name || session.hospitalName || 'Affiliated Hospital'}</strong></span>
           </div>
           <div className="flex items-center gap-2">
-            <Stethoscope className="w-4 h-4 text-[#94A3B8]" />
+            <Stethoscope className="w-4 h-4 text-[#334155]" />
             <span>Attending: <strong className="text-[#0F172A]">{session.doctor_name || session.doctorName || 'Assigned Physician'}</strong></span>
           </div>
         </div>

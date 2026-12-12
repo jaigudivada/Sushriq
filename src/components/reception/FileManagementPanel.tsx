@@ -234,11 +234,11 @@ export const FileManagementPanel: React.FC<FileManagementPanelProps> = ({
               className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
             />
             <div className="space-y-1">
-              <Camera className="w-8 h-8 text-[#94A3B8] mx-auto" />
+              <Camera className="w-8 h-8 text-[#334155] mx-auto" />
               <div className="text-xs text-[#0F172A] font-medium">
                 Click or drag files here to upload
               </div>
-              <p className="text-[11px] text-[#64748B]">
+              <p className="text-[11px] text-[#1E293B]">
                 Supports JPG, PNG, and PDF files up to 10MB each
               </p>
             </div>
@@ -260,7 +260,7 @@ export const FileManagementPanel: React.FC<FileManagementPanelProps> = ({
                   <div className="flex items-center gap-2 truncate">
                     <FileText className="w-3.5 h-3.5 text-[#2563EB] shrink-0" />
                     <span className="truncate font-medium">{f.name}</span>
-                    <span className="text-[10px] text-[#94A3B8]">
+                    <span className="text-[10px] text-[#334155]">
                       ({Math.round(f.size / 1024)} KB)
                     </span>
                   </div>

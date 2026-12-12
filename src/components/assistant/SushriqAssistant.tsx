@@ -112,7 +112,7 @@ export const SushriqAssistant: React.FC = () => {
               />
               <div>
                 <div className="text-[14px] font-semibold text-[#0A0A0C]">{t('assistant.title')}</div>
-                <div className="text-[11px] text-[#64748B]">
+                <div className="text-[11px] text-[#1E293B]">
                   {t('assistant.subtitle')}
                 </div>
               </div>
@@ -122,7 +122,7 @@ export const SushriqAssistant: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleNewChat}
-                  className="text-[12px] font-medium text-[#64748B] hover:text-[#0A0A0C] bg-transparent border-0 p-0 cursor-pointer"
+                  className="text-[12px] font-medium text-[#1E293B] hover:text-[#0A0A0C] bg-transparent border-0 p-0 cursor-pointer"
                 >
                   {t('assistant.newChat')}
                 </button>
@@ -130,7 +130,7 @@ export const SushriqAssistant: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsOpen(false)}
-                className="text-[16px] leading-none font-medium text-[#64748B] hover:text-[#0A0A0C] bg-transparent border-0 px-1 cursor-pointer"
+                className="text-[16px] leading-none font-medium text-[#1E293B] hover:text-[#0A0A0C] bg-transparent border-0 px-1 cursor-pointer"
                 aria-label={t('common.close')}
               >
                 &times;
@@ -145,7 +145,7 @@ export const SushriqAssistant: React.FC = () => {
                 <div className="flex justify-center pt-1">
                   <BotAvatar type="hexagon" state="working" size={96} shading="plastic" theme="light" />
                 </div>
-                <p className="text-[13px] text-[#475569] leading-relaxed">
+                <p className="text-[13px] text-[#1E293B] leading-relaxed">
                   {user
                     ? `Hello ${user.name}. Ask me to review your medical history, explain records, or navigate Sushriq. This chat clears automatically when you leave.`
                     : 'Ask me how to navigate Sushriq, compare procedure or medicine prices, or check Blood Bank and Ambulance availability. This chat is private and never saved.'}
@@ -201,7 +201,7 @@ export const SushriqAssistant: React.FC = () => {
               ))
             )}
             {loading && (
-              <div className="flex items-center gap-2 text-[12px] text-[#64748B]">
+              <div className="flex items-center gap-2 text-[12px] text-[#1E293B]">
                 <BotAvatar type="hexagon" state="working" size={22} shading="plastic" theme="light" />
                 <span>Thinking...</span>
               </div>

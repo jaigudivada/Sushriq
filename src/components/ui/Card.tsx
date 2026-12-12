@@ -64,7 +64,7 @@ export const CardTitle: React.FC<{ children: React.ReactNode; className?: string
 export const CardDescription: React.FC<{ children: React.ReactNode; className?: string }> = ({
   children,
   className
-}) => <p className={clsx('text-[13px] text-[#94A3B8] mt-0.5 leading-5', className)}>{children}</p>;
+}) => <p className={clsx('text-[13px] text-[#334155] mt-0.5 leading-5', className)}>{children}</p>;
 
 export const CardContent: React.FC<{ children: React.ReactNode; className?: string }> = ({
   children,

@@ -36,7 +36,7 @@ export const PatientDetailsPanel: React.FC<PatientDetailsPanelProps> = ({
   if (loading) {
     return (
       <Card className="bg-white border-[#E8ECF3]">
-        <CardContent className="p-6 text-center text-xs text-[#64748B]">
+        <CardContent className="p-6 text-center text-xs text-[#1E293B]">
           Loading patient records...
         </CardContent>
       </Card>
@@ -58,26 +58,26 @@ export const PatientDetailsPanel: React.FC<PatientDetailsPanelProps> = ({
           <h4 className="text-base font-bold text-[#0F172A]">
             {patient?.name || session.patientName || session.patient_name || 'Patient'}
           </h4>
-          <p className="text-[#64748B] font-medium mt-0.5">
+          <p className="text-[#1E293B] font-medium mt-0.5">
             Phone: {patient?.phone || session.patientPhone || session.patient_phone || '—'}
           </p>
         </div>
 
         <div className="bg-[#F8FAFC] p-3 rounded-xl border border-[#E8ECF3] space-y-2">
           <div className="flex justify-between">
-            <span className="text-[#64748B]">Blood Group:</span>
+            <span className="text-[#1E293B]">Blood Group:</span>
             <span className="font-bold text-[#0F172A]">{patient?.bloodGroup || patient?.blood_group || 'O+'}</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-[#64748B]">Age:</span>
+            <span className="text-[#1E293B]">Age:</span>
             <span className="font-bold text-[#0F172A]">{patient?.age || 28} Yrs</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-[#64748B]">OP Number:</span>
+            <span className="text-[#1E293B]">OP Number:</span>
             <span className="font-bold text-[#2563EB] font-mono">{session.opNumber || session.op_number || '—'}</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-[#64748B]">Visit Status:</span>
+            <span className="text-[#1E293B]">Visit Status:</span>
             <span className="font-semibold capitalize text-amber-700">
               {(session.status || 'checked_in').replace('_', ' ')}
             </span>

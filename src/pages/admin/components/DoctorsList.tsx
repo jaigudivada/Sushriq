@@ -40,7 +40,7 @@ export const DoctorsList: React.FC<DoctorsListProps> = ({ doctors, onRefresh }) 
                   {doc.specialty || 'General Medicine'}
                 </span>
               </div>
-              <p className="text-xs text-[#64748B]">{doc.email}</p>
+              <p className="text-xs text-[#1E293B]">{doc.email}</p>
             </div>
 
             <div className="flex items-center gap-2">
@@ -74,7 +74,7 @@ export const DoctorsList: React.FC<DoctorsListProps> = ({ doctors, onRefresh }) 
 
       {doctors.length === 0 && (
         <Card className="bg-white border-[#E8ECF3]">
-          <CardContent className="p-8 text-center text-xs text-[#64748B]">
+          <CardContent className="p-8 text-center text-xs text-[#1E293B]">
             No doctors on roster yet. Click "+ Add Doctor" to assign physicians.
           </CardContent>
         </Card>

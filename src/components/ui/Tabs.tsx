@@ -83,11 +83,11 @@ export const TabsTrigger: React.FC<TabsTriggerProps> = ({
           'flex-1 flex items-center justify-center gap-1.5 py-1.5 px-3 text-[13px] font-medium rounded-md transition-colors cursor-pointer select-none min-h-[36px]',
           isActive
             ? 'bg-white text-[#0A0A0C] shadow-xs border border-[#E5E7EB]'
-            : 'text-[#475569] hover:text-[#0A0A0C]',
+            : 'text-[#1E293B] hover:text-[#0A0A0C]',
           className
         )}
       >
-        {icon && <span className={clsx(isActive ? 'text-[#FF5C00]' : 'text-[#94A3B8]')}>{icon}</span>}
+        {icon && <span className={clsx(isActive ? 'text-[#FF5C00]' : 'text-[#334155]')}>{icon}</span>}
         <span>{children}</span>
       </button>
     );
@@ -103,11 +103,11 @@ export const TabsTrigger: React.FC<TabsTriggerProps> = ({
         'relative flex items-center gap-1.5 py-3 text-[14px] font-medium transition-colors cursor-pointer select-none border-b-2 -mb-[1px]',
         isActive
           ? 'text-[#0A0A0C] border-[#FF5C00]'
-          : 'text-[#475569] hover:text-[#0A0A0C] border-transparent',
+          : 'text-[#1E293B] hover:text-[#0A0A0C] border-transparent',
         className
       )}
     >
-      {icon && <span className={clsx(isActive ? 'text-[#FF5C00]' : 'text-[#94A3B8]')}>{icon}</span>}
+      {icon && <span className={clsx(isActive ? 'text-[#FF5C00]' : 'text-[#334155]')}>{icon}</span>}
       <span>{children}</span>
     </button>
   );

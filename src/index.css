@@ -8,8 +8,8 @@
   --color-accent-tint: #FFF4ED;
 
   --color-ink: #0A0A0C;
-  --color-body: #475569;
-  --color-muted: #94A3B8;
+  --color-body: #1E293B;
+  --color-muted: #334155;
   --color-border: #E5E7EB;
   --color-canvas: #FFFFFF;
   --color-surface: #F8FAFC;
@@ -22,8 +22,8 @@
   --accent-hover: #E04F00;
   --accent-tint: #FFF4ED;
   --ink: #0A0A0C;
-  --body: #475569;
-  --muted: #94A3B8;
+  --body: #1E293B;
+  --muted: #334155;
   --border: #E5E7EB;
   --canvas: #FFFFFF;
   --surface: #F8FAFC;
@@ -34,7 +34,7 @@
 @layer base {
   body {
     background-color: #FFFFFF;
-    color: #475569;
+    color: #1E293B;
     font-family: var(--font-sans);
     font-size: 15px;
     line-height: 24px;

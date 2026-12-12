@@ -268,7 +268,7 @@ export default function BloodBankPage() {
             className={`px-4 py-2 rounded-lg text-[14px] font-medium transition-colors border cursor-pointer ${
               activeTab === 'request'
                 ? 'bg-[#0F172A] text-white border-[#0F172A]'
-                : 'bg-white text-[#475569] border-[#E8ECF3] hover:bg-[#F8FAFC]'
+                : 'bg-white text-[#1E293B] border-[#E8ECF3] hover:bg-[#F8FAFC]'
             }`}
           >
             {t('bloodBank.tabRequest')}
@@ -279,7 +279,7 @@ export default function BloodBankPage() {
             className={`px-4 py-2 rounded-lg text-[14px] font-medium transition-colors border cursor-pointer ${
               activeTab === 'donate'
                 ? 'bg-[#0F172A] text-white border-[#0F172A]'
-                : 'bg-white text-[#475569] border-[#E8ECF3] hover:bg-[#F8FAFC]'
+                : 'bg-white text-[#1E293B] border-[#E8ECF3] hover:bg-[#F8FAFC]'
             }`}
           >
             {t('bloodBank.tabDonate')} {incomingDonorRequests.length > 0 ? `(${incomingDonorRequests.length})` : ''}
@@ -294,7 +294,7 @@ export default function BloodBankPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div className="space-y-2">
                   <label className="text-[13px] font-medium text-[#0F172A] flex items-center gap-1.5">
-                    <MapPin className="w-4 h-4 text-[#64748B]" />
+                    <MapPin className="w-4 h-4 text-[#1E293B]" />
                     1. Select location (city)
                   </label>
                   <GlideSelect
@@ -333,7 +333,7 @@ export default function BloodBankPage() {
                 <h2 className="text-[18px] font-semibold text-[#0F172A]">
                   Blood banks in {selectedCity} for {selectedBloodGroup}
                 </h2>
-                <span className="text-[13px] text-[#64748B]">
+                <span className="text-[13px] text-[#1E293B]">
                   {cityBloodBanks.length} licensed centre{cityBloodBanks.length === 1 ? '' : 's'}
                 </span>
               </div>
@@ -347,10 +347,10 @@ export default function BloodBankPage() {
                         <div className="flex items-start justify-between gap-2">
                           <div>
                             <h3 className="text-[15px] font-semibold text-[#0F172A] flex items-center gap-1.5">
-                              <Building2 className="w-4 h-4 text-[#64748B] shrink-0" />
+                              <Building2 className="w-4 h-4 text-[#1E293B] shrink-0" />
                               {bank.name}
                             </h3>
-                            <p className="text-[12px] text-[#64748B] mt-0.5">{bank.address}</p>
+                            <p className="text-[12px] text-[#1E293B] mt-0.5">{bank.address}</p>
                           </div>
                           <span
                             className={`px-2.5 py-1 rounded-full text-[12px] font-semibold shrink-0 ${
@@ -363,7 +363,7 @@ export default function BloodBankPage() {
                           </span>
                         </div>
 
-                        <div className="text-[12px] text-[#475569] flex flex-wrap gap-x-4 gap-y-1 pt-1">
+                        <div className="text-[12px] text-[#1E293B] flex flex-wrap gap-x-4 gap-y-1 pt-1">
                           <span>License: {bank.licenseNo}</span>
                           <span>Hours: {bank.operatingHours}</span>
                           <span className="flex items-center gap-1">
@@ -373,7 +373,7 @@ export default function BloodBankPage() {
                       </div>
 
                       <div className="pt-2 border-t border-[#E8ECF3] flex items-center justify-between">
-                        <span className="text-[12px] text-[#64748B]">
+                        <span className="text-[12px] text-[#1E293B]">
                           Required: <strong className="text-[#0F172A]">{selectedBloodGroup}</strong>
                         </span>
                         <Button
@@ -413,9 +413,9 @@ export default function BloodBankPage() {
                 </div>
 
                 {loading ? (
-                  <p className="text-[13px] text-[#64748B]">Loading registered donors...</p>
+                  <p className="text-[13px] text-[#1E293B]">Loading registered donors...</p>
                 ) : matchingUserDonors.length === 0 ? (
-                  <Card className="p-6 text-center text-[13px] text-[#64748B]">
+                  <Card className="p-6 text-center text-[13px] text-[#1E293B]">
                     No registered Sushriq donors currently available for {selectedBloodGroup}. Try checking another city or encourage donors to opt in under &ldquo;Donate blood&rdquo;.
                   </Card>
                 ) : (
@@ -431,7 +431,7 @@ export default function BloodBankPage() {
                               {donor.name}
                             </span>
                           </div>
-                          <div className="text-[12px] text-[#64748B] flex flex-wrap items-center gap-2">
+                          <div className="text-[12px] text-[#1E293B] flex flex-wrap items-center gap-2">
                             <span>{donor.city}</span>
                             <span>&middot;</span>
                             <span className="text-emerald-700 font-medium">Available to donate</span>
@@ -478,7 +478,7 @@ export default function BloodBankPage() {
                         <div className="text-[14px] font-medium text-[#0F172A]">
                           {req.bloodGroup} ({req.unitsNeeded} unit{req.unitsNeeded > 1 ? 's' : ''}) &rarr; {req.targetName}
                         </div>
-                        <div className="text-[12px] text-[#64748B]">
+                        <div className="text-[12px] text-[#1E293B]">
                           {req.hospitalName} ({req.city}) &middot; Urgency: {req.urgency}
                         </div>
                         {req.status === 'accepted' && req.donorPhone && (
@@ -520,7 +520,7 @@ export default function BloodBankPage() {
                     <UserCheck className="w-4 h-4 text-[#2563EB]" />
                     Register or update blood donor availability
                   </h2>
-                  <p className="text-[13px] text-[#64748B]">
+                  <p className="text-[13px] text-[#1E293B]">
                     When a blood bank in your city runs out of your blood group, patients can send you a direct donation request.
                   </p>
                 </div>
@@ -582,13 +582,13 @@ export default function BloodBankPage() {
                   <h2 className="text-[16px] font-semibold text-[#0F172A]">
                     Incoming blood requests ({incomingDonorRequests.length})
                   </h2>
-                  <p className="text-[13px] text-[#64748B]">
+                  <p className="text-[13px] text-[#1E293B]">
                     Direct requests from Sushriq patients matching your blood group ({donorBloodGroup}).
                   </p>
                 </div>
 
                 {incomingDonorRequests.length === 0 ? (
-                  <div className="py-10 text-center text-[13px] text-[#64748B] border border-dashed border-[#E8ECF3] rounded-lg">
+                  <div className="py-10 text-center text-[13px] text-[#1E293B] border border-dashed border-[#E8ECF3] rounded-lg">
                     No pending blood requests for {donorBloodGroup} right now.
                   </div>
                 ) : (
@@ -603,11 +603,11 @@ export default function BloodBankPage() {
                             {req.urgency}
                           </span>
                         </div>
-                        <p className="text-[12px] text-[#475569]">
+                        <p className="text-[12px] text-[#1E293B]">
                           Hospital: {req.hospitalName} ({req.city}) &middot; Phone: {req.requesterPhone}
                         </p>
                         {req.notes && (
-                          <p className="text-[12px] text-[#64748B]">Note: {req.notes}</p>
+                          <p className="text-[12px] text-[#1E293B]">Note: {req.notes}</p>
                         )}
                         {req.status === 'pending' ? (
                           <div className="flex items-center gap-2 pt-1">
@@ -626,7 +626,7 @@ export default function BloodBankPage() {
                             </Button>
                           </div>
                         ) : (
-                          <span className="inline-block text-[12px] font-medium text-[#64748B] capitalize">
+                          <span className="inline-block text-[12px] font-medium text-[#1E293B] capitalize">
                             Status: {req.status}
                           </span>
                         )}
@@ -648,13 +648,13 @@ export default function BloodBankPage() {
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <h3 className="text-[14px] font-semibold text-[#0F172A]">{bank.name}</h3>
-                        <p className="text-[12px] text-[#64748B]">{bank.address}</p>
+                        <p className="text-[12px] text-[#1E293B]">{bank.address}</p>
                       </div>
                       <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
                         Accepting donors
                       </span>
                     </div>
-                    <div className="text-[12px] text-[#475569] flex flex-wrap gap-x-4 gap-y-1">
+                    <div className="text-[12px] text-[#1E293B] flex flex-wrap gap-x-4 gap-y-1">
                       <span>Donation hours: {bank.donationSchedule}</span>
                       <span>Phone: {bank.phone}</span>
                     </div>
@@ -674,7 +674,7 @@ export default function BloodBankPage() {
       >
         {requestTarget && (
           <form onSubmit={handleSubmitRequest} className="space-y-4 text-left">
-            <div className="p-3 rounded-lg bg-[#F8FAFC] border border-[#E8ECF3] text-[13px] text-[#475569]">
+            <div className="p-3 rounded-lg bg-[#F8FAFC] border border-[#E8ECF3] text-[13px] text-[#1E293B]">
               Recipient: <strong className="text-[#0F172A]">{requestTarget.name}</strong> ({requestTarget.city}) &middot;{' '}
               Group: <strong className="text-red-700">{selectedBloodGroup}</strong>
             </div>

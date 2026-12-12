@@ -208,7 +208,7 @@ export const AllUsersManagement: React.FC<AllUsersManagementProps> = ({ hospital
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-semibold text-[#0F172A]">All Platform Users</h2>
-          <p className="text-xs text-[#64748B]">
+          <p className="text-xs text-[#1E293B]">
             Manage patients, doctors, receptionists, hospital admins, ambulance providers, and system admins.
           </p>
         </div>
@@ -247,7 +247,7 @@ export const AllUsersManagement: React.FC<AllUsersManagementProps> = ({ hospital
       {/* Search + Role Filter Chips */}
       <div className="space-y-3">
         <div className="relative">
-          <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#94A3B8]" />
+          <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#334155]" />
           <input
             type="text"
             placeholder="Search by name, email, phone, or role..."
@@ -267,9 +267,9 @@ export const AllUsersManagement: React.FC<AllUsersManagementProps> = ({ hospital
 
       {/* Users List */}
       {loading ? (
-        <Card className="p-8 text-center text-xs text-[#64748B]">Loading platform users...</Card>
+        <Card className="p-8 text-center text-xs text-[#1E293B]">Loading platform users...</Card>
       ) : users.length === 0 ? (
-        <Card className="p-8 text-center text-xs text-[#64748B]">No users match your filter.</Card>
+        <Card className="p-8 text-center text-xs text-[#1E293B]">No users match your filter.</Card>
       ) : (
         <div className="divide-y divide-black/6 border border-white/60 rounded-2xl bg-white/55 backdrop-blur-md shadow-sm">
           {users.map((u) => {
@@ -282,7 +282,7 @@ export const AllUsersManagement: React.FC<AllUsersManagementProps> = ({ hospital
                 <div className="space-y-0.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-[14px] font-semibold text-[#0F172A]">{u.name}</span>
-                    <span className="text-[11px] px-2 py-0.5 rounded bg-[#F8FAFC] border border-[#E8ECF3] text-[#475569] capitalize">
+                    <span className="text-[11px] px-2 py-0.5 rounded bg-[#F8FAFC] border border-[#E8ECF3] text-[#1E293B] capitalize">
                       {u.role.replace('_', ' ')}
                     </span>
                     <span
@@ -298,7 +298,7 @@ export const AllUsersManagement: React.FC<AllUsersManagementProps> = ({ hospital
                       <span className="text-[11px] text-[#2563EB] font-medium">(You)</span>
                     )}
                   </div>
-                  <div className="text-[12px] text-[#64748B]">
+                  <div className="text-[12px] text-[#1E293B]">
                     {u.email || 'No email'} &middot; {u.phone || 'No phone'}
                   </div>
                 </div>
@@ -348,17 +348,17 @@ export const AllUsersManagement: React.FC<AllUsersManagementProps> = ({ hospital
           Recent Admin Audit Log ({auditLogs.length})
         </h3>
         {auditLogs.length === 0 ? (
-          <p className="text-xs text-[#64748B]">No admin user management actions logged yet.</p>
+          <p className="text-xs text-[#1E293B]">No admin user management actions logged yet.</p>
         ) : (
           <div className="divide-y divide-black/6 border border-white/60 rounded-2xl bg-white/55 backdrop-blur-md shadow-sm max-h-64 overflow-y-auto">
             {auditLogs.slice(0, 20).map((log) => (
               <div key={log.id} className="px-4 py-2.5 text-[12px] flex items-center justify-between gap-2">
                 <div>
                   <span className="font-semibold text-[#0F172A]">{log.action}</span> &middot;{' '}
-                  <span className="text-[#475569]">{log.targetLabel}</span>{' '}
-                  <span className="text-[#94A3B8]">by {log.actorName}</span>
+                  <span className="text-[#1E293B]">{log.targetLabel}</span>{' '}
+                  <span className="text-[#334155]">by {log.actorName}</span>
                 </div>
-                <span className="text-[11px] text-[#94A3B8] shrink-0">
+                <span className="text-[11px] text-[#334155] shrink-0">
                   {log.at ? new Date(log.at).toLocaleString() : ''}
                 </span>
               </div>
@@ -457,7 +457,7 @@ export const AllUsersManagement: React.FC<AllUsersManagementProps> = ({ hospital
       >
         {confirmAction && (
           <div className="space-y-4 text-left">
-            <p className="text-[13px] text-[#475569]">{confirmAction.message}</p>
+            <p className="text-[13px] text-[#1E293B]">{confirmAction.message}</p>
             <div className="flex justify-end gap-2">
               <Button variant="secondary" onClick={() => setConfirmAction(null)} disabled={confirmBusy}>
                 Cancel

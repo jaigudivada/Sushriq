@@ -31,11 +31,11 @@ export const HowItWorksSection: React.FC<{ compactContainer?: boolean }> = ({
         
         {/* Section Header */}
         <div className="max-w-[640px] space-y-2 text-left">
-          <span className="text-[13px] text-[#94A3B8]">{t('howItWorks.eyebrow')}</span>
+          <span className="text-[13px] text-[#334155]">{t('howItWorks.eyebrow')}</span>
           <h2 className="section-title text-xl sm:text-[22px] font-semibold text-[#0F172A]">
             {t('howItWorks.heading')}
           </h2>
-          <p className="text-[15px] leading-6 text-[#475569]">
+          <p className="text-[15px] leading-6 text-[#1E293B]">
             {t('howItWorks.subheading')}
           </p>
         </div>
@@ -50,7 +50,7 @@ export const HowItWorksSection: React.FC<{ compactContainer?: boolean }> = ({
               <h3 className="card-title text-[16px] font-semibold text-[#0F172A]">
                 {s.title}
               </h3>
-              <p className="text-[14px] leading-6 text-[#475569]">
+              <p className="text-[14px] leading-6 text-[#1E293B]">
                 {s.description}
               </p>
             </Card>

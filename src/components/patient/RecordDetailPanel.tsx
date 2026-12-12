@@ -21,7 +21,7 @@ export const RecordDetailPanel: React.FC<RecordDetailPanelProps> = ({ record, on
           fileUrl={record.fileUrl || record.sourceFileUrl}
           fileName={record.fileName || record.title}
         />
-        <div className="flex justify-between items-center pt-2 border-t border-[#E8ECF3] text-xs text-[#64748B]">
+        <div className="flex justify-between items-center pt-2 border-t border-[#E8ECF3] text-xs text-[#1E293B]">
           <span>Facility: {record.hospitalName || record.hospital_name || 'Hospital Facility'}</span>
           <span>Doctor: {record.doctorName || record.doctor_name || 'Attending Physician'}</span>
         </div>

@@ -39,7 +39,7 @@ export const HospitalsManagement: React.FC<HospitalsManagementProps> = ({
       <div className="flex justify-between items-center">
         <div>
           <h2 className="text-base font-semibold text-[#0F172A]">Hospital Directory</h2>
-          <p className="text-xs text-[#64748B]">Manage network facilities and clinical operational status.</p>
+          <p className="text-xs text-[#1E293B]">Manage network facilities and clinical operational status.</p>
         </div>
         <Button
           variant="primary"
@@ -70,10 +70,10 @@ export const HospitalsManagement: React.FC<HospitalsManagementProps> = ({
                         {hospital.code}
                       </span>
                     </div>
-                    <p className="text-xs text-[#64748B] font-medium mt-0.5">{hospital.address}, {hospital.city}</p>
+                    <p className="text-xs text-[#1E293B] font-medium mt-0.5">{hospital.address}, {hospital.city}</p>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#475569]">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#1E293B]">
                     <span>📞 {hospital.contactNumber || hospital.contact_number || 'N/A'}</span>
                     <span>📧 {hospital.email || 'N/A'}</span>
                   </div>

@@ -48,13 +48,13 @@ export const HospitalAdminDashboard: React.FC = () => {
         <Card className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-1">
             <h1 className="text-18 font-semibold text-[#0F172A]">Hospital administration portal</h1>
-            <p className="text-13 text-[#64748B]">
+            <p className="text-13 text-[#1E293B]">
               Manage staff accounts, credentials, and track live clinical sessions for {hospital?.name || 'your hospital facility'}.
             </p>
           </div>
 
           {hospital && (
-            <div className="flex items-center gap-2 text-13 text-[#64748B]">
+            <div className="flex items-center gap-2 text-13 text-[#1E293B]">
               <span className="font-medium text-[#0F172A]">{hospital.name}</span>
               <span className="inline-flex items-center px-2 py-0.5 rounded-full text-11 font-medium bg-[#F1F5F9] border border-[#E8ECF3] text-[#0F172A]">
                 {hospital.status || 'active'}

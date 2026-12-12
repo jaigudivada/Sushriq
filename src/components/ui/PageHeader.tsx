@@ -13,7 +13,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({ title, subtitle, classNa
         {title}
       </h1>
       {subtitle && (
-        <p className="text-[15px] leading-6 text-[#475569] max-w-[60ch]">
+        <p className="text-[15px] leading-6 text-[#1E293B] max-w-[60ch]">
           {subtitle}
         </p>
       )}

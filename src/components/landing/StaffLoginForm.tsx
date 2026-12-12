@@ -149,7 +149,7 @@ export const StaffLoginForm: React.FC<StaffLoginFormProps> = ({
       <div className="space-y-4">
         <div className="space-y-1">
           <h3 className="text-[15px] font-semibold text-[#0A0A0C]">Register ambulance fleet account</h3>
-          <p className="text-[13px] text-[#64748B]">
+          <p className="text-[13px] text-[#1E293B]">
             Create an ambulance provider account to list vehicles and accept local or inter-city dispatch requests.
           </p>
         </div>
@@ -236,7 +236,7 @@ export const StaffLoginForm: React.FC<StaffLoginFormProps> = ({
       <div className="space-y-4">
         <div className="space-y-1">
           <h3 className="text-[15px] font-semibold text-[#0A0A0C]">Reset staff password</h3>
-          <p className="text-[13px] text-[#64748B]">
+          <p className="text-[13px] text-[#1E293B]">
             Enter your registered email ID. Firebase will send a password-reset link directly to your inbox.
           </p>
         </div>

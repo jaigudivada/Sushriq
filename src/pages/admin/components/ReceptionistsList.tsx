@@ -40,7 +40,7 @@ export const ReceptionistsList: React.FC<ReceptionistsListProps> = ({ receptioni
                   Front Desk Triage
                 </span>
               </div>
-              <p className="text-xs text-[#64748B]">{rec.email}</p>
+              <p className="text-xs text-[#1E293B]">{rec.email}</p>
             </div>
 
             <div className="flex items-center gap-2">
@@ -74,7 +74,7 @@ export const ReceptionistsList: React.FC<ReceptionistsListProps> = ({ receptioni
 
       {receptionists.length === 0 && (
         <Card className="bg-white border-[#E8ECF3]">
-          <CardContent className="p-8 text-center text-xs text-[#64748B]">
+          <CardContent className="p-8 text-center text-xs text-[#1E293B]">
             No receptionists assigned yet. Click "+ Add Receptionist" to assign staff.
           </CardContent>
         </Card>

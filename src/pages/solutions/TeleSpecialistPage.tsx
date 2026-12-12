@@ -221,7 +221,7 @@ export default function TeleSpecialistPage() {
         <div className="space-y-4 pt-2">
           {/* City Row */}
           <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
-            <span className="text-[13px] text-[#94A3B8] w-20 shrink-0">City:</span>
+            <span className="text-[13px] text-[#334155] w-20 shrink-0">City:</span>
             <div className="flex flex-wrap items-center gap-1.5">
               {visibleCities.map((city) => (
                 <Chip
@@ -247,7 +247,7 @@ export default function TeleSpecialistPage() {
 
           {/* Specialty Row */}
           <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
-            <span className="text-[13px] text-[#94A3B8] w-20 shrink-0">Specialty:</span>
+            <span className="text-[13px] text-[#334155] w-20 shrink-0">Specialty:</span>
             <div className="flex flex-wrap items-center gap-1.5">
               {SPECIALTIES.map((spec) => (
                 <Chip
@@ -269,13 +269,13 @@ export default function TeleSpecialistPage() {
             <h2 className="text-[15px] font-medium text-[#0F172A]">
               Available specialists ({doctors.length})
             </h2>
-            <span className="text-[13px] text-[#94A3B8]">
+            <span className="text-[13px] text-[#334155]">
               Live database & presence status
             </span>
           </div>
 
           {loading ? (
-            <div className="text-center py-12 text-[13px] text-[#64748B]">
+            <div className="text-center py-12 text-[13px] text-[#1E293B]">
               Loading verified specialists from database...
             </div>
           ) : error ? (
@@ -309,7 +309,7 @@ export default function TeleSpecialistPage() {
                             <h3 className="text-[15px] font-medium text-[#0F172A] leading-snug">
                               {doc.name}
                             </h3>
-                            <p className="text-[13px] text-[#475569]">{doc.specialty}</p>
+                            <p className="text-[13px] text-[#1E293B]">{doc.specialty}</p>
                           </div>
                         </div>
 
@@ -327,21 +327,21 @@ export default function TeleSpecialistPage() {
                         )}
                       </div>
 
-                      <div className="text-[13px] text-[#94A3B8] space-y-0.5">
-                        <p className="text-[#475569]">{doc.qualifications}</p>
+                      <div className="text-[13px] text-[#334155] space-y-0.5">
+                        <p className="text-[#1E293B]">{doc.qualifications}</p>
                         <p>
                           {doc.hospitalAffiliation}, {doc.city} &middot; {doc.yearsExp}+ yrs exp
                         </p>
                       </div>
 
                       {doc.bio && (
-                        <p className="text-[12px] text-[#64748B] line-clamp-2 leading-relaxed">
+                        <p className="text-[12px] text-[#1E293B] line-clamp-2 leading-relaxed">
                           {doc.bio}
                         </p>
                       )}
 
-                      <div className="text-[13px] text-[#475569] py-2 border-y border-[#E8ECF3] flex items-center justify-between">
-                        <span className="text-[#94A3B8]">
+                      <div className="text-[13px] text-[#1E293B] py-2 border-y border-[#E8ECF3] flex items-center justify-between">
+                        <span className="text-[#334155]">
                           Hospital status:{' '}
                           <strong className="font-medium text-[#0F172A]">Active roster</strong>
                         </span>
@@ -357,7 +357,7 @@ export default function TeleSpecialistPage() {
                     {/* Bottom Action Footer */}
                     <div className="pt-3 border-t border-[#E8ECF3] flex items-center justify-between">
                       <div>
-                        <span className="text-[12px] text-[#94A3B8] block">Consultation fee</span>
+                        <span className="text-[12px] text-[#334155] block">Consultation fee</span>
                         <span className="text-[16px] font-semibold text-[#0F172A] font-mono">
                           ₹{doc.consultFee}
                         </span>
@@ -379,7 +379,7 @@ export default function TeleSpecialistPage() {
 
           {!loading && doctors.length === 0 && (
             <div className="text-center py-12 border border-[#E8ECF3] rounded-xl p-6 space-y-2">
-              <p className="text-[14px] text-[#475569]">
+              <p className="text-[14px] text-[#1E293B]">
                 No verified specialists listed for the selected filters.
               </p>
               <Button
@@ -420,7 +420,7 @@ export default function TeleSpecialistPage() {
                 </ul>
               </div>
 
-              <div className="border border-[#E8ECF3] rounded-lg p-3 bg-[#F8FAFC] space-y-1 text-[12px] text-[#64748B]">
+              <div className="border border-[#E8ECF3] rounded-lg p-3 bg-[#F8FAFC] space-y-1 text-[12px] text-[#1E293B]">
                 <div className="flex items-center gap-1.5 font-medium text-[#0F172A]">
                   <Clock className="w-3.5 h-3.5 text-slate-500" />
                   <span>Time-limited & revocable</span>

@@ -104,7 +104,7 @@ export const DemoCredentialsButton: React.FC<DemoCredentialsProps> = ({ classNam
         <span className="text-[12px] font-bold text-[#0A0A0C] uppercase tracking-wider">
           {t('login.demo.heading')}
         </span>
-        <span className="text-[11px] text-[#64748B]">{t('login.demo.subheading')}</span>
+        <span className="text-[11px] text-[#1E293B]">{t('login.demo.subheading')}</span>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2.5">
@@ -117,7 +117,7 @@ export const DemoCredentialsButton: React.FC<DemoCredentialsProps> = ({ classNam
           >
             <div className="flex items-center gap-3 min-w-0">
               <div className="w-9 h-9 rounded-lg bg-white/80 border border-black/6 flex items-center justify-center shrink-0">
-                {ROLE_ICON[acc.role] || <User className="w-4 h-4 text-[#64748B]" />}
+                {ROLE_ICON[acc.role] || <User className="w-4 h-4 text-[#1E293B]" />}
               </div>
               <div className="min-w-0">
                 <span className="block text-[11px] font-bold text-[#FF5C00]">
@@ -128,7 +128,7 @@ export const DemoCredentialsButton: React.FC<DemoCredentialsProps> = ({ classNam
                 </span>
               </div>
             </div>
-            <span className="text-[12px] text-[#64748B] group-hover:text-[#FF5C00] font-semibold whitespace-nowrap shrink-0">
+            <span className="text-[12px] text-[#1E293B] group-hover:text-[#FF5C00] font-semibold whitespace-nowrap shrink-0">
               {t('login.demo.loginArrow')}
             </span>
           </button>

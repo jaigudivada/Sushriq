@@ -82,7 +82,7 @@ export const PhoneUpdateForm: React.FC<PhoneUpdateFormProps> = ({
 
       <CardContent className="space-y-4">
         <div className="bg-[#F8FAFC] p-3 rounded-lg border border-[#E8ECF3] text-xs space-y-1">
-          <div className="text-[#64748B]">Currently linked phone:</div>
+          <div className="text-[#1E293B]">Currently linked phone:</div>
           <div className="font-mono font-semibold text-[#0F172A]">{currentPhone}</div>
         </div>
 

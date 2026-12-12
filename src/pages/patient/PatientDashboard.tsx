@@ -74,7 +74,7 @@ export default function PatientDashboard() {
   if (loading) {
     return (
       <PageContainer roleName={t('login.roles.patient')}>
-        <div className="text-center py-16 text-[13px] text-[#64748B]">
+        <div className="text-center py-16 text-[13px] text-[#1E293B]">
           {t('patient.loading')}
         </div>
       </PageContainer>
@@ -86,7 +86,7 @@ export default function PatientDashboard() {
       <PageContainer roleName={t('login.roles.patient')}>
         <div className="text-center py-16 space-y-4 max-w-md mx-auto">
           <p className="text-[15px] font-semibold text-[#0F172A]">{t('patient.noAccountTitle')}</p>
-          <p className="text-[13px] text-[#64748B]">
+          <p className="text-[13px] text-[#1E293B]">
             {t('patient.noAccountDesc')}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3">
@@ -131,11 +131,11 @@ export default function PatientDashboard() {
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2.5">
                 <h1 className="text-[22px] sm:text-[24px] leading-tight font-bold text-[#0F172A]">{patient.name}</h1>
-                <span className="text-[13px] text-[#64748B]">
+                <span className="text-[13px] text-[#1E293B]">
                   {t('patient.bloodGroup')} {patient.bloodGroup || patient.blood_group} &middot; {patient.age} {t('patient.yrs')}
                 </span>
               </div>
-              <div className="flex flex-wrap items-center gap-2 text-[13px] text-[#64748B]">
+              <div className="flex flex-wrap items-center gap-2 text-[13px] text-[#1E293B]">
                 <span>{patient.phone}</span>
                 <span className="font-mono text-xs text-[#FF5C00]">
                   (UHID: {patient.universalHealthId || patient.universal_health_id || 'ABHA-2026-9021-4412'})
@@ -190,7 +190,7 @@ export default function PatientDashboard() {
               <ShieldCheck className="w-5 h-5 text-[#2563EB] shrink-0" />
               <span>{t('patient.servicesTitle')}</span>
             </h2>
-            <p className="text-[13.5px] text-[#64748B] mt-0.5">
+            <p className="text-[13.5px] text-[#1E293B] mt-0.5">
               {t('patient.servicesSubtitle')}
             </p>
           </div>
@@ -202,9 +202,9 @@ export default function PatientDashboard() {
                 <div>
                   <div className="flex items-center justify-between mb-2">
                     <h3 className="text-[15px] font-semibold text-[#0F172A]">{t('nav.procedurePricing')}</h3>
-                    <Scale className="w-4 h-4 text-[#94A3B8]" />
+                    <Scale className="w-4 h-4 text-[#334155]" />
                   </div>
-                  <p className="text-[13px] text-[#64748B] line-clamp-2">
+                  <p className="text-[13px] text-[#1E293B] line-clamp-2">
                     {t('patient.cardPricingDesc')}
                   </p>
                 </div>
@@ -221,9 +221,9 @@ export default function PatientDashboard() {
                 <div>
                   <div className="flex items-center justify-between mb-2">
                     <h3 className="text-[15px] font-semibold text-[#0F172A]">{t('nav.liveConsulting')}</h3>
-                    <Stethoscope className="w-4 h-4 text-[#94A3B8]" />
+                    <Stethoscope className="w-4 h-4 text-[#334155]" />
                   </div>
-                  <p className="text-[13px] text-[#64748B] line-clamp-2">
+                  <p className="text-[13px] text-[#1E293B] line-clamp-2">
                     {t('patient.cardLiveDesc')}
                   </p>
                 </div>
@@ -240,9 +240,9 @@ export default function PatientDashboard() {
                 <div>
                   <div className="flex items-center justify-between mb-2">
                     <h3 className="text-[15px] font-semibold text-[#0F172A]">{t('nav.medicinePrices')}</h3>
-                    <Pill className="w-4 h-4 text-[#94A3B8]" />
+                    <Pill className="w-4 h-4 text-[#334155]" />
                   </div>
-                  <p className="text-[13px] text-[#64748B] line-clamp-2">
+                  <p className="text-[13px] text-[#1E293B] line-clamp-2">
                     {t('patient.cardPharmaDesc')}
                   </p>
                 </div>
@@ -259,9 +259,9 @@ export default function PatientDashboard() {
                 <div>
                   <div className="flex items-center justify-between mb-2">
                     <h3 className="text-[15px] font-semibold text-[#0F172A]">{t('nav.bloodBank')}</h3>
-                    <Droplets className="w-4 h-4 text-[#94A3B8]" />
+                    <Droplets className="w-4 h-4 text-[#334155]" />
                   </div>
-                  <p className="text-[13px] text-[#64748B] line-clamp-2">
+                  <p className="text-[13px] text-[#1E293B] line-clamp-2">
                     {t('patient.cardBloodDesc')}
                   </p>
                 </div>
@@ -278,9 +278,9 @@ export default function PatientDashboard() {
                 <div>
                   <div className="flex items-center justify-between mb-2">
                     <h3 className="text-[15px] font-semibold text-[#0F172A]">{t('solutions.cards.ambulance.title')}</h3>
-                    <Ambulance className="w-4 h-4 text-[#94A3B8]" />
+                    <Ambulance className="w-4 h-4 text-[#334155]" />
                   </div>
-                  <p className="text-[13px] text-[#64748B] line-clamp-2">
+                  <p className="text-[13px] text-[#1E293B] line-clamp-2">
                     {t('patient.cardAmbulanceDesc')}
                   </p>
                 </div>
@@ -301,10 +301,10 @@ export default function PatientDashboard() {
                 <FileText className="w-5 h-5 text-[#2563EB] shrink-0" />
                 <span>{t('patient.timelineTitle')}</span>
               </h2>
-              <p className="text-[13.5px] text-[#64748B] mt-0.5">{t('patient.timelineSubtitle')}</p>
+              <p className="text-[13.5px] text-[#1E293B] mt-0.5">{t('patient.timelineSubtitle')}</p>
             </div>
             <div className="flex items-center gap-2.5">
-              <span className="text-[12.5px] font-medium text-[#475569] bg-white/70 border border-black/8 px-2.5 py-1 rounded-full">
+              <span className="text-[12.5px] font-medium text-[#1E293B] bg-white/70 border border-black/8 px-2.5 py-1 rounded-full">
                 {t('patient.recordsCount', { count: records.length })}
               </span>
               <Button
@@ -319,7 +319,7 @@ export default function PatientDashboard() {
           </div>
 
           {records.length === 0 ? (
-            <Card className="p-8 text-center text-[13px] text-[#64748B]">
+            <Card className="p-8 text-center text-[13px] text-[#1E293B]">
               {t('patient.noRecords')}
             </Card>
           ) : (
@@ -329,7 +329,7 @@ export default function PatientDashboard() {
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 text-[13px] font-semibold text-[#0F172A]">
                       <span className="capitalize">{rec.type.replace('_', ' ')}</span>
-                      <span className="text-[#64748B] font-normal">&middot; {rec.hospitalName || rec.hospital_name || t('patient.hospitalFacility')}</span>
+                      <span className="text-[#1E293B] font-normal">&middot; {rec.hospitalName || rec.hospital_name || t('patient.hospitalFacility')}</span>
                     </div>
                     <Button
                       variant="outline"
@@ -343,14 +343,14 @@ export default function PatientDashboard() {
 
                   <p className="text-[13px] text-[#0F172A] font-medium">{rec.title}</p>
 
-                  <div className="text-[12px] text-[#64748B] flex flex-wrap items-center gap-3">
+                  <div className="text-[12px] text-[#1E293B] flex flex-wrap items-center gap-3">
                     <span>{t('patient.doctorLabel')}: {rec.doctorName || rec.doctor_name || t('patient.attendingPhysician')}</span>
                     <span>&middot;</span>
                     <span>{rec.createdAt ? formatDate(rec.createdAt, i18n.language) : ''}</span>
                   </div>
 
                   {rec.vitals && (
-                    <div className="p-2.5 bg-[#F8FAFC] rounded-lg border border-[#E8ECF3] text-12 text-[#475569] grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    <div className="p-2.5 bg-[#F8FAFC] rounded-lg border border-[#E8ECF3] text-12 text-[#1E293B] grid grid-cols-2 sm:grid-cols-4 gap-2">
                       {rec.vitals.bloodPressure && <div>BP: {rec.vitals.bloodPressure}</div>}
                       {rec.vitals.heartRate && <div>Pulse: {rec.vitals.heartRate} bpm</div>}
                       {rec.vitals.temperature && <div>Temp: {rec.vitals.temperature}°F</div>}

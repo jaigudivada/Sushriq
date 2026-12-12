@@ -39,7 +39,7 @@ export default function NotFoundPage() {
             <h1 className="text-[26px] font-semibold text-[#0F172A] tracking-tight">
               Page not found
             </h1>
-            <p className="text-[14px] text-[#475569] leading-relaxed">
+            <p className="text-[14px] text-[#1E293B] leading-relaxed">
               We couldn&apos;t find{' '}
               <span className="font-mono text-[13px] text-[#0F172A] bg-[#F1F5F9] px-1.5 py-0.5 rounded-md">
                 {location.pathname}

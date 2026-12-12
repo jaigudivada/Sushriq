@@ -148,7 +148,7 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
                 className={`relative flex items-center h-full whitespace-nowrap text-[13px] font-medium no-underline transition-colors ${
                   item.active
                     ? 'text-[#0A0A0C] font-semibold'
-                    : 'text-[#475569] hover:text-[#0A0A0C]'
+                    : 'text-[#1E293B] hover:text-[#0A0A0C]'
                 }`}
               >
                 <span>{item.label}</span>
@@ -174,7 +174,7 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
               <button
                 type="button"
                 onClick={handleLogout}
-                className="text-[12px] font-medium text-[#475569] hover:text-red-600 bg-white/80 hover:bg-white transition-colors py-1.5 px-3 rounded-full border border-[#E5E7EB] cursor-pointer whitespace-nowrap"
+                className="text-[12px] font-medium text-[#1E293B] hover:text-red-600 bg-white/80 hover:bg-white transition-colors py-1.5 px-3 rounded-full border border-[#E5E7EB] cursor-pointer whitespace-nowrap"
               >
                 {t('nav.signOut')}
               </button>

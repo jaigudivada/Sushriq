@@ -48,7 +48,7 @@ export const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({
       aria-label={t('common.language')}
       className={`inline-flex items-center gap-0.5 rounded-full bg-white/75 backdrop-blur-sm border border-[#E5E7EB] p-0.5 shrink-0 ${className}`}
     >
-      <Globe className="w-3.5 h-3.5 text-[#64748B] ml-2 mr-0.5 shrink-0" aria-hidden="true" />
+      <Globe className="w-3.5 h-3.5 text-[#1E293B] ml-2 mr-0.5 shrink-0" aria-hidden="true" />
       {SUPPORTED_LANGUAGES.map((lang) => {
         const active = current === lang.code;
         return (
@@ -61,7 +61,7 @@ export const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({
             className={`px-2 py-1 rounded-full text-[11.5px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
               active
                 ? 'bg-[#0A0A0C] text-white'
-                : 'text-[#475569] hover:text-[#0A0A0C] hover:bg-black/5'
+                : 'text-[#1E293B] hover:text-[#0A0A0C] hover:bg-black/5'
             }`}
           >
             {lang.nativeName}

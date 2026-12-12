@@ -20,7 +20,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ hideDesktopVisual = fa
               {t('hero.title')}
             </h1>
 
-            <p className="text-[15px] sm:text-[16px] leading-6 text-[#475569] max-w-[54ch] mx-auto lg:mx-0">
+            <p className="text-[15px] sm:text-[16px] leading-6 text-[#1E293B] max-w-[54ch] mx-auto lg:mx-0">
               {t('hero.subtitle')}
             </p>
 
@@ -39,7 +39,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ hideDesktopVisual = fa
               </a>
             </div>
 
-            <p className="text-[13px] text-[#94A3B8] pt-2">
+            <p className="text-[13px] text-[#334155] pt-2">
               {t('hero.trustLine')}
             </p>
           </div>

@@ -39,7 +39,7 @@ export const DoctorQueue: React.FC<DoctorQueueProps> = ({
           <CardTitle className="text-base text-[#0F172A]">
             Today's OPD Consultation Queue
           </CardTitle>
-          <span className="text-xs font-semibold text-[#475569]">
+          <span className="text-xs font-semibold text-[#1E293B]">
             {entries.length} Assigned Patients
           </span>
         </div>
@@ -50,9 +50,9 @@ export const DoctorQueue: React.FC<DoctorQueueProps> = ({
 
       <CardContent>
         {loading ? (
-          <div className="text-center py-6 text-xs text-[#64748B]">Loading consultation queue...</div>
+          <div className="text-center py-6 text-xs text-[#1E293B]">Loading consultation queue...</div>
         ) : entries.length === 0 ? (
-          <div className="text-center py-8 text-xs text-[#64748B] bg-[#F8FAFC] rounded-xl border border-dashed border-[#E8ECF3]">
+          <div className="text-center py-8 text-xs text-[#1E293B] bg-[#F8FAFC] rounded-xl border border-dashed border-[#E8ECF3]">
             No patients currently waiting in your OPD queue.
           </div>
         ) : (
@@ -72,16 +72,16 @@ export const DoctorQueue: React.FC<DoctorQueueProps> = ({
                     </span>
                   </div>
 
-                  <div className="space-y-1 text-xs text-[#475569]">
+                  <div className="space-y-1 text-xs text-[#1E293B]">
                     <div>
-                      <span className="text-[#94A3B8]">OP Number:</span>{' '}
+                      <span className="text-[#334155]">OP Number:</span>{' '}
                       <span className="font-mono font-bold text-[#2563EB] ml-1">{entry.op_number}</span>
                     </div>
                     <div>
-                      <span className="text-[#94A3B8]">Demographics:</span> {entry.patient_age} yrs • {entry.patient_gender} • {entry.patient_blood_group}
+                      <span className="text-[#334155]">Demographics:</span> {entry.patient_age} yrs • {entry.patient_gender} • {entry.patient_blood_group}
                     </div>
                     <div>
-                      <span className="text-[#94A3B8]">Phone:</span> {entry.patient_phone || 'N/A'}
+                      <span className="text-[#334155]">Phone:</span> {entry.patient_phone || 'N/A'}
                     </div>
                   </div>
                 </div>

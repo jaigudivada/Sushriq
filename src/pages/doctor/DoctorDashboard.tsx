@@ -139,7 +139,7 @@ export default function DoctorDashboard() {
             <h1 className="text-18 font-semibold text-[#0F172A]">
               OPD Physician Consultation Desk
             </h1>
-            <p className="text-13 text-[#64748B]">
+            <p className="text-13 text-[#1E293B]">
               Evaluate assigned OPD patients, review longitudinal records, and conduct tele-consultations.
             </p>
           </div>
@@ -148,7 +148,7 @@ export default function DoctorDashboard() {
             {profile && (
               <div className="text-left sm:text-right hidden md:block">
                 <div className="font-semibold text-14 text-[#0F172A]">{profile.name}</div>
-                <div className="text-12 text-[#64748B]">
+                <div className="text-12 text-[#1E293B]">
                   {profile.specialty} &middot; {profile.hospitalName || 'Affiliated Hospital'}
                 </div>
               </div>
@@ -156,7 +156,7 @@ export default function DoctorDashboard() {
 
             {/* Live Consulting Fee Editor */}
             <form onSubmit={handleSaveFee} className="flex items-center gap-2 bg-white/80 border border-[#E2E8F0] rounded-lg px-2.5 py-1.5">
-              <label htmlFor="doctor-consult-fee" className="text-[12px] font-medium text-[#475569] whitespace-nowrap">
+              <label htmlFor="doctor-consult-fee" className="text-[12px] font-medium text-[#1E293B] whitespace-nowrap">
                 Live fee (₹)
               </label>
               <input
@@ -218,17 +218,17 @@ export default function DoctorDashboard() {
               <h2 className="text-[15px] font-semibold text-[#0A0A0C]">
                 Tele-Consultation Waiting Room ({waitingCalls.length})
               </h2>
-              <p className="text-[12px] text-[#64748B]">
+              <p className="text-[12px] text-[#1E293B]">
                 Live end-to-end encrypted WebRTC calls requested by patients.
               </p>
             </div>
-            <span className="text-[12px] font-medium text-[#475569]">
+            <span className="text-[12px] font-medium text-[#1E293B]">
               {waitingCalls.length === 0 ? 'No patients waiting in a call' : `${waitingCalls.length} patient(s) waiting`}
             </span>
           </div>
 
           {waitingCalls.length === 0 ? (
-            <div className="p-4 rounded-lg bg-[#F8FAFC]/80 border border-[#E5E7EB] text-[13px] text-[#64748B]">
+            <div className="p-4 rounded-lg bg-[#F8FAFC]/80 border border-[#E5E7EB] text-[13px] text-[#1E293B]">
               No one is currently waiting in a video call. Incoming requests will appear here automatically.
             </div>
           ) : (
@@ -242,7 +242,7 @@ export default function DoctorDashboard() {
                     <div className="text-[14px] font-semibold text-[#0A0A0C]">
                       {call.patient_name || call.patientName || 'Patient'}
                     </div>
-                    <div className="text-[12px] text-[#475569]">
+                    <div className="text-[12px] text-[#1E293B]">
                       {call.patient_age || '—'} yrs &middot; {call.patient_gender || '—'} &middot; Blood {call.patient_blood_group || '—'} &middot; Status: {call.status === 'requested' ? 'Waiting for doctor' : 'In progress'}
                     </div>
                   </div>
@@ -312,7 +312,7 @@ export default function DoctorDashboard() {
                 </div>
               </div>
 
-              <div className="border border-[#E8ECF3] rounded-lg p-3 bg-[#F8FAFC] text-12 text-[#64748B] space-y-1">
+              <div className="border border-[#E8ECF3] rounded-lg p-3 bg-[#F8FAFC] text-12 text-[#1E293B] space-y-1">
                 <div className="flex items-center gap-1 font-medium text-[#0F172A]">
                   <Shield className="w-3.5 h-3.5 text-emerald-600" />
                   <span>Clinical Consent Pre-Authorized</span>

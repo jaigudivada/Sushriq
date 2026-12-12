@@ -64,7 +64,7 @@ export default function ProfilePage() {
   if (!user) {
     return (
       <PageContainer roleName="Profile">
-        <div className="text-center py-20 text-13 text-[#64748B]">
+        <div className="text-center py-20 text-13 text-[#1E293B]">
           No active profile session found.
         </div>
       </PageContainer>
@@ -89,8 +89,8 @@ export default function ProfilePage() {
           </div>
           <div>
             <h1 className="text-18 font-semibold text-[#0F172A]">{user.name}</h1>
-            <p className="text-13 text-[#64748B] capitalize">{user.role.replace('_', ' ')} Account</p>
-            {user.email && <p className="text-12 text-[#94A3B8]">{user.email}</p>}
+            <p className="text-13 text-[#1E293B] capitalize">{user.role.replace('_', ' ')} Account</p>
+            {user.email && <p className="text-12 text-[#334155]">{user.email}</p>}
           </div>
         </div>
 
@@ -116,22 +116,22 @@ export default function ProfilePage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-13 pt-2">
               <div>
-                <span className="text-[#94A3B8] block text-12">User ID</span>
+                <span className="text-[#334155] block text-12">User ID</span>
                 <span className="font-mono text-xs text-[#0F172A]">{user.id}</span>
               </div>
               <div>
-                <span className="text-[#94A3B8] block text-12">System Role</span>
+                <span className="text-[#334155] block text-12">System Role</span>
                 <span className="capitalize font-medium text-[#0F172A]">{user.role.replace('_', ' ')}</span>
               </div>
               {user.email && (
                 <div>
-                  <span className="text-[#94A3B8] block text-12">Email</span>
+                  <span className="text-[#334155] block text-12">Email</span>
                   <span className="text-[#0F172A]">{user.email}</span>
                 </div>
               )}
               {user.phone && (
                 <div>
-                  <span className="text-[#94A3B8] block text-12">Mobile Phone</span>
+                  <span className="text-[#334155] block text-12">Mobile Phone</span>
                   <span className="text-[#0F172A]">{user.phone}</span>
                 </div>
               )}
@@ -149,9 +149,9 @@ export default function ProfilePage() {
               </h2>
 
               {loadingCalls ? (
-                <p className="text-[13px] text-[#64748B]">{t('common.loading')}</p>
+                <p className="text-[13px] text-[#1E293B]">{t('common.loading')}</p>
               ) : callHistory.length === 0 ? (
-                <p className="text-[13px] text-[#64748B]">
+                <p className="text-[13px] text-[#1E293B]">
                   {t('profile.noCallHistory')}
                 </p>
               ) : (
@@ -186,7 +186,7 @@ export default function ProfilePage() {
                           );
                         })()}
                       </div>
-                      <div className="text-[12px] text-[#64748B] flex flex-wrap gap-x-3 gap-y-0.5">
+                      <div className="text-[12px] text-[#1E293B] flex flex-wrap gap-x-3 gap-y-0.5">
                         <span>
                           Start: {call.startedAt ? new Date(call.startedAt).toLocaleString() : '—'}
                         </span>
@@ -200,7 +200,7 @@ export default function ProfilePage() {
                           <div className="font-medium text-[#0F172A]">
                             Prescription {call.prescription.rxNumber}: {call.prescription.diagnosis}
                           </div>
-                          <div className="text-[#475569]">
+                          <div className="text-[#1E293B]">
                             {(call.prescription.medications || [])
                               .map((m: any) => `${m.name} ${m.dosage} (${m.frequency})`)
                               .join('; ')}

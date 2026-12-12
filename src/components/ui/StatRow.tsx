@@ -29,14 +29,14 @@ export const StatRow: React.FC<StatRowProps> = ({ stats, className = '' }) => {
 
         return (
           <div key={idx} className="py-2 sm:py-0 px-4 first:pl-0 last:pr-0 text-left">
-            <span className="text-[13px] text-[#94A3B8] font-normal block leading-5">
+            <span className="text-[13px] text-[#334155] font-normal block leading-5">
               {stat.label}
             </span>
             <span className={`text-[24px] font-semibold tracking-tight leading-8 mt-0.5 block ${toneColor}`}>
               {stat.value}
             </span>
             {stat.hint && (
-              <span className="text-[12px] text-[#94A3B8] block mt-0.5 leading-4">
+              <span className="text-[12px] text-[#334155] block mt-0.5 leading-4">
                 {stat.hint}
               </span>
             )}

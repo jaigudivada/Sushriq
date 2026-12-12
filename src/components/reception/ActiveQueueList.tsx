@@ -76,9 +76,9 @@ export const ActiveQueueList: React.FC<ActiveQueueListProps> = ({ hospitalId }) 
 
       <CardContent>
         {loading ? (
-          <div className="text-center py-6 text-xs text-[#64748B]">Loading active queue...</div>
+          <div className="text-center py-6 text-xs text-[#1E293B]">Loading active queue...</div>
         ) : sessions.length === 0 ? (
-          <div className="text-center py-8 text-xs text-[#64748B] bg-[#F8FAFC] rounded-xl border border-dashed border-[#E8ECF3]">
+          <div className="text-center py-8 text-xs text-[#1E293B] bg-[#F8FAFC] rounded-xl border border-dashed border-[#E8ECF3]">
             No active patient visits currently in queue for this hospital.
           </div>
         ) : (
@@ -98,7 +98,7 @@ export const ActiveQueueList: React.FC<ActiveQueueListProps> = ({ hospitalId }) 
                     </span>
                     {getStatusBadge(s.status)}
                   </div>
-                  <div className="flex items-center gap-3 text-[#64748B] text-[11px]">
+                  <div className="flex items-center gap-3 text-[#1E293B] text-[11px]">
                     <span>Phone: {s.patient_phone || s.patientPhone || 'N/A'}</span>
                     <span>•</span>
                     <span>Doctor: <strong className="text-[#0F172A]">{s.doctor_name || s.doctorName || 'Unassigned'}</strong></span>

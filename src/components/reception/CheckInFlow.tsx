@@ -232,7 +232,7 @@ export const CheckInFlow: React.FC<CheckInFlowProps> = ({
           <form onSubmit={handleCheckPhone} className="space-y-3">
             <div className="flex gap-2">
               <div className="relative flex-1">
-                <Phone className="w-4 h-4 text-[#94A3B8] absolute left-3 top-3" />
+                <Phone className="w-4 h-4 text-[#334155] absolute left-3 top-3" />
                 <Input
                   type="text"
                   placeholder="Enter patient mobile or ABHA number"
@@ -246,7 +246,7 @@ export const CheckInFlow: React.FC<CheckInFlowProps> = ({
                 {loading ? 'Checking...' : 'Check In Patient'}
               </Button>
             </div>
-            <p className="text-[11px] text-[#94A3B8]">
+            <p className="text-[11px] text-[#334155]">
               Hint: Try demo patient <span className="font-mono text-[#0F172A] font-semibold">+91 98765 43210</span> (Rahul Mehra)
             </p>
           </form>
@@ -270,7 +270,7 @@ export const CheckInFlow: React.FC<CheckInFlowProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="text-[11px] font-semibold text-[#475569] block mb-1">Full Name</label>
+                <label className="text-[11px] font-semibold text-[#1E293B] block mb-1">Full Name</label>
                 <Input
                   type="text"
                   placeholder="Enter patient full name"
@@ -281,7 +281,7 @@ export const CheckInFlow: React.FC<CheckInFlowProps> = ({
                 />
               </div>
               <div>
-                <label className="text-[11px] font-semibold text-[#475569] block mb-1">Age (Years)</label>
+                <label className="text-[11px] font-semibold text-[#1E293B] block mb-1">Age (Years)</label>
                 <Input
                   type="number"
                   placeholder="Enter age in years"
@@ -295,7 +295,7 @@ export const CheckInFlow: React.FC<CheckInFlowProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="text-[11px] font-semibold text-[#475569] block mb-1">Blood Group</label>
+                <label className="text-[11px] font-semibold text-[#1E293B] block mb-1">Blood Group</label>
                 <Select
                   options={[
                     { value: 'A+', label: 'A+' },
@@ -313,7 +313,7 @@ export const CheckInFlow: React.FC<CheckInFlowProps> = ({
                 />
               </div>
               <div>
-                <label className="text-[11px] font-semibold text-[#475569] block mb-1">Known Allergies (comma separated)</label>
+                <label className="text-[11px] font-semibold text-[#1E293B] block mb-1">Known Allergies (comma separated)</label>
                 <Input
                   type="text"
                   placeholder="e.g. Penicillin, Sulfa"
@@ -381,7 +381,7 @@ export const CheckInFlow: React.FC<CheckInFlowProps> = ({
                 </span>
               )}
             </div>
-            <p className="text-[#64748B]">
+            <p className="text-[#1E293B]">
               Enter the 6-digit code delivered to patient's mobile number <strong>{phone}</strong>.
             </p>
 
@@ -415,7 +415,7 @@ export const CheckInFlow: React.FC<CheckInFlowProps> = ({
             </div>
 
             <div className="space-y-2">
-              <label className="text-[11px] font-semibold text-[#475569] block">
+              <label className="text-[11px] font-semibold text-[#1E293B] block">
                 Assign Attending Physician (OPD Queue)
               </label>
               <Select
@@ -465,7 +465,7 @@ export const CheckInFlow: React.FC<CheckInFlowProps> = ({
               </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-2 text-[#475569]">
+            <div className="grid grid-cols-2 gap-2 text-[#1E293B]">
               <div><strong>Patient:</strong> {sessionSuccess.patient_name || currentPatient?.name}</div>
               <div><strong>Facility:</strong> {hospitalName}</div>
               <div><strong>Assigned Doctor:</strong> {sessionSuccess.doctor_name || 'Attending Physician'}</div>

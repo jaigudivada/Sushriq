@@ -283,7 +283,7 @@ export default function AmbulanceServicesPage() {
             {/* Destination Hospital */}
             <div className="space-y-2">
               <label className="text-[13px] font-medium text-[#0F172A] flex items-center gap-1.5">
-                <Building2 className="w-4 h-4 text-[#64748B]" />
+                <Building2 className="w-4 h-4 text-[#1E293B]" />
                 Destination hospital
               </label>
               <GlideSelect
@@ -311,7 +311,7 @@ export default function AmbulanceServicesPage() {
           )}
 
           {gpsStatus && (
-            <div className="text-[12px] text-[#475569] bg-[#F8FAFC] border border-[#E8ECF3] px-3 py-2 rounded-lg">
+            <div className="text-[12px] text-[#1E293B] bg-[#F8FAFC] border border-[#E8ECF3] px-3 py-2 rounded-lg">
               {gpsStatus}
             </div>
           )}
@@ -348,7 +348,7 @@ export default function AmbulanceServicesPage() {
                 <h2 className="text-[18px] font-semibold text-[#0F172A]">
                   Private inter-city ambulances available in {pickupCity}
                 </h2>
-                <span className="text-[13px] text-[#64748B]">
+                <span className="text-[13px] text-[#1E293B]">
                   {privateInterCityUnits.length} inter-city unit(s) ready
                 </span>
               </div>
@@ -365,7 +365,7 @@ export default function AmbulanceServicesPage() {
                               <span className="px-2 py-0.5 rounded bg-blue-50 text-[#2563EB] border border-blue-200 text-[11px] font-semibold">
                                 PRIVATE INTER-CITY
                               </span>
-                              <span className="text-[12px] text-[#64748B] flex items-center gap-1">
+                              <span className="text-[12px] text-[#1E293B] flex items-center gap-1">
                                 <Clock className="w-3 h-3" /> {unit.etaMinutes} min pickup
                               </span>
                             </div>
@@ -373,7 +373,7 @@ export default function AmbulanceServicesPage() {
                               <Ambulance className="w-4 h-4 text-[#2563EB] shrink-0" />
                               {unit.name}
                             </h3>
-                            <p className="text-[12px] text-[#64748B]">
+                            <p className="text-[12px] text-[#1E293B]">
                               {unit.operatorName} &middot; {unit.vehicleType}
                             </p>
                           </div>
@@ -383,14 +383,14 @@ export default function AmbulanceServicesPage() {
                           {unit.equipment.map((eq) => (
                             <span
                               key={eq}
-                              className="px-2 py-0.5 rounded bg-[#F8FAFC] border border-[#E8ECF3] text-[11px] text-[#475569]"
+                              className="px-2 py-0.5 rounded bg-[#F8FAFC] border border-[#E8ECF3] text-[11px] text-[#1E293B]"
                             >
                               {eq}
                             </span>
                           ))}
                         </div>
 
-                        <div className="text-[12px] text-[#475569] flex flex-wrap items-center justify-between gap-2 pt-1">
+                        <div className="text-[12px] text-[#1E293B] flex flex-wrap items-center justify-between gap-2 pt-1">
                           <span className="flex items-center gap-1">
                             <Phone className="w-3 h-3" /> {unit.phone}
                           </span>
@@ -418,10 +418,10 @@ export default function AmbulanceServicesPage() {
             {/* Hospital Ambulances (Marked Local-Only / Disabled for Long Distance) */}
             <div className="space-y-3 pt-2 border-t border-[#E8ECF3]">
               <div className="flex items-center justify-between">
-                <h2 className="text-[16px] font-semibold text-[#64748B]">
+                <h2 className="text-[16px] font-semibold text-[#1E293B]">
                   Hospital ambulances in {pickupCity} (Local city range only)
                 </h2>
-                <span className="text-[12px] text-[#94A3B8]">Cannot accept inter-city requests</span>
+                <span className="text-[12px] text-[#334155]">Cannot accept inter-city requests</span>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -437,12 +437,12 @@ export default function AmbulanceServicesPage() {
                         </span>
                       </div>
                       <h3 className="text-[14px] font-semibold text-[#0F172A] pt-1">{unit.name}</h3>
-                      <p className="text-[12px] text-[#64748B]">
+                      <p className="text-[12px] text-[#1E293B]">
                         {unit.operatorName} &middot; {unit.vehicleType}
                       </p>
                     </div>
                     <div className="pt-2 border-t border-[#E8ECF3] flex items-center justify-between gap-2">
-                      <span className="text-[12px] text-[#64748B]">
+                      <span className="text-[12px] text-[#1E293B]">
                         Cannot accept {approxDistanceKm} km inter-city transfer
                       </span>
                       <Button size="sm" variant="secondary" disabled>
@@ -461,7 +461,7 @@ export default function AmbulanceServicesPage() {
               <h2 className="text-[18px] font-semibold text-[#0F172A]">
                 Available hospital &amp; private ambulances in {pickupCity}
               </h2>
-              <span className="text-[13px] text-[#64748B]">
+              <span className="text-[13px] text-[#1E293B]">
                 {cityFleet.length} unit(s) available nearby
               </span>
             </div>
@@ -482,7 +482,7 @@ export default function AmbulanceServicesPage() {
                         >
                           {unit.operatorType === 'hospital' ? 'HOSPITAL AMBULANCE' : 'PRIVATE EMS'}
                         </span>
-                        <span className="text-[12px] text-[#64748B] flex items-center gap-1">
+                        <span className="text-[12px] text-[#1E293B] flex items-center gap-1">
                           <Clock className="w-3 h-3" /> {unit.etaMinutes} min ETA
                         </span>
                       </div>
@@ -492,7 +492,7 @@ export default function AmbulanceServicesPage() {
                           <Ambulance className="w-4 h-4 text-[#0F172A] shrink-0" />
                           {unit.name}
                         </h3>
-                        <p className="text-[12px] text-[#64748B]">
+                        <p className="text-[12px] text-[#1E293B]">
                           {unit.operatorName} &middot; {unit.vehicleType}
                         </p>
                       </div>
@@ -501,14 +501,14 @@ export default function AmbulanceServicesPage() {
                         {unit.equipment.map((eq) => (
                           <span
                             key={eq}
-                            className="px-2 py-0.5 rounded bg-[#F8FAFC] border border-[#E8ECF3] text-[11px] text-[#475569]"
+                            className="px-2 py-0.5 rounded bg-[#F8FAFC] border border-[#E8ECF3] text-[11px] text-[#1E293B]"
                           >
                             {eq}
                           </span>
                         ))}
                       </div>
 
-                      <div className="text-[12px] text-[#475569] flex flex-wrap items-center justify-between gap-2 pt-1">
+                      <div className="text-[12px] text-[#1E293B] flex flex-wrap items-center justify-between gap-2 pt-1">
                         <span className="flex items-center gap-1">
                           <Phone className="w-3 h-3" /> {unit.phone}
                         </span>
@@ -547,10 +547,10 @@ export default function AmbulanceServicesPage() {
                     <div className="text-[14px] font-semibold text-[#0F172A]">
                       {b.ambulanceName} ({b.operatorType === 'private' ? 'Private Inter-City' : 'Hospital'})
                     </div>
-                    <div className="text-[12px] text-[#475569]">
+                    <div className="text-[12px] text-[#1E293B]">
                       From: {b.pickupAddress}, {b.pickupCity} &rarr; {b.destinationHospital} ({b.destinationCity}, ~{b.estimatedKm} km)
                     </div>
-                    <div className="text-[12px] text-[#64748B]">
+                    <div className="text-[12px] text-[#1E293B]">
                       Est. fare: ₹{b.estimatedFare.toLocaleString('en-IN')} &middot; Case: {b.patientCondition}
                     </div>
                   </div>
@@ -589,7 +589,7 @@ export default function AmbulanceServicesPage() {
       >
         {selectedUnit && (
           <form onSubmit={handleConfirmBooking} className="space-y-4 text-left">
-            <div className="p-3 rounded-lg bg-[#F8FAFC] border border-[#E8ECF3] text-[13px] text-[#475569] space-y-1">
+            <div className="p-3 rounded-lg bg-[#F8FAFC] border border-[#E8ECF3] text-[13px] text-[#1E293B] space-y-1">
               <div className="font-semibold text-[#0F172A]">{selectedUnit.name}</div>
               <div>
                 Route: <strong>{pickupCity}</strong> &rarr;{' '}

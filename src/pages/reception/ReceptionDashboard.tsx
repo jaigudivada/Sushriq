@@ -38,12 +38,12 @@ export default function ReceptionDashboard() {
         <Card className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-1">
             <h1 className="text-18 font-semibold text-[#0F172A]">Front Desk Reception</h1>
-            <p className="text-13 text-[#64748B]">
+            <p className="text-13 text-[#1E293B]">
               Verify patient mobile identity, generate transactional OP numbers, manage live OPD queue, and attach clinical documents.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 text-13 text-[#64748B]">
+          <div className="flex flex-wrap items-center gap-3 text-13 text-[#1E293B]">
             {hospitalName && (
               <div className="flex items-center gap-2">
                 <span className="font-semibold text-[#0F172A]">{hospitalName}</span>

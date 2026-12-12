@@ -65,7 +65,7 @@ export default function LoginPage() {
             <h1 className="text-[26px] sm:text-[30px] font-bold tracking-tight text-[#0A0A0C]">
               {t('login.title')}
             </h1>
-            <p className="text-[14px] text-[#64748B] max-w-[460px] mx-auto">
+            <p className="text-[14px] text-[#1E293B] max-w-[460px] mx-auto">
               {t('login.subtitle')}
             </p>
           </div>
