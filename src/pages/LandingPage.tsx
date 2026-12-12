@@ -33,7 +33,7 @@ export default function LandingPage() {
   return (
     <div ref={containerRef} className="min-h-screen bg-transparent text-[#0F172A] flex flex-col antialiased animate-page-enter">
       <AppHeader />
-      <main className="flex-1 max-w-[1220px] w-full mx-auto px-4 sm:px-6">
+      <main className="flex-1 max-w-[1080px] w-full mx-auto px-4 sm:px-6">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-10 items-start">
           {/* Left scrolling column: Hero copy + Solutions + How It Works */}
           <div className="lg:col-span-6 space-y-4">

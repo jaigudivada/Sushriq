@@ -96,13 +96,15 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
 
   return (
     <header className="sticky top-5 z-40 px-3 sm:px-6">
-      {/* Desktop Header: Logo left (shifts slightly left on scroll) | Center nav (hidden on Home) | Right controls */}
-      <div className="hidden md:flex max-w-[1180px] mx-auto items-center justify-between gap-4">
-        {/* Left: Brand Logo (moves slightly left on scroll to avoid overlaying content) */}
+      {/* Desktop Header: Logo left | Center nav (animates into SVG on Home scroll) | Right controls */}
+      <div className="hidden md:flex max-w-[1400px] mx-auto items-center justify-between gap-4">
+        {/* Left: Brand Logo (tucks cleanly into left margin on scroll to avoid overlaying content) */}
         <Link
           to="/"
-          className={`flex items-center no-underline group shrink-0 transition-transform duration-300 ${
-            isScrolled ? 'lg:-translate-x-10 xl:-translate-x-16' : 'translate-x-0'
+          className={`flex items-center no-underline group shrink-0 transition-all duration-300 origin-left ${
+            isScrolled
+              ? 'scale-[0.82] bg-white/80 backdrop-blur-md px-2.5 py-1 rounded-full shadow-xs'
+              : 'scale-100'
           }`}
           aria-label="Sushriq Home"
         >
