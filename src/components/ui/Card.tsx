@@ -29,11 +29,11 @@ export const Card: React.FC<CardProps> = ({
       refraction={false}
       backgroundOpacity={0.72}
       saturation={1.1}
-      blur={14}
+      blur={8}
       style={{
-        backgroundColor: 'rgba(255, 255, 255, 0.74)',
-        backdropFilter: 'blur(14px)',
-        WebkitBackdropFilter: 'blur(14px)',
+        backgroundColor: 'rgba(255, 255, 255, 0.78)',
+        backdropFilter: 'blur(8px)',
+        WebkitBackdropFilter: 'blur(8px)',
       }}
       className={clsx(
         'glass-surface--card h-full',

@@ -380,8 +380,12 @@ export const Plasma: React.FC<PlasmaProps> = ({
     const frame = (now: number) => {
       raf = 0;
       if (!visible || document.hidden) return;
+      if (last && now - last < 33) {
+        raf = requestAnimationFrame(frame);
+        return;
+      }
       const s = settingsRef.current;
-      const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
+      const dt = last ? Math.min(0.08, (now - last) / 1000) : 1 / 30;
       last = now;
       const moving = !s.paused && !reduce;
       if (moving) state.clock += dt * s.speed;
