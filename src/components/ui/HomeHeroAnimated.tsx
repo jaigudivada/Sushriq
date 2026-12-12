@@ -76,14 +76,14 @@ export const HomeHeroAnimated: React.FC<HomeHeroAnimatedProps> = ({
 
       if (!preloaderDone) return;
 
-      const tl = gsap.timeline({ delay: 0.08 });
+      const tl = gsap.timeline({ delay: 0.02 });
 
       // 1. Bot arrives first
       tl.to(bot, {
         scale: 1,
         y: 0,
         opacity: 1,
-        duration: 0.6,
+        duration: 0.42,
         ease: 'back.out(1.35)',
         force3D: true,
       });
@@ -100,11 +100,11 @@ export const HomeHeroAnimated: React.FC<HomeHeroAnimatedProps> = ({
             scale: 1,
             rotation: 0,
             opacity: 1,
-            duration: 0.68,
+            duration: 0.4,
             ease: 'back.out(1.3)',
             force3D: true,
           },
-          0.4 + idx * 0.085
+          0.18 + idx * 0.045
         );
       });
     }, svgRef);

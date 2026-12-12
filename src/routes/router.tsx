@@ -56,12 +56,12 @@ export default function AppRoutes() {
         <Plasma
           color="#FF5C00"
           lightMode={true}
-          opacity={0.18}
-          brightness={0.98}
+          opacity={0.13}
+          brightness={0.88}
           speed={0.85}
           scale={1.08}
           softness={0.65}
-          shine={0.65}
+          shine={0.55}
           fade={0.22}
           quality={0.45}
           dpr={1}
