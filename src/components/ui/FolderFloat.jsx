@@ -7,8 +7,8 @@ const { Bodies, Body, Composite, Engine } = Matter;
 const DEFAULT_ITEMS = ['Try a warmer palette', 'Tighten the spacing', 'Logo feels small', 'Love the new hero'];
 const PAD = 28;
 const CHAR = 6.8;
-const GAP = 10;
-const ROW = 44;
+const GAP = 12;
+const ROW = 48;
 const DRAG_MIN = 4;
 const ZONE_PAD = 8;
 

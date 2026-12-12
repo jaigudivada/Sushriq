@@ -190,7 +190,7 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
         </div>
       </div>
 
-      {/* Mobile Header: GlassSurface bar + FolderFloat replacing hamburger */}
+      {/* Mobile Header: GlassSurface bar + FolderFloat containing all header options */}
       <div className="md:hidden relative">
         <GlassSurface
           width="100%"
@@ -207,7 +207,7 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
           }}
           className="w-full mx-auto"
         >
-          <div className="w-full pl-3 pr-[84px] h-full flex items-center justify-between gap-2">
+          <div className="w-full pl-4 pr-[88px] h-full flex items-center justify-between gap-2">
             <Link to="/" className="flex items-center no-underline shrink-0" aria-label="Sushriq Home">
               <SushriqLogoAnimated
                 autoPlay={false}
@@ -215,57 +215,60 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
                 className="h-9 w-auto"
               />
             </Link>
-            <div className="flex items-center gap-1.5 shrink-0">
-              <LanguageSwitcher compact />
-              {isAuthenticated && user ? (
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  className="text-[11px] font-medium text-[#475569] hover:text-red-600 py-1 px-2.5 rounded-full border border-[#E5E7EB] cursor-pointer whitespace-nowrap"
-                >
-                  {t('nav.signOut')}
-                </button>
-              ) : (
-                !isLogin && (
-                  <Link
-                    to="/login"
-                    className="inline-flex items-center justify-center gap-1 text-[11px] font-bold text-white bg-[#FF5C00] hover:bg-[#E04F00] h-8 px-2.5 rounded-full no-underline whitespace-nowrap"
-                  >
-                    <span>{t('nav.signIn')}</span>
-                    <ArrowRight className="w-3 h-3" />
-                  </Link>
-                )
-              )}
-            </div>
+            {isAuthenticated && user ? (
+              <span className="text-[11px] font-semibold text-[#0A0A0C] truncate max-w-[120px]">
+                {user.name}
+              </span>
+            ) : null}
           </div>
         </GlassSurface>
 
-        {/* FolderFloat replaces hamburger outside GlassSurface overflow:hidden so pills float freely */}
-        <div className="absolute right-2.5 top-1/2 -translate-y-1/2 z-30">
+        {/* FolderFloat holds ALL mobile header options cleanly without overlapping */}
+        <div className="absolute right-3 top-1/2 -translate-y-1/2 z-30">
           <FolderFloat
-            items={navLinks.map((item) => ({ label: item.label, value: item.to }))}
+            items={[
+              ...navLinks.map((item) => ({ label: item.label, value: `route:${item.to}` })),
+              { label: 'English (EN)', value: 'lang:en' },
+              { label: 'తెలుగు (TE)', value: 'lang:te' },
+              { label: 'हिन्दी (HI)', value: 'lang:hi' },
+              isAuthenticated && user
+                ? { label: t('nav.signOut'), value: 'auth:logout' }
+                : { label: t('nav.signIn'), value: 'auth:login' },
+            ]}
             label={t('nav.menu')}
-            sublabel={`${navLinks.length}`}
+            sublabel={`${navLinks.length + 4}`}
             trigger="click"
             direction="down"
-            itemsShift={-115}
+            itemsShift={-128}
             closeOnSelect
-            physics
-            drift={0.45}
-            onSelect={(route) => navigate(route)}
+            physics={false}
+            drift={0.35}
+            onSelect={(val) => {
+              if (val.startsWith('route:')) {
+                navigate(val.slice(6));
+              } else if (val.startsWith('lang:')) {
+                import('../../i18n').then(({ default: i18nInstance }) => {
+                  i18nInstance.changeLanguage(val.slice(5));
+                });
+              } else if (val === 'auth:login') {
+                navigate('/login');
+              } else if (val === 'auth:logout') {
+                handleLogout();
+              }
+            }}
             folderColor="#0A0A0C"
             frontColor="#1E293B"
             paperColor="#FFF4ED"
             itemColor="#FFFFFF"
             itemTextColor="#0A0A0C"
             labelColor="#FFFFFF"
-            width={62}
+            width={64}
             height={36}
             radius={10}
             tabHeight={6}
-            spread={135}
-            lift={22}
-            tilt={6}
+            spread={145}
+            lift={28}
+            tilt={3}
           />
         </div>
       </div>
