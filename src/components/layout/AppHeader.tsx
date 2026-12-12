@@ -262,10 +262,12 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
             itemColor="#FFFFFF"
             itemTextColor="#0A0A0C"
             labelColor="#FFFFFF"
-            width={64}
-            height={36}
+            width={68}
+            height={40}
             radius={10}
             tabHeight={6}
+            flapAngle={24}
+            restAngle={10}
             spread={145}
             lift={28}
             tilt={3}

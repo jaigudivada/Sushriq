@@ -263,6 +263,16 @@ export default function FolderFloat({
     return () => mq.removeEventListener('change', sync);
   }, []);
 
+  useEffect(() => {
+    if (!open) return undefined;
+    const onScroll = () => {
+      setOpen(false);
+      latest.current.onOpenChange?.(false);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [open]);
+
   useEffect(
     () => () => {
       clearTimeout(popTimer.current);
