@@ -21,8 +21,8 @@ export const PreloaderProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     gsap.to(el, {
       opacity: 0,
       y: -10,
-      duration: 0.42,
-      delay: 0.2,
+      duration: 0.55,
+      delay: 0.35,
       ease: 'power2.inOut',
       onStart: () => {
         // Trigger home hero animation as the preloader curtain lifts
