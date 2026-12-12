@@ -237,6 +237,16 @@ export const cloudDb = {
     }
   },
 
+  async setDoctorConsultFee(userId: string, consultFee: number): Promise<void> {
+    if (!hasFirebaseAuth()) return;
+    const docMeta = await this.findDoctorByUserId(userId);
+    if (docMeta) {
+      await updateDoc(doc(firestoreDb, 'doctors', sanitizeId(docMeta.id)), {
+        consultFee,
+      });
+    }
+  },
+
   // Hospitals
   async getHospitals(): Promise<LocalHospital[]> {
     if (!hasFirebaseAuth()) return localDb.getHospitals();

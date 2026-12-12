@@ -690,6 +690,37 @@ export const doctorApi = {
     return { message: 'Availability updated' };
   },
 
+  async setConsultFee(consultFee: number) {
+    const rounded = Math.round(Number(consultFee));
+    if (!Number.isFinite(rounded) || rounded < 0 || rounded > 50000) {
+      throw new Error('Please enter a valid fee between ₹0 and ₹50,000.');
+    }
+    const session = localDb.getSession();
+    if (session?.user?.id) {
+      await cloudDb.setDoctorConsultFee(session.user.id, rounded);
+      const localDocs = localDb.getDoctors();
+      const idx = localDocs.findIndex(
+        (d) => d.userId === session.user.id || (session.user.name && d.name === session.user.name)
+      );
+      if (idx >= 0) {
+        localDocs[idx] = { ...localDocs[idx], consultFee: rounded };
+        localDb.saveDoctors(localDocs);
+      }
+    }
+    // Sync with Express backend if active
+    try {
+      await fetch('/api/doctors/me/fee', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ consultFee: rounded }),
+      });
+    } catch {
+      // ignore when running static/Firestore-only
+    }
+    return { consultFee: rounded, message: `Live consulting fee updated to ₹${rounded}.` };
+  },
+
   async getQueue() {
     const session = localDb.getSession();
     if (!session || !session.user) return [];

@@ -76,6 +76,17 @@ doctorRouter.patch('/me/availability', requireAuth, requireRole(['doctor']), val
   res.json({ message: `Consultation availability set to ${req.body.isAvailable ? 'available' : 'unavailable'}.` });
 });
 
+// 3b. Update Doctor Live Consulting Fee
+const feeSchema = z.object({
+  consultFee: z.coerce.number().min(0, 'Fee cannot be negative').max(50000, 'Fee cannot exceed ₹50,000'),
+});
+
+doctorRouter.patch('/me/fee', requireAuth, requireRole(['doctor']), validateBody(feeSchema), (req: AuthenticatedRequest, res) => {
+  const consultFee = Math.round(req.body.consultFee);
+  doctorRepo.updateProfile(req.user!.user_id, { consult_fee: consultFee });
+  res.json({ consultFee, message: `Live consulting fee updated to ₹${consultFee}.` });
+});
+
 // 4. Doctor OPD Assigned Queue
 doctorRouter.get('/me/queue', requireAuth, requireRole(['doctor']), (req: AuthenticatedRequest, res) => {
   const hospitalId = req.user!.hospital_id;

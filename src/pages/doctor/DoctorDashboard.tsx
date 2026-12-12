@@ -16,6 +16,9 @@ export default function DoctorDashboard() {
   const [profile, setProfile] = useState<any | null>(null);
   const [isAvailable, setIsAvailable] = useState(true);
   const [selectedOpNumber, setSelectedOpNumber] = useState<string | null>(null);
+  const [feeInput, setFeeInput] = useState<string>('');
+  const [savingFee, setSavingFee] = useState(false);
+  const [feeFeedback, setFeeFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   // Tele-Consultation State
   const [waitingCalls, setWaitingCalls] = useState<any[]>([]);
@@ -31,6 +34,7 @@ export default function DoctorDashboard() {
         if (doc) {
           setProfile(doc);
           setIsAvailable(doc.isAvailable);
+          setFeeInput(String(doc.consultFee ?? 800));
         }
       } catch (err) {
         console.warn('Failed to fetch doctor profile:', err);
@@ -65,6 +69,27 @@ export default function DoctorDashboard() {
     } catch (err) {
       console.error('Failed to update doctor availability:', err);
       setIsAvailable(!nextState);
+    }
+  };
+
+  const handleSaveFee = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFeeFeedback(null);
+    const numericFee = Number(feeInput);
+    if (!Number.isFinite(numericFee) || numericFee < 0 || numericFee > 50000) {
+      setFeeFeedback({ type: 'error', text: 'Enter a valid fee between ₹0 and ₹50,000.' });
+      return;
+    }
+    setSavingFee(true);
+    try {
+      const res = await doctorApi.setConsultFee(numericFee);
+      setProfile((prev: any) => (prev ? { ...prev, consultFee: res.consultFee } : prev));
+      setFeeInput(String(res.consultFee));
+      setFeeFeedback({ type: 'success', text: `Live consulting fee updated to ₹${res.consultFee}` });
+    } catch (err: any) {
+      setFeeFeedback({ type: 'error', text: err.message || 'Failed to update fee.' });
+    } finally {
+      setSavingFee(false);
     }
   };
 
@@ -108,8 +133,8 @@ export default function DoctorDashboard() {
   return (
     <PageContainer roleName="Doctor">
       <div className="space-y-6 font-sans text-left">
-        {/* Banner with Doctor Details & Availability Switch */}
-        <Card className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        {/* Banner with Doctor Details, Live Consulting Fee & Availability Switch */}
+        <Card className="p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1">
             <h1 className="text-18 font-semibold text-[#0F172A]">
               OPD Physician Consultation Desk
@@ -121,13 +146,38 @@ export default function DoctorDashboard() {
 
           <div className="flex flex-wrap items-center gap-3">
             {profile && (
-              <div className="text-right hidden md:block">
+              <div className="text-left sm:text-right hidden md:block">
                 <div className="font-semibold text-14 text-[#0F172A]">{profile.name}</div>
                 <div className="text-12 text-[#64748B]">
                   {profile.specialty} &middot; {profile.hospitalName || 'Affiliated Hospital'}
                 </div>
               </div>
             )}
+
+            {/* Live Consulting Fee Editor */}
+            <form onSubmit={handleSaveFee} className="flex items-center gap-2 bg-white/80 border border-[#E2E8F0] rounded-lg px-2.5 py-1.5">
+              <label htmlFor="doctor-consult-fee" className="text-[12px] font-medium text-[#475569] whitespace-nowrap">
+                Live fee (₹)
+              </label>
+              <input
+                id="doctor-consult-fee"
+                type="number"
+                min={0}
+                max={50000}
+                step={50}
+                value={feeInput}
+                onChange={(e) => setFeeInput(e.target.value)}
+                className="w-20 px-2 py-1 text-[13px] font-semibold text-[#0F172A] bg-white border border-[#CBD5E1] rounded-md focus:outline-none focus:border-[#FF5C00]"
+              />
+              <Button
+                type="submit"
+                size="sm"
+                variant="secondary"
+                disabled={savingFee}
+              >
+                {savingFee ? 'Saving...' : 'Update'}
+              </Button>
+            </form>
 
             {/* Availability Toggle Button */}
             <button
@@ -148,6 +198,18 @@ export default function DoctorDashboard() {
             </button>
           </div>
         </Card>
+
+        {feeFeedback && (
+          <div
+            className={`px-4 py-2.5 rounded-lg text-[13px] font-medium border ${
+              feeFeedback.type === 'success'
+                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                : 'bg-red-50 text-red-700 border-red-200'
+            }`}
+          >
+            {feeFeedback.text}
+          </div>
+        )}
 
         {/* Persistent Waiting Tele-Consultation Calls Panel */}
         <Card className="p-5 space-y-3">
