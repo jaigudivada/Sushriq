@@ -43,8 +43,8 @@ export const TabsList: React.FC<{ children: React.ReactNode; className?: string 
     <div
       className={clsx(
         isSegmented
-          ? 'flex items-center p-1 bg-[#F8FAFC] border border-[#E5E7EB] rounded-lg gap-1 w-full'
-          : 'flex items-center border-b border-[#E5E7EB] gap-6 w-full overflow-x-auto',
+          ? 'flex items-center p-1 bg-[#F8FAFC] border border-[#E5E7EB] rounded-lg gap-1 w-full overflow-x-auto overflow-y-hidden'
+          : 'flex items-center border-b border-[#E5E7EB] gap-4 sm:gap-6 w-full overflow-x-auto overflow-y-hidden',
         className
       )}
     >
@@ -80,7 +80,7 @@ export const TabsTrigger: React.FC<TabsTriggerProps> = ({
         aria-selected={isActive}
         onClick={() => context.setActiveTab(value)}
         className={clsx(
-          'flex-1 flex items-center justify-center gap-1.5 py-1.5 px-3 text-[13px] font-medium rounded-md transition-colors cursor-pointer select-none min-h-[36px]',
+          'flex-1 flex items-center justify-center gap-1.5 py-1.5 px-3 text-[13px] font-medium rounded-md transition-colors cursor-pointer select-none min-h-[36px] whitespace-nowrap shrink-0',
           isActive
             ? 'bg-white text-[#0A0A0C] shadow-xs border border-[#E5E7EB]'
             : 'text-[#1E293B] hover:text-[#0A0A0C]',
@@ -100,7 +100,7 @@ export const TabsTrigger: React.FC<TabsTriggerProps> = ({
       aria-selected={isActive}
       onClick={() => context.setActiveTab(value)}
       className={clsx(
-        'relative flex items-center gap-1.5 py-3 text-[14px] font-medium transition-colors cursor-pointer select-none border-b-2 -mb-[1px]',
+        'relative flex items-center gap-1.5 py-3 text-[14px] font-medium transition-colors cursor-pointer select-none border-b-2 -mb-[1px] whitespace-nowrap shrink-0',
         isActive
           ? 'text-[#0A0A0C] border-[#FF5C00]'
           : 'text-[#1E293B] hover:text-[#0A0A0C] border-transparent',

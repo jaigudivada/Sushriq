@@ -140,8 +140,8 @@ export default function ProcedurePricingPage() {
           />
         </div>
 
-        {/* Category filters as a single row of text tabs */}
-        <div className="flex items-center gap-6 border-b border-[#E8ECF3] overflow-x-auto pb-0">
+        {/* Category filters as wrapping tabs on mobile, single row on desktop */}
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-x-5 gap-y-1 sm:gap-6 border-b border-[#E8ECF3] sm:overflow-x-auto pb-0">
           {categories.map((cat) => {
             const isActive = selectedCategory === cat;
             return (
@@ -419,14 +419,14 @@ export default function ProcedurePricingPage() {
         >
           <div className="space-y-4 text-[13px] text-left">
             <div className="p-4 border border-[#E8ECF3] rounded-lg bg-[#F8FAFC] space-y-3">
-              <div className="flex items-center justify-between border-b border-[#E8ECF3] pb-2">
-                <div>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#E8ECF3] pb-2">
+                <div className="min-w-0">
                   <span className="text-[12px] text-[#334155] block">Certificate reference ID</span>
-                  <span className="text-[13px] font-mono font-medium text-[#0F172A]">
+                  <span className="text-[13px] font-mono font-medium text-[#0F172A] break-all">
                     SUSHRIQ-CERT-2026-{selectedProcedure.id.toUpperCase()}-7892
                   </span>
                 </div>
-                <div className="text-right">
+                <div className="sm:text-right shrink-0">
                   <span className="text-[12px] text-[#334155] block">Issuance date</span>
                   <span className="text-[13px] text-[#0F172A]">
                     {new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
@@ -434,7 +434,7 @@ export default function ProcedurePricingPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div>
                   <span className="text-[12px] text-[#334155] block">Procedure</span>
                   <span className="text-[#0F172A] font-medium">{selectedProcedure.name}</span>

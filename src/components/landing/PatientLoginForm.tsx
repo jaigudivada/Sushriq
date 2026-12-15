@@ -291,7 +291,7 @@ export const PatientLoginForm: React.FC<PatientLoginFormProps> = ({ presetPhone 
             autoFocus
           />
 
-          <div className="grid grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <Input
               label="Age"
               type="number"
@@ -342,7 +342,7 @@ export const PatientLoginForm: React.FC<PatientLoginFormProps> = ({ presetPhone 
             onChange={(e) => setRegChronic(e.target.value)}
           />
 
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <Input
               label="Emergency Contact Name"
               type="text"

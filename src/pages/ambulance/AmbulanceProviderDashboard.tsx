@@ -362,7 +362,7 @@ export default function AmbulanceProviderDashboard() {
             required
           />
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-[13px] font-medium text-[#0F172A] mb-1">Base city</label>
               <GlideSelect
@@ -391,7 +391,7 @@ export default function AmbulanceProviderDashboard() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Input
               label="Base fare (₹)"
               type="number"

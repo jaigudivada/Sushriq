@@ -37,9 +37,9 @@ export default async function handler(req: any, res: any) {
     return;
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) {
-    res.status(503).json({ error: 'GEMINI_API_KEY is not configured on the server.' });
+    res.status(503).json({ error: 'GROQ_API_KEY is not configured on the server.' });
     return;
   }
 
@@ -54,34 +54,40 @@ export default async function handler(req: any, res: any) {
       ? `${HARDENED_SYSTEM_INSTRUCTION}\n\nPlatform Context:\n${String(systemPrompt).slice(0, 2000)}`
       : HARDENED_SYSTEM_INSTRUCTION;
 
+    const messages = [
+      { role: 'system', content: mergedSystemPrompt },
+      ...contents.slice(-12).map((c: any) => ({
+        role: c.role === 'model' || c.role === 'assistant' ? 'assistant' : 'user',
+        content: typeof c.parts?.[0]?.text === 'string' ? c.parts[0].text : JSON.stringify(c.parts || c)
+      }))
+    ];
+
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 15_000);
 
     try {
-      const upstream = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          signal: controller.signal,
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: mergedSystemPrompt }] },
-            contents: contents.slice(-12),
-            generationConfig: {
-              temperature: 0.3,
-              maxOutputTokens: 1024,
-            },
-          }),
-        }
-      );
+      const upstream = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${apiKey}`
+        },
+        signal: controller.signal,
+        body: JSON.stringify({
+          model: 'llama-3.3-70b-versatile',
+          messages,
+          temperature: 0.3,
+          max_tokens: 1024,
+        }),
+      });
 
       const data = await upstream.json();
       if (!upstream.ok) {
-        res.status(upstream.status).json({ error: data?.error?.message || 'Gemini request failed' });
+        res.status(upstream.status).json({ error: data?.error?.message || 'Groq request failed' });
         return;
       }
 
-      const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      const reply = data?.choices?.[0]?.message?.content || '';
       if (!reply.trim()) {
         res.status(502).json({ error: 'AI returned an empty response. Please try rephrasing your question.' });
         return;

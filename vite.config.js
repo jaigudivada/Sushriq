@@ -12,11 +12,11 @@ function localAiMiddleware() {
           return next();
         }
 
-        const apiKey = process.env.GEMINI_API_KEY;
+        const apiKey = process.env.GROQ_API_KEY;
         if (!apiKey) {
           res.statusCode = 503;
           res.setHeader('Content-Type', 'application/json');
-          res.end(JSON.stringify({ error: 'GEMINI_API_KEY is not configured in .env' }));
+          res.end(JSON.stringify({ error: 'GROQ_API_KEY is not configured in .env' }));
           return;
         }
 
@@ -27,37 +27,45 @@ function localAiMiddleware() {
 
         try {
           const body = JSON.parse(rawBody || '{}');
-          const payload =
-            req.url === '/api/ai/chat'
-              ? {
-                  ...(body.systemPrompt ? { systemInstruction: { parts: [{ text: body.systemPrompt }] } } : {}),
-                  contents: (body.contents || []).slice(-12),
-                  generationConfig: { temperature: 0.3, maxOutputTokens: 1024 },
-                }
-              : {
-                  contents: [{ role: 'user', parts: [{ text: body.prompt || '' }] }],
-                  generationConfig: { responseMimeType: 'application/json', temperature: 0.4 },
-                };
+          let messages = [];
+          if (req.url === '/api/ai/chat') {
+            const sys = body.systemPrompt ? [{ role: 'system', content: body.systemPrompt }] : [];
+            const history = (body.contents || []).slice(-12).map((c) => ({
+              role: c.role === 'model' || c.role === 'assistant' ? 'assistant' : 'user',
+              content: typeof c.parts?.[0]?.text === 'string' ? c.parts[0].text : JSON.stringify(c.parts || c)
+            }));
+            messages = [...sys, ...history];
+          } else {
+            messages = [
+              { role: 'system', content: 'Return ONLY valid JSON array.' },
+              { role: 'user', content: body.prompt || '' }
+            ];
+          }
 
-          const upstream = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`,
-            {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(payload),
-            }
-          );
+          const upstream = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${apiKey}`
+            },
+            body: JSON.stringify({
+              model: 'llama-3.3-70b-versatile',
+              messages,
+              temperature: req.url === '/api/ai/chat' ? 0.3 : 0.4,
+              max_tokens: req.url === '/api/ai/chat' ? 1024 : 4096,
+            }),
+          });
 
           const data = await upstream.json();
           res.statusCode = upstream.status;
           res.setHeader('Content-Type', 'application/json');
 
           if (!upstream.ok) {
-            res.end(JSON.stringify({ error: data?.error?.message || 'Gemini request failed' }));
+            res.end(JSON.stringify({ error: data?.error?.message || 'Groq request failed' }));
             return;
           }
 
-          const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          const text = data?.choices?.[0]?.message?.content || '';
           res.end(
             JSON.stringify(
               req.url === '/api/ai/chat' ? { reply: text.trim() } : { rawText: text }

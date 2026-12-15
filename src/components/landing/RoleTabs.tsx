@@ -12,7 +12,7 @@ export const RoleTabs: React.FC<RoleTabsProps> = () => {
   const { t } = useTranslation();
 
   return (
-    <TabsList className="mb-5 grid grid-cols-2 sm:grid-cols-3 gap-1.5 bg-white/50 backdrop-blur-sm p-1.5 border border-white/60 rounded-xl w-full">
+    <TabsList className="mb-4 grid grid-cols-2 sm:grid-cols-3 gap-1.5 bg-white/50 backdrop-blur-sm p-1.5 border border-white/60 rounded-xl w-full">
       <TabsTrigger value="patient" className="text-[12.5px] font-medium py-2 px-3 whitespace-nowrap">
         {t('login.roles.patient')}
       </TabsTrigger>

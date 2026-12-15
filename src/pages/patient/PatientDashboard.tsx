@@ -142,7 +142,7 @@ export default function PatientDashboard() {
                 </span>
                 {allergies.length > 0 && (
                   <>
-                    <span>&middot;</span>
+                    <span className="hidden sm:inline">&middot;</span>
                     <span className="text-red-700 font-medium">
                       {t('patient.allergies')}: {allergies.map((a: any) => typeof a === 'string' ? a : a.allergen).join(', ')}
                     </span>
@@ -326,8 +326,8 @@ export default function PatientDashboard() {
             <Card className="divide-y divide-[#E8ECF3] overflow-hidden">
               {records.map((rec) => (
                 <div key={rec.id} className="p-4 space-y-2 hover:bg-white/40 transition-colors">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 text-[13px] font-semibold text-[#0F172A]">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] font-semibold text-[#0F172A] min-w-0">
                       <span className="capitalize">{rec.type.replace('_', ' ')}</span>
                       <span className="text-[#1E293B] font-normal">&middot; {rec.hospitalName || rec.hospital_name || t('patient.hospitalFacility')}</span>
                     </div>
@@ -349,7 +349,7 @@ export default function PatientDashboard() {
                     <span>{rec.createdAt ? formatDate(rec.createdAt, i18n.language) : ''}</span>
                   </div>
 
-                  {rec.vitals && (
+                  {rec.vitals && (rec.vitals.bloodPressure || rec.vitals.heartRate || rec.vitals.temperature || rec.vitals.spo2) && (
                     <div className="p-2.5 bg-[#F8FAFC] rounded-lg border border-[#E8ECF3] text-12 text-[#1E293B] grid grid-cols-2 sm:grid-cols-4 gap-2">
                       {rec.vitals.bloodPressure && <div>BP: {rec.vitals.bloodPressure}</div>}
                       {rec.vitals.heartRate && <div>Pulse: {rec.vitals.heartRate} bpm</div>}

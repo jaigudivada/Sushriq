@@ -66,9 +66,9 @@ export const HospitalAdminsManagement: React.FC<HospitalAdminsManagementProps> =
             const assignedHosp = hospitals.find((h) => h.id === admin.hospitalId || h.id === admin.hospital_id);
             return (
               <Card key={admin.id} className="bg-white border-[#E8ECF3]">
-                <CardContent className="p-4 flex items-center justify-between">
+                <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <h4 className="text-sm font-semibold text-[#0F172A]">{admin.name}</h4>
                       <span className="text-[11px] bg-blue-50 text-[#2563EB] font-medium px-2 py-0.5 rounded border border-blue-200">
                         {assignedHosp?.name || `Hospital: ${admin.hospitalId || admin.hospital_id || 'System'}`}
@@ -77,7 +77,7 @@ export const HospitalAdminsManagement: React.FC<HospitalAdminsManagementProps> =
                     <p className="text-xs text-[#1E293B] mt-0.5">{admin.email}</p>
                   </div>
 
-                  <span className="text-xs font-semibold px-2.5 py-1 bg-emerald-100 text-emerald-800 rounded-full capitalize">
+                  <span className="text-xs font-semibold px-2.5 py-1 bg-emerald-100 text-emerald-800 rounded-full capitalize self-start sm:self-center shrink-0">
                     {admin.status || 'active'}
                   </span>
                 </CardContent>

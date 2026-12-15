@@ -76,7 +76,7 @@ export const PatientRecordViewer: React.FC<PatientRecordViewerProps> = ({ opNumb
 
   return (
     <div className="space-y-6 font-sans text-left">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Button variant="secondary" size="sm" onClick={onBack}>
           <ArrowLeft className="w-4 h-4 mr-1.5" /> Back to OPD Queue
         </Button>
@@ -96,17 +96,17 @@ export const PatientRecordViewer: React.FC<PatientRecordViewerProps> = ({ opNumb
                 {session.patient_age} yrs • Blood group {session.patient_blood_group}
               </span>
             </div>
-            <div className="flex flex-wrap items-center gap-3 text-13 text-muted pt-0.5">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-13 text-muted pt-0.5">
               <span className="flex items-center gap-1">
                 <Phone className="w-3.5 h-3.5 text-muted" /> {session.patient_phone || 'N/A'}
               </span>
-              <span>•</span>
+              <span className="hidden sm:inline">•</span>
               <span className="flex items-center gap-1">
                 <Building2 className="w-3.5 h-3.5 text-muted" /> {session.hospital_name || 'Hospital Facility'}
               </span>
               {allergies.length > 0 && (
                 <>
-                  <span>•</span>
+                  <span className="hidden sm:inline">•</span>
                   <span className="flex items-center gap-1 text-red-700 font-medium">
                     <AlertTriangle className="w-3.5 h-3.5 text-red-600" />
                     Allergies: {allergies.map((a: any) => typeof a === 'string' ? a : a.allergen).join(', ')}
@@ -138,8 +138,8 @@ export const PatientRecordViewer: React.FC<PatientRecordViewerProps> = ({ opNumb
           ) : (
             records.map((rec) => (
               <div key={rec.id} className="border border-border rounded-lg p-4 bg-surface space-y-3">
-                <div className="flex items-center justify-between border-b border-border pb-2">
-                  <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="capitalize font-medium text-14 text-ink">
                       {rec.type.replace('_', ' ')}
                     </span>
@@ -173,7 +173,7 @@ export const PatientRecordViewer: React.FC<PatientRecordViewerProps> = ({ opNumb
                   </div>
                 </div>
 
-                {rec.vitals && (
+                {rec.vitals && (rec.vitals.bloodPressure || rec.vitals.heartRate || rec.vitals.temperature || rec.vitals.spo2) && (
                   <div className="p-3 bg-canvas rounded border border-border">
                     <span className="text-11 font-semibold text-muted block mb-1">
                       Recorded Vitals

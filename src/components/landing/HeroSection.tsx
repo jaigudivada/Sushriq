@@ -12,7 +12,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ hideDesktopVisual = fa
   const { t } = useTranslation();
 
   return (
-    <section className="pt-10 pb-12 sm:pt-14 sm:pb-16">
+    <section className="pt-6 pb-8 sm:pt-14 sm:pb-16">
       <div className={hideDesktopVisual ? 'space-y-6 text-center lg:text-left' : 'max-w-[1180px] mx-auto px-4 sm:px-6'}>
         <div className={hideDesktopVisual ? 'space-y-6' : 'grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center'}>
           {/* Headline, copy, CTAs, and trust line */}

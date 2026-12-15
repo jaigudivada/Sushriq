@@ -35,11 +35,11 @@ export const DoctorQueue: React.FC<DoctorQueueProps> = ({
   return (
     <Card className="bg-white border-[#E8ECF3]">
       <CardHeader>
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
           <CardTitle className="text-base text-[#0F172A]">
             Today's OPD Consultation Queue
           </CardTitle>
-          <span className="text-xs font-semibold text-[#1E293B]">
+          <span className="text-xs font-semibold text-[#1E293B] shrink-0">
             {entries.length} Assigned Patients
           </span>
         </div>

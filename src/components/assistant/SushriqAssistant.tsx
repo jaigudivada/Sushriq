@@ -18,13 +18,23 @@ export const SushriqAssistant: React.FC = () => {
   const [inCall, setInCall] = useState(
     () => typeof document !== 'undefined' && document.body.dataset.inCall === 'true'
   );
+  const [modalOpen, setModalOpen] = useState(
+    () => typeof document !== 'undefined' && document.body.dataset.modalOpen === 'true'
+  );
 
   useEffect(() => {
     const syncCallState = () => {
       setInCall(document.body.dataset.inCall === 'true');
     };
+    const syncModalState = () => {
+      setModalOpen(document.body.dataset.modalOpen === 'true');
+    };
     window.addEventListener('sushriq-call-state', syncCallState);
-    return () => window.removeEventListener('sushriq-call-state', syncCallState);
+    window.addEventListener('sushriq-modal-state', syncModalState);
+    return () => {
+      window.removeEventListener('sushriq-call-state', syncCallState);
+      window.removeEventListener('sushriq-modal-state', syncModalState);
+    };
   }, []);
 
   useEffect(() => {
@@ -33,7 +43,24 @@ export const SushriqAssistant: React.FC = () => {
     }
   }, [messages, isOpen]);
 
-  if (inCall || location.pathname.startsWith('/teleconsult')) {
+  // Prevent background page scrolling on mobile when the AI Assistant drawer is open
+  useEffect(() => {
+    if (!isOpen || typeof window === 'undefined') return;
+    const isMobileViewport = window.innerWidth < 640;
+    if (!isMobileViewport) return;
+
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
+
+    return () => {
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
+    };
+  }, [isOpen]);
+
+  if (inCall || modalOpen || location.pathname.startsWith('/teleconsult')) {
     return null;
   }
 
@@ -96,12 +123,14 @@ export const SushriqAssistant: React.FC = () => {
           aria-label={t('assistant.buttonLabel')}
           className="w-12 h-12 p-0 sm:w-auto sm:h-11 sm:pl-2.5 sm:pr-5 rounded-full bg-[#0A0A0C] hover:bg-[#1E293B] text-white text-[13px] font-medium border border-white/15 cursor-pointer shadow-lg shadow-black/15 inline-flex items-center justify-center sm:gap-2 transition-transform hover:scale-[1.02]"
         >
-          <BotAvatar type="hexagon" state="working" size={32} shading="plastic" theme="dark" />
+          <span className="pointer-events-none inline-flex items-center justify-center">
+            <BotAvatar type="hexagon" state="working" size={32} shading="plastic" theme="dark" />
+          </span>
           <span className="hidden sm:inline">{t('assistant.buttonLabel')}</span>
         </button>
       ) : (
-        <div className="w-[calc(100vw-2rem)] sm:w-[380px] h-[72vh] max-h-[520px] bg-white border border-[#E5E7EB] rounded-2xl flex flex-col overflow-hidden shadow-xl">
-          <div className="px-4 py-3 border-b border-[#E5E7EB] flex items-center justify-between bg-white">
+        <div className="w-[calc(100vw-2rem)] sm:w-[380px] h-[72dvh] sm:h-[72vh] max-h-[520px] bg-white border border-[#E5E7EB] rounded-2xl flex flex-col overflow-hidden shadow-xl overscroll-contain">
+          <div className="px-4 py-3 border-b border-[#E5E7EB] flex items-center justify-between bg-white touch-none">
             <div className="flex items-center gap-2.5">
               <BotAvatar
                 type="hexagon"
@@ -139,11 +168,11 @@ export const SushriqAssistant: React.FC = () => {
           </div>
 
           {/* Messages */}
-          <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-3 bg-[#FAFAFA]">
+          <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y p-4 space-y-3 bg-[#FAFAFA]">
             {messages.length === 0 ? (
               <div className="space-y-3">
-                <div className="flex justify-center pt-1">
-                  <BotAvatar type="hexagon" state="working" size={96} shading="plastic" theme="light" />
+                <div className="flex justify-center pt-3 overflow-visible">
+                  <BotAvatar type="hexagon" state="working" size={80} shading="plastic" theme="light" />
                 </div>
                 <p className="text-[13px] text-[#1E293B] leading-relaxed">
                   {user
@@ -214,7 +243,7 @@ export const SushriqAssistant: React.FC = () => {
               e.preventDefault();
               handleSend();
             }}
-            className="p-3 border-t border-[#E5E7EB] bg-white flex items-center gap-2"
+            className="p-3 border-t border-[#E5E7EB] bg-white flex items-center gap-2 touch-none"
           >
             <input
               type="text"

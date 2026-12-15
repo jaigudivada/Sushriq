@@ -163,7 +163,7 @@ export const StaffLoginForm: React.FC<StaffLoginFormProps> = ({
             onChange={(e) => setRegName(e.target.value)}
             required
           />
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <Input
               label="Contact Phone"
               type="tel"

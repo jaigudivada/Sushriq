@@ -4,9 +4,9 @@ export default async function handler(req: any, res: any) {
     return;
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) {
-    res.status(503).json({ error: 'GEMINI_API_KEY is not configured on the server.' });
+    res.status(503).json({ error: 'GROQ_API_KEY is not configured on the server.' });
     return;
   }
 
@@ -17,25 +17,30 @@ export default async function handler(req: any, res: any) {
       return;
     }
 
-    const upstream = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ text: prompt }] }],
-          generationConfig: { responseMimeType: 'application/json', temperature: 0.4 },
-        }),
-      }
-    );
+    const upstream = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${apiKey}`
+      },
+      body: JSON.stringify({
+        model: 'llama-3.3-70b-versatile',
+        messages: [
+          { role: 'system', content: 'You are a precise JSON medical catalog assistant. Return ONLY valid JSON array.' },
+          { role: 'user', content: prompt }
+        ],
+        temperature: 0.4,
+        response_format: { type: 'json_object' }
+      }),
+    });
 
     const data = await upstream.json();
     if (!upstream.ok) {
-      res.status(upstream.status).json({ error: data?.error?.message || 'Gemini request failed' });
+      res.status(upstream.status).json({ error: data?.error?.message || 'Groq request failed' });
       return;
     }
 
-    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    const rawText = data?.choices?.[0]?.message?.content || '';
     res.status(200).json({ rawText });
   } catch (err: any) {
     res.status(500).json({ error: err?.message || 'Internal AI proxy error' });

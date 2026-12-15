@@ -27,7 +27,7 @@ export const PatientSearchBar: React.FC<PatientSearchBarProps> = ({ onSearch }) 
   };
 
   return (
-    <form onSubmit={handleSearch} className="flex gap-2 text-left">
+    <form onSubmit={handleSearch} className="flex flex-col sm:flex-row gap-2 text-left">
       <input
         type="text"
         placeholder="Search patient by name, phone, or ABHA ID..."

@@ -265,7 +265,7 @@ export default function TeleSpecialistPage() {
 
         {/* Specialists Directory List */}
         <div className="space-y-4 pt-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
             <h2 className="text-[15px] font-medium text-[#0F172A]">
               Available specialists ({doctors.length})
             </h2>
@@ -301,26 +301,26 @@ export default function TeleSpecialistPage() {
                     {/* Doctor Header */}
                     <div className="space-y-3">
                       <div className="flex items-start justify-between gap-3">
-                        <div className="flex items-center space-x-3">
+                        <div className="flex items-center space-x-3 min-w-0">
                           <div className="w-10 h-10 rounded-lg bg-[#F1F5F9] text-[#0F172A] font-medium text-[14px] flex items-center justify-center shrink-0">
                             {initials}
                           </div>
-                          <div>
-                            <h3 className="text-[15px] font-medium text-[#0F172A] leading-snug">
+                          <div className="min-w-0">
+                            <h3 className="text-[15px] font-medium text-[#0F172A] leading-snug truncate">
                               {doc.name}
                             </h3>
-                            <p className="text-[13px] text-[#1E293B]">{doc.specialty}</p>
+                            <p className="text-[13px] text-[#1E293B] truncate">{doc.specialty}</p>
                           </div>
                         </div>
 
                         {/* Real Online/Offline Status Indicator */}
                         {doc.isOnline ? (
-                          <span className="inline-flex items-center gap-1.5 text-[12px] text-emerald-700 font-medium bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                          <span className="inline-flex items-center gap-1.5 text-[12px] text-emerald-700 font-medium bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 shrink-0 whitespace-nowrap">
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse" />
                             Online
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1.5 text-[12px] text-slate-500 font-medium bg-slate-50 px-2 py-0.5 rounded-full border border-slate-200">
+                          <span className="inline-flex items-center gap-1.5 text-[12px] text-slate-500 font-medium bg-slate-50 px-2 py-0.5 rounded-full border border-slate-200 shrink-0 whitespace-nowrap">
                             <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
                             Offline
                           </span>
@@ -340,7 +340,7 @@ export default function TeleSpecialistPage() {
                         </p>
                       )}
 
-                      <div className="text-[13px] text-[#1E293B] py-2 border-y border-[#E8ECF3] flex items-center justify-between">
+                      <div className="text-[13px] text-[#1E293B] py-2 border-y border-[#E8ECF3] flex flex-wrap items-center justify-between gap-2">
                         <span className="text-[#334155]">
                           Hospital status:{' '}
                           <strong className="font-medium text-[#0F172A]">Active roster</strong>
@@ -355,7 +355,7 @@ export default function TeleSpecialistPage() {
                     </div>
 
                     {/* Bottom Action Footer */}
-                    <div className="pt-3 border-t border-[#E8ECF3] flex items-center justify-between">
+                    <div className="pt-3 border-t border-[#E8ECF3] flex flex-wrap items-center justify-between gap-3">
                       <div>
                         <span className="text-[12px] text-[#334155] block">Consultation fee</span>
                         <span className="text-[16px] font-semibold text-[#0F172A] font-mono">

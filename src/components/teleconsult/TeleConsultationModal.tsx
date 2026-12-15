@@ -15,11 +15,20 @@ import {
   User,
   Shield,
   Activity,
+  Wifi,
+  Gauge,
 } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { consultationApi } from '../../lib/api';
 import { cloudDb } from '../../lib/firestoreDb';
 import { useAuth } from '../../context/AuthContext';
+import {
+  applySenderBitrateProfile,
+  NetworkMetrics,
+  NetworkProfile,
+  readConnectionMetrics,
+  tuneSdpForHighLatency,
+} from '../../lib/webrtcQuality';
 
 interface MedicationItem {
   name: string;
@@ -57,8 +66,11 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
   const [videoDisabled, setVideoDisabled] = useState(false);
   const [mediaError, setMediaError] = useState<string | null>(null);
   const [remoteStreamActive, setRemoteStreamActive] = useState(false);
+  const [remoteAudioActive, setRemoteAudioActive] = useState(false);
   const [remoteAudioBlocked, setRemoteAudioBlocked] = useState(false);
   const [iceState, setIceState] = useState<string>('initializing');
+  const [networkMetrics, setNetworkMetrics] = useState<NetworkMetrics | null>(null);
+  const [lowDataMode, setLowDataMode] = useState(false);
   const [endRequestedByPatient, setEndRequestedByPatient] = useState(false);
   const [callDuration, setCallDuration] = useState(0);
 
@@ -89,6 +101,8 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
   const remoteMediaStreamRef = useRef<MediaStream | null>(null);
   const peerConnectionRef = useRef<RTCPeerConnection | null>(null);
   const chatBottomRef = useRef<HTMLDivElement>(null);
+  const wsRef = useRef<WebSocket | null>(null);
+  const lowDataModeRef = useRef(false);
 
   // 1. Body Scroll Lock, Hide AI Assistant During Call, & Esc Key
   useEffect(() => {
@@ -195,12 +209,15 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
     };
   }, [consultationId]);
 
-  // 5. Initialize End-to-End Encrypted WebRTC (DTLS-SRTP) via Cloud Firestore Signaling
+  // 5. Initialize End-to-End Encrypted WebRTC (DTLS-SRTP) with Dual-Path Signaling & High-Latency Resilience
   useEffect(() => {
     let isMounted = true;
-    let answerSent = false;
-    let remoteOfferApplied = false;
-    let remoteAnswerApplied = false;
+    let lastAppliedOfferSdp = '';
+    let lastAppliedAnswerSdp = '';
+    let activeProfile: NetworkProfile = lowDataModeRef.current ? 'poor' : 'good';
+    let disconnectedTimer: ReturnType<typeof setTimeout> | null = null;
+    let iceRestartInFlight = false;
+    const seenCandidates = new Set<string>();
     const pendingCandidates: RTCIceCandidateInit[] = [];
 
     const customTurnUrl = import.meta.env.VITE_TURN_URL as string | undefined;
@@ -223,22 +240,143 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
 
     const pc = new RTCPeerConnection({
       iceServers,
-      iceCandidatePoolSize: 2,
+      iceCandidatePoolSize: 4,
+      bundlePolicy: 'max-bundle',
+      rtcpMuxPolicy: 'require',
     });
     peerConnectionRef.current = pc;
 
     const remoteStream = new MediaStream();
     remoteMediaStreamRef.current = remoteStream;
 
+    const sendWsSignal = (signal: Record<string, any>) => {
+      const ws = wsRef.current;
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        try {
+          ws.send(JSON.stringify({ type: 'SIGNAL', consultationId, signal }));
+        } catch {
+          // ignore WS send errors; Firestore acts as backup
+        }
+      }
+    };
+
+    const flushPendingCandidates = async () => {
+      while (pendingCandidates.length > 0 && pc.remoteDescription) {
+        const cand = pendingCandidates.shift();
+        if (cand) {
+          await pc.addIceCandidate(new RTCIceCandidate(cand)).catch(() => {});
+        }
+      }
+    };
+
+    const handleIncomingCandidate = async (cand: RTCIceCandidateInit) => {
+      if (!isMounted || pc.signalingState === 'closed' || !cand?.candidate) return;
+      if (seenCandidates.has(cand.candidate)) return;
+      seenCandidates.add(cand.candidate);
+      try {
+        if (pc.remoteDescription) {
+          await pc.addIceCandidate(new RTCIceCandidate(cand));
+        } else {
+          pendingCandidates.push(cand);
+        }
+      } catch {
+        // ignore stale ICE candidate
+      }
+    };
+
+    const createAndSendOffer = async (iceRestart = false) => {
+      if (!isMounted || pc.signalingState === 'closed') return;
+      if (iceRestart && iceRestartInFlight) return;
+      if (iceRestart) iceRestartInFlight = true;
+      try {
+        const offer = await pc.createOffer({
+          iceRestart,
+          offerToReceiveAudio: true,
+          offerToReceiveVideo: true,
+        });
+        const tunedSdp = tuneSdpForHighLatency(offer.sdp || '');
+        const tunedOffer: RTCSessionDescriptionInit = { type: offer.type, sdp: tunedSdp };
+        await pc.setLocalDescription(tunedOffer);
+        await applySenderBitrateProfile(pc, lowDataModeRef.current ? 'poor' : activeProfile);
+
+        const payload = { type: tunedOffer.type, sdp: tunedOffer.sdp, updatedAt: Date.now() };
+        sendWsSignal({ kind: 'offer', offer: payload });
+        await cloudDb.updateConsultationSignal(consultationId, { offer: payload }).catch(() => {});
+      } catch (offerErr) {
+        console.error('[WebRTC] Create offer error:', offerErr);
+      } finally {
+        iceRestartInFlight = false;
+      }
+    };
+
+    const handleIncomingOffer = async (offerData: { type: RTCSdpType; sdp: string }) => {
+      if (role !== 'doctor' || !offerData?.sdp || !isMounted || pc.signalingState === 'closed') return;
+      if (offerData.sdp === lastAppliedOfferSdp) return;
+      lastAppliedOfferSdp = offerData.sdp;
+
+      await mediaReadyPromise;
+      if (!isMounted || pc.signalingState === 'closed') return;
+      try {
+        await pc.setRemoteDescription(new RTCSessionDescription(offerData));
+        await flushPendingCandidates();
+        const answer = await pc.createAnswer();
+        const tunedSdp = tuneSdpForHighLatency(answer.sdp || '');
+        const tunedAnswer: RTCSessionDescriptionInit = { type: answer.type, sdp: tunedSdp };
+        await pc.setLocalDescription(tunedAnswer);
+        await applySenderBitrateProfile(pc, lowDataModeRef.current ? 'poor' : activeProfile);
+
+        const payload = { type: tunedAnswer.type, sdp: tunedAnswer.sdp, updatedAt: Date.now() };
+        sendWsSignal({ kind: 'answer', answer: payload });
+        await cloudDb
+          .updateConsultationSignal(consultationId, {
+            answer: payload,
+            status: 'in_progress',
+          })
+          .catch(() => {});
+      } catch (sigErr) {
+        lastAppliedOfferSdp = '';
+        console.error('[WebRTC] Doctor answer error:', sigErr);
+      }
+    };
+
+    const handleIncomingAnswer = async (answerData: { type: RTCSdpType; sdp: string }) => {
+      if (role !== 'patient' || !answerData?.sdp || !isMounted || pc.signalingState === 'closed') return;
+      if (answerData.sdp === lastAppliedAnswerSdp) return;
+      await offerSentPromise;
+      if (!isMounted || pc.signalingState === 'closed') return;
+      if (pc.signalingState !== 'have-local-offer') return;
+      lastAppliedAnswerSdp = answerData.sdp;
+      try {
+        await pc.setRemoteDescription(new RTCSessionDescription(answerData));
+        await flushPendingCandidates();
+        await applySenderBitrateProfile(pc, lowDataModeRef.current ? 'poor' : activeProfile);
+      } catch (sigErr) {
+        lastAppliedAnswerSdp = '';
+        console.error('[WebRTC] Patient answer apply error:', sigErr);
+      }
+    };
+
     pc.oniceconnectionstatechange = () => {
       if (!isMounted) return;
-      setIceState(pc.iceConnectionState);
-      if (pc.iceConnectionState === 'failed' && role === 'patient' && pc.signalingState === 'stable') {
-        try {
-          pc.restartIce();
-        } catch {
-          // ignore
+      const state = pc.iceConnectionState;
+      setIceState(state);
+
+      if (disconnectedTimer) {
+        clearTimeout(disconnectedTimer);
+        disconnectedTimer = null;
+      }
+
+      if (state === 'failed') {
+        if (role === 'patient') {
+          createAndSendOffer(true);
         }
+      } else if (state === 'disconnected') {
+        // Under high latency, ICE can briefly dip to 'disconnected'; wait 4.5s before restarting ICE
+        disconnectedTimer = setTimeout(() => {
+          if (isMounted && pc.iceConnectionState === 'disconnected' && role === 'patient') {
+            createAndSendOffer(true);
+          }
+        }, 4500);
       }
     };
 
@@ -254,6 +392,10 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
             })();
 
       remoteMediaStreamRef.current = targetStream;
+
+      if (event.track.kind === 'audio') {
+        setRemoteAudioActive(true);
+      }
 
       if (remoteVideoRef.current) {
         if (remoteVideoRef.current.srcObject !== targetStream) {
@@ -278,20 +420,13 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
 
     pc.onicecandidate = (event) => {
       if (event.candidate) {
-        cloudDb.addIceCandidate(consultationId, role, event.candidate.toJSON()).catch(() => {});
+        const json = event.candidate.toJSON();
+        sendWsSignal({ kind: 'candidate', candidate: json });
+        cloudDb.addIceCandidate(consultationId, role, json).catch(() => {});
       }
     };
 
-    const flushPendingCandidates = async () => {
-      while (pendingCandidates.length > 0 && pc.remoteDescription) {
-        const cand = pendingCandidates.shift();
-        if (cand) {
-          await pc.addIceCandidate(new RTCIceCandidate(cand)).catch(() => {});
-        }
-      }
-    };
-
-    // Setup audio/video tracks with graceful fallback (HD -> standard -> audio-only)
+    // Setup audio/video tracks with high-latency friendly defaults & graceful fallback
     const mediaReadyPromise = (async () => {
       try {
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -303,9 +438,9 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
           stream = await navigator.mediaDevices.getUserMedia({
             video: {
               facingMode: 'user',
-              width: { ideal: 1280 },
-              height: { ideal: 720 },
-              frameRate: { ideal: 30, max: 30 },
+              width: { ideal: 640, max: 1280 },
+              height: { ideal: 480, max: 720 },
+              frameRate: { ideal: 24, max: 24 },
             },
             audio: {
               echoCancellation: true,
@@ -343,6 +478,8 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
         stream.getTracks().forEach((track) => {
           pc.addTrack(track, stream!);
         });
+
+        await applySenderBitrateProfile(pc, lowDataModeRef.current ? 'poor' : activeProfile);
       } catch (err: any) {
         console.warn('[TeleConsult] Local media capture note:', err.message);
         if (isMounted) {
@@ -355,26 +492,102 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
 
     let offerSentPromise: Promise<void> = Promise.resolve();
 
-    // Caller (Patient) creates WebRTC Offer once local media is ready
     if (role === 'patient') {
-      offerSentPromise = mediaReadyPromise.then(async () => {
-        if (!isMounted || pc.signalingState === 'closed') return;
-        try {
-          const offer = await pc.createOffer({
-            offerToReceiveAudio: true,
-            offerToReceiveVideo: true,
-          });
-          await pc.setLocalDescription(offer);
-          await cloudDb.updateConsultationSignal(consultationId, {
-            offer: { type: offer.type, sdp: offer.sdp },
-          });
-        } catch (offerErr) {
-          console.error('[WebRTC] Create offer error:', offerErr);
-        }
-      });
+      offerSentPromise = mediaReadyPromise.then(() => createAndSendOffer(false));
     }
 
-    // Listen to consultation document for Offer / Answer / Call End / Patient End Request
+    // Local WebSocket Dual-Path Signaling (works even offline/LAN without Firebase)
+    let wsReconnectTimer: ReturnType<typeof setTimeout> | null = null;
+    const connectWs = () => {
+      if (!isMounted || typeof window === 'undefined') return;
+      const isLocalBackend =
+        window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+      if (!isLocalBackend && window.location.protocol !== 'https:' && window.location.protocol !== 'http:') {
+        return;
+      }
+      try {
+        const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const ws = new WebSocket(`${proto}//${window.location.host}/ws`);
+        wsRef.current = ws;
+
+        ws.onopen = () => {
+          if (!isMounted) {
+            ws.close();
+            return;
+          }
+          ws.send(
+            JSON.stringify({
+              type: 'AUTH',
+              userId: user?.id || `${role}-${consultationId}`,
+              role,
+              name: user?.name || role,
+            })
+          );
+          ws.send(JSON.stringify({ type: 'JOIN_CONSULTATION', consultationId }));
+        };
+
+        ws.onmessage = async (event) => {
+          if (!isMounted || pc.signalingState === 'closed') return;
+          try {
+            const msg = JSON.parse(event.data);
+            if (msg.type === 'PEER_JOINED' && role === 'patient') {
+              // Peer joined or reloaded; re-send offer if not already connected
+              if (pc.iceConnectionState !== 'connected' && pc.iceConnectionState !== 'completed') {
+                await mediaReadyPromise;
+                createAndSendOffer(pc.signalingState !== 'stable');
+              }
+            } else if (msg.type === 'SIGNAL' && msg.signal) {
+              const sig = msg.signal;
+              if (sig.kind === 'offer' && sig.offer) {
+                await handleIncomingOffer(sig.offer);
+              } else if (sig.kind === 'answer' && sig.answer) {
+                await handleIncomingAnswer(sig.answer);
+              } else if (sig.kind === 'candidate' && sig.candidate) {
+                await handleIncomingCandidate(sig.candidate);
+              } else if (sig.kind === 'end_request') {
+                setEndRequestedByPatient(Boolean(sig.value));
+              } else if (sig.kind === 'call_ended') {
+                setCallEnded(true);
+              }
+            } else if (msg.type === 'CHAT_MESSAGE' && msg.message) {
+              const m = msg.message;
+              setChatMessages((prev) => {
+                if (prev.some((existing) => existing.id === m.id)) return prev;
+                return [
+                  ...prev,
+                  {
+                    id: m.id,
+                    senderId: m.sender_id || m.senderId,
+                    senderName: m.sender_name || m.senderName || 'Participant',
+                    senderRole: m.sender_role || m.senderRole || 'patient',
+                    content: m.content,
+                    createdAt: m.created_at || m.createdAt || new Date().toISOString(),
+                  },
+                ];
+              });
+            }
+          } catch {
+            // ignore malformed WS frames
+          }
+        };
+
+        ws.onclose = () => {
+          if (wsRef.current === ws) wsRef.current = null;
+          if (isMounted && !callEnded) {
+            wsReconnectTimer = setTimeout(connectWs, 3000);
+          }
+        };
+
+        ws.onerror = () => {
+          // Silently handled by onclose / Firestore fallback
+        };
+      } catch {
+        // WS unavailable (e.g. serverless deployment); Firestore signaling handles everything
+      }
+    };
+    connectWs();
+
+    // Listen to Cloud Firestore consultation document
     const unsubConsultation = cloudDb.subscribeConsultation(consultationId, async (data) => {
       if (!isMounted || pc.signalingState === 'closed') return;
 
@@ -385,56 +598,19 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
         return;
       }
 
-      if (role === 'doctor' && data.offer && !remoteOfferApplied && !answerSent) {
-        remoteOfferApplied = true;
-        await mediaReadyPromise;
-        if (!isMounted || pc.signalingState === 'closed') return;
-        try {
-          await pc.setRemoteDescription(new RTCSessionDescription(data.offer));
-          await flushPendingCandidates();
-          const answer = await pc.createAnswer();
-          await pc.setLocalDescription(answer);
-          answerSent = true;
-          await cloudDb.updateConsultationSignal(consultationId, {
-            answer: { type: answer.type, sdp: answer.sdp },
-            status: 'in_progress',
-          });
-        } catch (sigErr) {
-          remoteOfferApplied = false;
-          console.error('[WebRTC] Doctor answer error:', sigErr);
-        }
+      if (role === 'doctor' && data.offer) {
+        await handleIncomingOffer(data.offer);
       }
 
-      if (role === 'patient' && data.answer && !remoteAnswerApplied) {
-        await offerSentPromise;
-        if (!isMounted || pc.signalingState === 'closed' || remoteAnswerApplied) return;
-        if (pc.signalingState !== 'have-local-offer') return;
-        remoteAnswerApplied = true;
-        try {
-          await pc.setRemoteDescription(new RTCSessionDescription(data.answer));
-          await flushPendingCandidates();
-        } catch (sigErr) {
-          remoteAnswerApplied = false;
-          console.error('[WebRTC] Patient answer apply error:', sigErr);
-        }
+      if (role === 'patient' && data.answer) {
+        await handleIncomingAnswer(data.answer);
       }
     });
 
-    // Listen to remote ICE candidates
-    const unsubIce = cloudDb.subscribeIceCandidates(consultationId, role, async (cand) => {
-      if (!isMounted || pc.signalingState === 'closed') return;
-      try {
-        if (pc.remoteDescription) {
-          await pc.addIceCandidate(new RTCIceCandidate(cand));
-        } else {
-          pendingCandidates.push(cand);
-        }
-      } catch {
-        // ignore stale ICE candidate
-      }
-    });
+    // Listen to remote ICE candidates via Firestore
+    const unsubIce = cloudDb.subscribeIceCandidates(consultationId, role, handleIncomingCandidate);
 
-    // Real-time in-call chat listener
+    // Real-time in-call chat listener via Firestore
     const unsubMessages = cloudDb.subscribeConsultationMessages(consultationId, (msgs) => {
       if (!isMounted) return;
       setChatMessages(
@@ -449,11 +625,36 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
       );
     });
 
+    // Adaptive Bitrate & High-Latency Stats Monitor (every 2.5 seconds)
+    const statsInterval = setInterval(async () => {
+      if (!isMounted || pc.signalingState === 'closed') return;
+      const metrics = await readConnectionMetrics(pc);
+      if (!isMounted) return;
+      setNetworkMetrics(metrics);
+
+      const targetProfile: NetworkProfile = lowDataModeRef.current ? 'poor' : metrics.profile;
+      if (targetProfile !== activeProfile) {
+        activeProfile = targetProfile;
+        await applySenderBitrateProfile(pc, targetProfile);
+      }
+    }, 2500);
+
     return () => {
       isMounted = false;
+      clearInterval(statsInterval);
+      if (disconnectedTimer) clearTimeout(disconnectedTimer);
+      if (wsReconnectTimer) clearTimeout(wsReconnectTimer);
       unsubConsultation();
       unsubIce();
       unsubMessages();
+      if (wsRef.current) {
+        try {
+          wsRef.current.close();
+        } catch {
+          // ignore
+        }
+        wsRef.current = null;
+      }
       if (localStreamRef.current) {
         localStreamRef.current.getTracks().forEach((track) => track.stop());
       }
@@ -494,6 +695,19 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
     }
   };
 
+  // Toggle Low-Data / High-Latency Mode (locks 110kbps + disables outgoing video if desired)
+  const toggleLowDataMode = async () => {
+    const next = !lowDataMode;
+    lowDataModeRef.current = next;
+    setLowDataMode(next);
+    if (peerConnectionRef.current) {
+      await applySenderBitrateProfile(
+        peerConnectionRef.current,
+        next ? 'poor' : networkMetrics?.profile || 'good'
+      );
+    }
+  };
+
   // Send Chat Message (real-time synced via Cloud Firestore)
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -511,7 +725,11 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
 
   // End Consultation (Only Doctor can cut the call; Patient sends a request to Doctor)
   const handleEndCall = async () => {
+    const ws = wsRef.current;
     if (role === 'patient') {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ type: 'SIGNAL', consultationId, signal: { kind: 'end_request', value: true } }));
+      }
       try {
         await cloudDb.updateConsultationSignal(consultationId, {
           endRequestedByPatient: true,
@@ -523,6 +741,9 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
       return;
     }
 
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ type: 'SIGNAL', consultationId, signal: { kind: 'call_ended' } }));
+    }
     try {
       await consultationApi.end(consultationId);
       setCallEnded(true);
@@ -533,6 +754,10 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
   };
 
   const handleForceQuit = async () => {
+    const ws = wsRef.current;
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ type: 'SIGNAL', consultationId, signal: { kind: 'call_ended' } }));
+    }
     try {
       await consultationApi.end(consultationId, 'ended_early');
     } catch {
@@ -543,6 +768,10 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
   };
 
   const handleDismissEndRequest = async () => {
+    const ws = wsRef.current;
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ type: 'SIGNAL', consultationId, signal: { kind: 'end_request', value: false } }));
+    }
     try {
       await cloudDb.updateConsultationSignal(consultationId, {
         endRequestedByPatient: false,
@@ -637,35 +866,35 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
     <div
       className={
         isFullPage
-          ? 'fixed inset-0 z-50 bg-white flex flex-col text-left overflow-hidden'
-          : 'fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200'
+          ? 'fixed inset-0 z-50 bg-white flex flex-col text-left overflow-hidden h-[100dvh]'
+          : 'fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-5 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200'
       }
     >
       <div
         className={
           isFullPage
             ? 'w-full h-full flex flex-col overflow-hidden text-left bg-white'
-            : 'bg-white rounded-2xl w-full max-w-5xl h-[90vh] max-h-[850px] flex flex-col shadow-2xl border border-[#E8ECF3] overflow-hidden text-left'
+            : 'bg-white rounded-none sm:rounded-2xl w-full max-w-5xl h-[100dvh] sm:h-[90vh] sm:max-h-[850px] flex flex-col shadow-2xl border-0 sm:border border-[#E8ECF3] overflow-hidden text-left'
         }
       >
         
         {/* Header Bar */}
-        <div className="px-5 py-3.5 border-b border-[#E8ECF3] bg-[#F8FAFC] flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-[#FFF4ED] text-[#FF5C00] flex items-center justify-center font-bold text-xs border border-[#FFD8C2]">
+        <div className="px-3 sm:px-5 py-2.5 sm:py-3.5 border-b border-[#E8ECF3] bg-[#F8FAFC] flex flex-col sm:flex-row sm:items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 w-full sm:w-auto">
+            <div className="w-8 h-8 rounded-lg bg-[#FFF4ED] text-[#FF5C00] flex items-center justify-center font-bold text-xs border border-[#FFD8C2] shrink-0">
               Rx
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-[14px] font-semibold text-[#0F172A]">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 sm:gap-2">
+                <h2 className="text-[13px] sm:text-[14px] font-semibold text-[#0F172A] truncate">
                   Sushriq Virtual Tele-Clinic
                 </h2>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap shrink-0">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse" />
-                  {callEnded ? 'Session ended' : 'Encrypted consultation live'}
+                  {callEnded ? 'Ended' : 'Live'}
                 </span>
               </div>
-              <p className="text-[12px] text-[#64748B]">
+              <p className="text-[11px] sm:text-[12px] text-[#64748B] truncate">
                 {role === 'doctor'
                   ? `Patient: ${patientName} (${patientDetails})`
                   : `Physician: ${doctorName} · ${doctorSpecialty}`}
@@ -673,29 +902,31 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white border border-[#E8ECF3] text-[12px] font-mono text-[#0F172A]">
+          <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto shrink-0">
+            <div className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-white border border-[#E8ECF3] text-[11px] sm:text-[12px] font-mono text-[#0F172A]">
               <Clock className="w-3.5 h-3.5 text-slate-400" />
               <span>{formatDuration(callDuration)}</span>
             </div>
 
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={toggleBrowserFullscreen}
-              className="text-xs"
-            >
-              Fullscreen
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={toggleBrowserFullscreen}
+                className="text-xs"
+              >
+                Fullscreen
+              </Button>
 
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={callEnded ? onClose : role === 'patient' && endRequestedByPatient ? handleForceQuit : handleEndCall}
-              className="text-xs"
-            >
-              {callEnded ? 'Close' : role === 'patient' && endRequestedByPatient ? 'Force exit' : 'Exit window'}
-            </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={callEnded ? onClose : role === 'patient' && endRequestedByPatient ? handleForceQuit : handleEndCall}
+                className="text-xs"
+              >
+                {callEnded ? 'Close' : role === 'patient' && endRequestedByPatient ? 'Force exit' : 'Exit window'}
+              </Button>
+            </div>
           </div>
         </div>
 
@@ -738,14 +969,14 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
           </div>
         )}
 
-        {/* Main Workspace (Two-column layout on Desktop) */}
-        <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
+        {/* Main Workspace (Two-column layout on Desktop, scrollable stack on Mobile) */}
+        <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-y-auto md:overflow-hidden">
           
           {/* Left Column: Video Feeds & Controls */}
-          <div className="w-full min-h-[48vh] md:min-h-0 md:w-7/12 lg:w-2/3 bg-[#0B1120] flex flex-col justify-between p-3 sm:p-4 relative overflow-hidden">
+          <div className="w-full h-[46dvh] min-h-[260px] sm:h-[52dvh] md:h-auto md:min-h-0 shrink-0 md:shrink md:w-7/12 lg:w-2/3 bg-[#0B1120] flex flex-col justify-between p-2.5 sm:p-4 relative overflow-hidden">
             
             {/* Video Streams Canvas */}
-            <div className="flex-1 min-h-[240px] relative rounded-xl overflow-hidden bg-[#1E293B] flex items-center justify-center">
+            <div className="flex-1 min-h-[150px] md:min-h-[240px] relative rounded-xl overflow-hidden bg-[#1E293B] flex items-center justify-center">
               {/* Remote Peer Video Stream */}
               <video
                 ref={remoteVideoRef}
@@ -794,12 +1025,44 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
                     {role === 'doctor' ? patientDetails : doctorSpecialty}
                   </div>
                   <div className="mt-3 text-[11px] text-slate-300 bg-black/40 px-3 py-1 rounded-full border border-white/10">
-                    {iceState === 'connected' || iceState === 'completed'
+                    {(iceState === 'connected' || iceState === 'completed') && remoteAudioActive
+                      ? 'Audio connected — video paused or buffering on slow network'
+                      : iceState === 'connected' || iceState === 'completed'
                       ? 'Audio/Video connected — waiting for camera frames...'
+                      : iceState === 'disconnected'
+                      ? 'High latency detected — stabilizing connection...'
                       : iceState === 'failed'
-                      ? 'Network/NAT blocked direct video — reconnecting...'
+                      ? 'Network/NAT blocked direct video — restarting ICE...'
                       : `Connecting encrypted video (${iceState})...`}
                   </div>
+                </div>
+              )}
+
+              {/* Live Network Latency & Adaptive Bitrate Pill */}
+              {(iceState === 'connected' || iceState === 'completed' || networkMetrics?.rttMs !== null) && (
+                <div
+                  className={`absolute top-4 left-4 px-2.5 py-1 rounded-full text-[11px] font-medium flex items-center gap-1.5 border backdrop-blur-sm pointer-events-none ${
+                    lowDataMode || networkMetrics?.profile === 'poor'
+                      ? 'bg-amber-950/80 text-amber-200 border-amber-500/40'
+                      : networkMetrics?.profile === 'high-latency'
+                      ? 'bg-orange-950/80 text-orange-200 border-orange-500/40'
+                      : 'bg-black/60 text-emerald-200 border-emerald-500/30'
+                  }`}
+                >
+                  <Wifi className="w-3 h-3" />
+                  <span>
+                    {networkMetrics?.rttMs !== null && networkMetrics?.rttMs !== undefined
+                      ? `${networkMetrics.rttMs}ms`
+                      : 'Live'}
+                    {' · '}
+                    {lowDataMode
+                      ? 'Low-Data Mode'
+                      : networkMetrics?.profile === 'poor'
+                      ? 'Poor Network (Adaptive 110kbps)'
+                      : networkMetrics?.profile === 'high-latency'
+                      ? 'High Latency (Adaptive 280kbps)'
+                      : 'HD Adaptive'}
+                  </span>
                 </div>
               )}
 
@@ -825,14 +1088,14 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
                     }
                     setRemoteAudioBlocked(false);
                   }}
-                  className="absolute top-4 left-4 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[12px] font-medium shadow-md cursor-pointer border-0"
+                  className="absolute top-12 left-4 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[12px] font-medium shadow-md cursor-pointer border-0 z-10"
                 >
                   Tap to enable remote audio
                 </button>
               )}
 
               {/* Local Picture-in-Picture Video */}
-              <div className="absolute top-4 right-4 w-32 sm:w-40 aspect-video rounded-lg overflow-hidden bg-[#0F172A] border border-white/20 shadow-lg">
+              <div className="absolute top-3 right-3 sm:top-4 sm:right-4 w-24 sm:w-36 md:w-40 aspect-video rounded-lg overflow-hidden bg-[#0F172A] border border-white/20 shadow-lg">
                 <video
                   ref={localVideoRef}
                   autoPlay
@@ -852,8 +1115,8 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
             </div>
 
             {/* Bottom Call Action Toolbar */}
-            <div className="pt-3 flex items-center justify-between">
-              <div className="flex items-center gap-2">
+            <div className="pt-2.5 sm:pt-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 sm:gap-2">
                 <button
                   type="button"
                   onClick={toggleMic}
@@ -879,15 +1142,29 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
                 >
                   {videoDisabled ? <VideoOff className="w-4 h-4" /> : <Video className="w-4 h-4" />}
                 </button>
+
+                <button
+                  type="button"
+                  onClick={toggleLowDataMode}
+                  title="Low-Data Mode: reduces video bitrate to keep audio crystal clear on high-latency networks"
+                  className={`px-2.5 py-2 rounded-lg border text-[12px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
+                    lowDataMode
+                      ? 'bg-amber-600 text-white border-amber-500'
+                      : 'bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700'
+                  }`}
+                >
+                  <Gauge className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">{lowDataMode ? 'Low-Data On' : 'Low-Data'}</span>
+                </button>
               </div>
 
               {/* Doctor ends call; Patient sends end-call request or Force quits */}
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5 sm:gap-2">
                 {role === 'patient' && (
                   <button
                     type="button"
                     onClick={handleForceQuit}
-                    className="px-3 py-2 rounded-lg border border-slate-600 bg-slate-800 hover:bg-slate-700 text-slate-200 text-[13px] font-medium cursor-pointer"
+                    className="px-2.5 sm:px-3 py-2 rounded-lg border border-slate-600 bg-slate-800 hover:bg-slate-700 text-slate-200 text-[12px] sm:text-[13px] font-medium cursor-pointer whitespace-nowrap"
                   >
                     Force quit
                   </button>
@@ -896,15 +1173,15 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
                   type="button"
                   onClick={handleEndCall}
                   disabled={callEnded || (role === 'patient' && endRequestedByPatient)}
-                  className="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-[13px] font-medium flex items-center gap-2 transition-colors shadow-sm disabled:opacity-50 cursor-pointer"
+                  className="px-3 sm:px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-[12px] sm:text-[13px] font-medium flex items-center gap-1.5 sm:gap-2 transition-colors shadow-sm disabled:opacity-50 cursor-pointer whitespace-nowrap"
                 >
-                  <PhoneOff className="w-4 h-4" />
+                  <PhoneOff className="w-4 h-4 shrink-0" />
                   <span>
                     {role === 'doctor'
-                      ? 'End consultation'
+                      ? 'End call'
                       : endRequestedByPatient
-                      ? 'End request sent to doctor'
-                      : 'Request to end call'}
+                      ? 'End requested'
+                      : 'Request end'}
                   </span>
                 </button>
               </div>
@@ -912,7 +1189,7 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
           </div>
 
           {/* Right Column: Only Chat & Prescription during call */}
-          <div className="w-full md:w-5/12 lg:w-1/3 flex flex-col bg-white border-l border-[#E8ECF3]">
+          <div className="w-full flex-1 min-h-[300px] md:min-h-0 md:h-full md:w-5/12 lg:w-1/3 flex flex-col bg-white border-t md:border-t-0 md:border-l border-[#E8ECF3] overflow-hidden">
             
             {/* Tabs Header */}
             <div className="flex border-b border-[#E8ECF3] bg-[#F8FAFC]">
@@ -945,7 +1222,7 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
 
             {/* Tab 1: Live In-Call Chat */}
             {activeTab === 'video' && (
-              <div className="flex-1 flex flex-col overflow-hidden">
+              <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
                 <div className="flex-1 p-3 overflow-y-auto space-y-2.5">
                   {chatMessages.length === 0 ? (
                     <div className="text-center py-12 text-[#94A3B8] text-[12px]">
@@ -981,13 +1258,13 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
                   <div ref={chatBottomRef} />
                 </div>
 
-                <form onSubmit={handleSendMessage} className="p-2.5 border-t border-[#E8ECF3] bg-white flex gap-2">
+                <form onSubmit={handleSendMessage} className="p-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] border-t border-[#E8ECF3] bg-white flex gap-2 shrink-0">
                   <input
                     type="text"
                     value={inputMessage}
                     onChange={(e) => setInputMessage(e.target.value)}
                     placeholder="Type symptom or clinical instruction..."
-                    className="flex-1 h-9 px-3 text-[13px] rounded-lg border border-[#E8ECF3] focus:outline-none focus:ring-1 focus:ring-[#2563EB]"
+                    className="flex-1 min-w-0 h-9 px-3 text-[13px] rounded-lg border border-[#E8ECF3] focus:outline-none focus:ring-1 focus:ring-[#2563EB]"
                   />
                   <Button type="submit" size="sm" variant="primary" disabled={!inputMessage.trim()}>
                     <Send className="w-3.5 h-3.5" />
@@ -998,7 +1275,7 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
 
             {/* Tab 2: Doctor Prescription Form */}
             {activeTab === 'rx' && role === 'doctor' && (
-              <div className="flex-1 overflow-y-auto p-4 space-y-4">
+              <div className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4 space-y-4">
                 <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg text-blue-900 text-[12px] flex items-start gap-2">
                   <FileText className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
                   <span>
@@ -1057,7 +1334,7 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
                               </button>
                             )}
                           </div>
-                          <div className="grid grid-cols-3 gap-2">
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                             <input
                               type="text"
                               placeholder="Dosage (1 tab)"

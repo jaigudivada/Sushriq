@@ -101,7 +101,7 @@ export default function PharmaComparisonPage() {
             />
           </div>
 
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 sm:overflow-x-auto pb-1">
             <span className="text-13 text-muted mr-1 shrink-0">Category:</span>
             {categories.map((cat) => (
               <Chip

@@ -30,10 +30,14 @@ export const Dialog: React.FC<DialogProps> = ({
     if (visible) {
       document.addEventListener('keydown', handleKeyDown);
       document.body.style.overflow = 'hidden';
+      document.body.dataset.modalOpen = 'true';
+      window.dispatchEvent(new Event('sushriq-modal-state'));
     }
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
       document.body.style.overflow = '';
+      delete document.body.dataset.modalOpen;
+      window.dispatchEvent(new Event('sushriq-modal-state'));
     };
   }, [visible, onClose]);
 
@@ -57,18 +61,20 @@ export const Dialog: React.FC<DialogProps> = ({
         className={clsx(
           'bg-white border border-slate-200 rounded-xl shadow-xl w-full relative animate-in fade-in duration-150 flex flex-col',
           widthClasses[maxWidth],
-          'max-h-[90vh]'
+          'max-h-[88dvh]'
         )}
       >
         {/* Fixed header */}
-        <div className="flex items-start justify-between p-5 pb-3 shrink-0">
+        <div className="flex items-start justify-between p-4 sm:p-5 pb-3 shrink-0">
           <div className="space-y-1 pr-8">
             {title && <h3 className="text-base font-bold text-slate-900">{title}</h3>}
             {description && <p className="text-xs text-slate-500">{description}</p>}
           </div>
           <button
+            type="button"
+            aria-label="Close dialog"
             onClick={onClose}
-            className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
+            className="absolute top-3.5 right-3.5 sm:top-4 sm:right-4 p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>

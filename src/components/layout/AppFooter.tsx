@@ -79,7 +79,7 @@ export const AppFooter: React.FC = () => {
             <span className="text-[#1E293B]">{t('footer.tagline')}</span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-5 text-[#1E293B]">
+          <div className="flex flex-wrap items-center gap-3 sm:gap-5 text-[#1E293B]">
             {footerLinks.map((item) => (
               <Link key={item.to} to={item.to} className="hover:text-[#0A0A0C] no-underline">
                 {item.label}

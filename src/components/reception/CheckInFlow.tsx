@@ -230,7 +230,7 @@ export const CheckInFlow: React.FC<CheckInFlowProps> = ({
         {/* Step 1: Mobile Search Form */}
         {!otpSent && !otpVerified && !showRegisterForm && !existingSession && !sessionSuccess && (
           <form onSubmit={handleCheckPhone} className="space-y-3">
-            <div className="flex gap-2">
+            <div className="flex flex-col sm:flex-row gap-2">
               <div className="relative flex-1">
                 <Phone className="w-4 h-4 text-[#334155] absolute left-3 top-3" />
                 <Input

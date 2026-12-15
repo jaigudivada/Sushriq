@@ -344,7 +344,7 @@ export default function AmbulanceServicesPage() {
           <div className="space-y-8">
             {/* Private Inter-City Ambulances (Active for Long Distance) */}
             <div className="space-y-3">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
                 <h2 className="text-[18px] font-semibold text-[#0F172A]">
                   Private inter-city ambulances available in {pickupCity}
                 </h2>
@@ -401,7 +401,7 @@ export default function AmbulanceServicesPage() {
                         </div>
                       </div>
 
-                      <div className="pt-3 border-t border-[#E8ECF3] flex items-center justify-between">
+                      <div className="pt-3 border-t border-[#E8ECF3] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                         <span className="text-[12px] text-emerald-700 font-medium">
                           Accepts {pickupCity} &rarr; {destinationCity}
                         </span>
@@ -417,7 +417,7 @@ export default function AmbulanceServicesPage() {
 
             {/* Hospital Ambulances (Marked Local-Only / Disabled for Long Distance) */}
             <div className="space-y-3 pt-2 border-t border-[#E8ECF3]">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
                 <h2 className="text-[16px] font-semibold text-[#1E293B]">
                   Hospital ambulances in {pickupCity} (Local city range only)
                 </h2>
@@ -441,7 +441,7 @@ export default function AmbulanceServicesPage() {
                         {unit.operatorName} &middot; {unit.vehicleType}
                       </p>
                     </div>
-                    <div className="pt-2 border-t border-[#E8ECF3] flex items-center justify-between gap-2">
+                    <div className="pt-2 border-t border-[#E8ECF3] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <span className="text-[12px] text-[#1E293B]">
                         Cannot accept {approxDistanceKm} km inter-city transfer
                       </span>
@@ -457,7 +457,7 @@ export default function AmbulanceServicesPage() {
         ) : (
           /* INTRA-CITY: Both Hospital and Private Ambulances Available */
           <div className="space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
               <h2 className="text-[18px] font-semibold text-[#0F172A]">
                 Available hospital &amp; private ambulances in {pickupCity}
               </h2>
@@ -518,7 +518,7 @@ export default function AmbulanceServicesPage() {
                       </div>
                     </div>
 
-                    <div className="pt-3 border-t border-[#E8ECF3] flex items-center justify-between">
+                    <div className="pt-3 border-t border-[#E8ECF3] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                       <span className="text-[12px] text-emerald-700 font-medium">Available for city transfer</span>
                       <Button size="sm" onClick={() => openDispatchDialog(unit)}>
                         Dispatch ambulance

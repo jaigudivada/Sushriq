@@ -98,7 +98,7 @@ export const CreateHospitalModal: React.FC<CreateHospitalModalProps> = ({
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block font-medium text-[#0F172A] mb-1">
                 Facility Code
@@ -140,7 +140,7 @@ export const CreateHospitalModal: React.FC<CreateHospitalModalProps> = ({
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block font-medium text-[#0F172A] mb-1">
                 Contact Phone *

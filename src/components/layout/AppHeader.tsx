@@ -2,11 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Menu, X } from 'lucide-react';
 import GlassSurface from '../ui/GlassSurface';
 import { SushriqLogoAnimated } from '../ui/SushriqLogoAnimated';
 import { LanguageSwitcher } from '../ui/LanguageSwitcher';
-import FolderFloat from '../ui/FolderFloat';
 import SpecularButton from '../ui/SpecularButton';
 
 export interface AppHeaderProps {
@@ -21,6 +20,11 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
   const isLogin = location.pathname === '/login';
   const isHome = location.pathname === '/';
   const [isScrolled, setIsScrolled] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [location.pathname]);
 
   useEffect(() => {
     const onScroll = () => setIsScrolled(window.scrollY > 40);
@@ -96,7 +100,7 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
   })();
 
   return (
-    <header className="sticky top-5 z-40 px-3 sm:px-6">
+    <header className="sticky top-0 sm:top-5 z-40 px-3 pt-2 md:pt-0 sm:px-6">
       {/* Desktop Header: Logo left | Center nav (animates into SVG on Home scroll) | Right controls */}
       <div className="hidden md:flex max-w-[1400px] mx-auto items-center justify-between gap-4">
         {/* Left: Brand Logo (no background) */}
@@ -212,24 +216,24 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
         </div>
       </div>
 
-      {/* Mobile Header: GlassSurface bar + FolderFloat containing all header options */}
+      {/* Mobile Header: GlassSurface bar + clean accessible mobile menu drawer */}
       <div className="md:hidden relative">
         <GlassSurface
           width="100%"
-          height={60}
-          borderRadius={24}
+          height={58}
+          borderRadius={20}
           refraction={false}
-          backgroundOpacity={0.78}
+          backgroundOpacity={0.85}
           saturation={1.15}
           blur={14}
           style={{
-            backgroundColor: 'rgba(255, 255, 255, 0.82)',
+            backgroundColor: 'rgba(255, 255, 255, 0.88)',
             backdropFilter: 'blur(16px)',
             WebkitBackdropFilter: 'blur(16px)',
           }}
           className="w-full mx-auto"
         >
-          <div className="w-full pl-4 pr-[88px] h-full flex items-center justify-between gap-2">
+          <div className="w-full px-3.5 h-full flex items-center justify-between gap-2">
             <Link
               to="/"
               onClick={(e) => {
@@ -241,65 +245,115 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
               <SushriqLogoAnimated
                 autoPlay={false}
                 playOnClick
-                className="h-9 w-auto"
+                className="h-8 w-auto"
               />
             </Link>
-            {isAuthenticated && user ? (
-              <span className="text-[11px] font-semibold text-[#0A0A0C] truncate max-w-[120px]">
-                {user.name}
-              </span>
-            ) : null}
+
+            <div className="flex items-center gap-2 min-w-0">
+              {isAuthenticated && user ? (
+                <span className="text-[12px] font-semibold text-[#0A0A0C] truncate max-w-[120px]">
+                  {user.name}
+                </span>
+              ) : null}
+
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen((prev) => !prev)}
+                aria-expanded={mobileMenuOpen}
+                aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0A0A0C] text-white text-[12px] font-medium cursor-pointer border-0 shrink-0"
+              >
+                {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+                <span>{t('nav.menu')}</span>
+              </button>
+            </div>
           </div>
         </GlassSurface>
 
-        {/* FolderFloat holds ALL mobile header options cleanly without overlapping */}
-        <div className="absolute right-3 top-1/2 -translate-y-1/2 z-30">
-          <FolderFloat
-            items={[
-              ...navLinks.map((item) => ({ label: item.label, value: `route:${item.to}` })),
-              { label: 'English (EN)', value: 'lang:en' },
-              { label: 'తెలుగు (TE)', value: 'lang:te' },
-              { label: 'हिन्दी (HI)', value: 'lang:hi' },
-              isAuthenticated && user
-                ? { label: t('nav.signOut'), value: 'auth:logout' }
-                : { label: t('nav.signIn'), value: 'auth:login' },
-            ]}
-            label={t('nav.menu')}
-            sublabel={`${navLinks.length + 4}`}
-            trigger="click"
-            direction="down"
-            itemsShift={-128}
-            closeOnSelect
-            physics={false}
-            drift={0.35}
-            onSelect={(val) => {
-              if (val.startsWith('route:')) {
-                navigate(val.slice(6));
-              } else if (val.startsWith('lang:')) {
-                i18n.changeLanguage(val.slice(5));
-              } else if (val === 'auth:login') {
-                navigate('/login');
-              } else if (val === 'auth:logout') {
-                handleLogout();
-              }
-            }}
-            folderColor="#0A0A0C"
-            frontColor="#1E293B"
-            paperColor="#FFF4ED"
-            itemColor="#FFFFFF"
-            itemTextColor="#0A0A0C"
-            labelColor="#FFFFFF"
-            width={68}
-            height={40}
-            radius={8}
-            tabHeight={6}
-            flapAngle={24}
-            restAngle={10}
-            spread={145}
-            lift={28}
-            tilt={3}
-          />
-        </div>
+        {mobileMenuOpen && (
+          <>
+            <div
+              className="fixed inset-0 z-40 bg-slate-900/35 backdrop-blur-xs"
+              onClick={() => setMobileMenuOpen(false)}
+              aria-hidden="true"
+            />
+            <div className="absolute left-0 right-0 top-[66px] z-50 rounded-2xl bg-white border border-[#E5E7EB] shadow-2xl p-3 space-y-2 max-h-[calc(100dvh-90px)] overflow-y-auto overscroll-contain">
+              <nav className="flex flex-col gap-1">
+                {navLinks.map((item) => (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={`px-3.5 py-2.5 rounded-xl text-[14px] font-medium no-underline flex items-center justify-between transition-colors ${
+                      item.active
+                        ? 'bg-[#FFF4ED] text-[#FF5C00] font-semibold border border-[#FFD8C2]'
+                        : 'text-[#0F172A] hover:bg-[#F8FAFC]'
+                    }`}
+                  >
+                    <span>{item.label}</span>
+                    <ArrowRight className="w-3.5 h-3.5 opacity-60" />
+                  </Link>
+                ))}
+              </nav>
+
+              <div className="border-t border-[#E5E7EB] pt-2.5 px-1">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B] mb-1.5 px-2">
+                  Language
+                </div>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {[
+                    { code: 'en', label: 'English' },
+                    { code: 'te', label: 'తెలుగు' },
+                    { code: 'hi', label: 'हिन्दी' },
+                  ].map((lang) => (
+                    <button
+                      key={lang.code}
+                      type="button"
+                      onClick={() => {
+                        i18n.changeLanguage(lang.code);
+                        setMobileMenuOpen(false);
+                      }}
+                      className={`py-2 px-2 rounded-lg text-[12px] font-medium border cursor-pointer ${
+                        i18n.language.startsWith(lang.code)
+                          ? 'bg-[#0A0A0C] text-white border-[#0A0A0C]'
+                          : 'bg-[#F8FAFC] text-[#0F172A] border-[#E5E7EB]'
+                      }`}
+                    >
+                      {lang.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="border-t border-[#E5E7EB] pt-2.5">
+                {isAuthenticated && user ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      handleLogout();
+                    }}
+                    className="w-full py-2.5 px-4 rounded-xl bg-red-50 text-red-700 border border-red-200 text-[13px] font-semibold cursor-pointer"
+                  >
+                    {t('nav.signOut')}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      navigate('/login');
+                    }}
+                    className="w-full py-2.5 px-4 rounded-xl bg-[#FF5C00] text-white border-0 text-[13px] font-semibold cursor-pointer flex items-center justify-center gap-2"
+                  >
+                    <span>{t('nav.signIn')}</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+            </div>
+          </>
+        )}
       </div>
     </header>
   );

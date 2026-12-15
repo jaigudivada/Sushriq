@@ -60,12 +60,12 @@ export const ActiveQueueList: React.FC<ActiveQueueListProps> = ({ hospitalId }) 
   return (
     <Card className="bg-white border-[#E8ECF3] text-left">
       <CardHeader>
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
           <CardTitle className="text-base flex items-center gap-2 text-[#0F172A]">
             <Users className="w-4 h-4 text-[#2563EB]" />
             <span>Hospital Active OPD Queue</span>
           </CardTitle>
-          <Badge variant="secondary" className="bg-[#F1F5F9] text-[#0F172A]">
+          <Badge variant="secondary" className="bg-[#F1F5F9] text-[#0F172A] self-start sm:self-auto shrink-0">
             {sessions.length} Active Sessions
           </Badge>
         </div>
@@ -98,9 +98,9 @@ export const ActiveQueueList: React.FC<ActiveQueueListProps> = ({ hospitalId }) 
                     </span>
                     {getStatusBadge(s.status)}
                   </div>
-                  <div className="flex items-center gap-3 text-[#1E293B] text-[11px]">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[#1E293B] text-[11px]">
                     <span>Phone: {s.patient_phone || s.patientPhone || 'N/A'}</span>
-                    <span>•</span>
+                    <span className="hidden sm:inline">•</span>
                     <span>Doctor: <strong className="text-[#0F172A]">{s.doctor_name || s.doctorName || 'Unassigned'}</strong></span>
                   </div>
                 </div>
