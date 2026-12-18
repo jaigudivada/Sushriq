@@ -141,7 +141,7 @@ export const SushriqAssistant: React.FC = () => {
               />
               <div>
                 <div className="text-[14px] font-semibold text-[#0A0A0C]">{t('assistant.title')}</div>
-                <div className="text-[11px] text-[#1E293B]">
+                <div className="text-[12px] text-[#64748B]">
                   {t('assistant.subtitle')}
                 </div>
               </div>

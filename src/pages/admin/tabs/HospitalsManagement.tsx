@@ -70,7 +70,11 @@ export const HospitalsManagement: React.FC<HospitalsManagementProps> = ({
                         {hospital.code}
                       </span>
                     </div>
-                    <p className="text-xs text-[#1E293B] font-medium mt-0.5">{hospital.address}, {hospital.city}</p>
+                    <p className="text-xs text-[#334155] font-medium mt-0.5">
+                      {hospital.city && !hospital.address?.toLowerCase().includes(hospital.city.toLowerCase())
+                        ? `${hospital.address}, ${hospital.city}`
+                        : hospital.address}
+                    </p>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#1E293B]">

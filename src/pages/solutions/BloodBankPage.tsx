@@ -261,14 +261,14 @@ export default function BloodBankPage() {
         )}
 
         {/* Mode Switcher: Request Blood vs Donate Blood */}
-        <div className="flex items-center gap-2 border-b border-[#E8ECF3] pb-3">
+        <div className="flex flex-wrap items-center gap-2 border-b border-[#E8ECF3] pb-3">
           <button
             type="button"
             onClick={() => setActiveTab('request')}
-            className={`px-4 py-2 rounded-lg text-[14px] font-medium transition-colors border cursor-pointer ${
+            className={`px-4 py-2 rounded-lg text-[14px] font-semibold transition-colors border cursor-pointer ${
               activeTab === 'request'
                 ? 'bg-[#0F172A] text-white border-[#0F172A]'
-                : 'bg-white text-[#1E293B] border-[#E8ECF3] hover:bg-[#F8FAFC]'
+                : 'bg-white text-[#334155] border-[#CBD5E1] hover:bg-[#F8FAFC]'
             }`}
           >
             {t('bloodBank.tabRequest')}
@@ -276,10 +276,10 @@ export default function BloodBankPage() {
           <button
             type="button"
             onClick={() => setActiveTab('donate')}
-            className={`px-4 py-2 rounded-lg text-[14px] font-medium transition-colors border cursor-pointer ${
+            className={`px-4 py-2 rounded-lg text-[14px] font-semibold transition-colors border cursor-pointer ${
               activeTab === 'donate'
                 ? 'bg-[#0F172A] text-white border-[#0F172A]'
-                : 'bg-white text-[#1E293B] border-[#E8ECF3] hover:bg-[#F8FAFC]'
+                : 'bg-white text-[#334155] border-[#CBD5E1] hover:bg-[#F8FAFC]'
             }`}
           >
             {t('bloodBank.tabDonate')} {incomingDonorRequests.length > 0 ? `(${incomingDonorRequests.length})` : ''}
@@ -329,11 +329,11 @@ export default function BloodBankPage() {
 
             {/* Step 1 Results: Blood Banks in Selected Location */}
             <div className="space-y-3">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
                 <h2 className="text-[18px] font-semibold text-[#0F172A]">
                   Blood banks in {selectedCity} for {selectedBloodGroup}
                 </h2>
-                <span className="text-[13px] text-[#1E293B]">
+                <span className="text-[13px] text-[#334155] whitespace-nowrap shrink-0">
                   {cityBloodBanks.length} licensed centre{cityBloodBanks.length === 1 ? '' : 's'}
                 </span>
               </div>

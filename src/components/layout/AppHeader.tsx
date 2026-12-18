@@ -90,7 +90,7 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
   })();
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-sm border-b border-[#E5E7EB]">
+    <header className="sticky top-0 z-40 w-full bg-white border-b border-[#E5E7EB]">
       {/* Desktop Header: Clean, lightweight, zero-distortion single bar */}
       <div className="hidden md:flex max-w-[1260px] mx-auto px-4 sm:px-6 h-16 items-center justify-between gap-4">
         <Link
@@ -135,7 +135,7 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
                 <span className="text-[13px] font-semibold text-[#0F172A] block leading-tight whitespace-nowrap">
                   {user.name}
                 </span>
-                <span className="text-[10px] font-mono text-[#FF5C00] uppercase tracking-wider block">
+                <span className="text-[12px] font-medium text-[#FF5C00] capitalize block">
                   {t(`login.roles.${user.role}`, { defaultValue: user.role.replace('_', ' ') })}
                 </span>
               </div>

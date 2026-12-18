@@ -227,7 +227,7 @@ export const HomeHeroAnimated: React.FC<HomeHeroAnimatedProps> = ({
     <svg
       ref={svgRef}
       xmlns="http://www.w3.org/2000/svg"
-      viewBox="690 140 1690 1730"
+      viewBox="660 115 1750 1775"
       className={className}
       role="img"
       aria-label="Sushriq healthcare ecosystem: Appointments, Blood Bank, Medicine Prices, Ambulance, Procedure Prices, and Medical History"

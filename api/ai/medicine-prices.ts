@@ -24,7 +24,7 @@ export default async function handler(req: any, res: any) {
         'Authorization': `Bearer ${apiKey}`
       },
       body: JSON.stringify({
-        model: 'llama-3.3-70b-versatile',
+        model: process.env.GROQ_MODEL || 'llama-3.1-8b-instant',
         messages: [
           { role: 'system', content: 'You are a precise JSON medical catalog assistant. Return ONLY valid JSON array.' },
           { role: 'user', content: prompt }

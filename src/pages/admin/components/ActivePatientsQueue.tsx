@@ -35,15 +35,15 @@ export const ActivePatientsQueue: React.FC<ActivePatientsQueueProps> = ({
           >
             <div>
               <div className="font-bold text-slate-900">
-                {sess.patientName || `Patient (OP #${sess.opNumber || '—'})`}
+                {sess.patientName || `Patient (${sess.opNumber ? (String(sess.opNumber).startsWith('OP-') ? sess.opNumber : `OP #${sess.opNumber}`) : '—'})`}
               </div>
-              <div className="text-[11px] text-slate-500 font-medium mt-0.5">
-                OP #{sess.opNumber || 'N/A'} • {sess.doctorName || 'Assigned Physician'}
+              <div className="text-[12px] text-slate-600 font-medium mt-0.5">
+                {sess.opNumber ? (String(sess.opNumber).startsWith('OP-') ? sess.opNumber : `OP #${sess.opNumber}`) : 'N/A'} • {sess.doctorName || 'Assigned Physician'}
               </div>
             </div>
 
             <span
-              className={`text-[10px] font-semibold px-2 py-0.5 rounded capitalize ${
+              className={`text-[12px] font-semibold px-2.5 py-0.5 rounded-full capitalize shrink-0 ${
                 sess.status === 'checked_in'
                   ? 'bg-amber-100 text-amber-800'
                   : sess.status === 'consulted'

@@ -61,7 +61,7 @@ export const Dialog: React.FC<DialogProps> = ({
         className={clsx(
           'bg-white border border-slate-200 rounded-xl shadow-xl w-full relative animate-in fade-in duration-150 flex flex-col',
           widthClasses[maxWidth],
-          'max-h-[88dvh]'
+          'max-h-[85dvh]'
         )}
       >
         {/* Fixed header */}
@@ -85,7 +85,7 @@ export const Dialog: React.FC<DialogProps> = ({
         )}
 
         {/* Scrollable content */}
-        <div className="overflow-y-auto p-5 pt-3 flex-1 min-h-0">
+        <div className="overflow-y-auto p-4 sm:p-5 pt-3 pb-6 flex-1 min-h-0">
           {children}
         </div>
       </div>

@@ -204,7 +204,7 @@ export default function PatientDashboard() {
                     <h3 className="text-[15px] font-semibold text-[#0F172A]">{t('nav.procedurePricing')}</h3>
                     <Scale className="w-4 h-4 text-[#334155]" />
                   </div>
-                  <p className="text-[13px] text-[#1E293B] line-clamp-2">
+                  <p className="text-[13px] text-[#334155]">
                     {t('patient.cardPricingDesc')}
                   </p>
                 </div>
@@ -223,7 +223,7 @@ export default function PatientDashboard() {
                     <h3 className="text-[15px] font-semibold text-[#0F172A]">{t('nav.liveConsulting')}</h3>
                     <Stethoscope className="w-4 h-4 text-[#334155]" />
                   </div>
-                  <p className="text-[13px] text-[#1E293B] line-clamp-2">
+                  <p className="text-[13px] text-[#334155]">
                     {t('patient.cardLiveDesc')}
                   </p>
                 </div>
@@ -242,7 +242,7 @@ export default function PatientDashboard() {
                     <h3 className="text-[15px] font-semibold text-[#0F172A]">{t('nav.medicinePrices')}</h3>
                     <Pill className="w-4 h-4 text-[#334155]" />
                   </div>
-                  <p className="text-[13px] text-[#1E293B] line-clamp-2">
+                  <p className="text-[13px] text-[#334155]">
                     {t('patient.cardPharmaDesc')}
                   </p>
                 </div>
@@ -261,7 +261,7 @@ export default function PatientDashboard() {
                     <h3 className="text-[15px] font-semibold text-[#0F172A]">{t('nav.bloodBank')}</h3>
                     <Droplets className="w-4 h-4 text-[#334155]" />
                   </div>
-                  <p className="text-[13px] text-[#1E293B] line-clamp-2">
+                  <p className="text-[13px] text-[#334155]">
                     {t('patient.cardBloodDesc')}
                   </p>
                 </div>
@@ -280,7 +280,7 @@ export default function PatientDashboard() {
                     <h3 className="text-[15px] font-semibold text-[#0F172A]">{t('solutions.cards.ambulance.title')}</h3>
                     <Ambulance className="w-4 h-4 text-[#334155]" />
                   </div>
-                  <p className="text-[13px] text-[#1E293B] line-clamp-2">
+                  <p className="text-[13px] text-[#334155]">
                     {t('patient.cardAmbulanceDesc')}
                   </p>
                 </div>

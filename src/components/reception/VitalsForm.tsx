@@ -23,9 +23,9 @@ export const VitalsForm: React.FC<VitalsFormProps> = ({ vitals, onChange }) => {
         <span>Optional Visit Vitals (Attached to Record)</span>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
         <div>
-          <label className="text-[10px] font-semibold text-slate-500 block mb-0.5 flex items-center gap-1">
+          <label className="text-[12px] font-medium text-slate-700 mb-1 flex items-center gap-1">
             <Activity className="w-3 h-3 text-slate-400" /> Blood Pressure
           </label>
           <Input
@@ -38,7 +38,7 @@ export const VitalsForm: React.FC<VitalsFormProps> = ({ vitals, onChange }) => {
         </div>
 
         <div>
-          <label className="text-[10px] font-semibold text-slate-500 block mb-0.5 flex items-center gap-1">
+          <label className="text-[12px] font-medium text-slate-700 mb-1 flex items-center gap-1">
             <Heart className="w-3 h-3 text-rose-500" /> Heart Rate (bpm)
           </label>
           <Input
@@ -51,7 +51,7 @@ export const VitalsForm: React.FC<VitalsFormProps> = ({ vitals, onChange }) => {
         </div>
 
         <div>
-          <label className="text-[10px] font-semibold text-slate-500 block mb-0.5 flex items-center gap-1">
+          <label className="text-[12px] font-medium text-slate-700 mb-1 flex items-center gap-1">
             <Thermometer className="w-3 h-3 text-amber-500" /> Temp (°F)
           </label>
           <Input
@@ -65,7 +65,7 @@ export const VitalsForm: React.FC<VitalsFormProps> = ({ vitals, onChange }) => {
         </div>
 
         <div>
-          <label className="text-[10px] font-semibold text-slate-500 block mb-0.5 flex items-center gap-1">
+          <label className="text-[12px] font-medium text-slate-700 mb-1 flex items-center gap-1">
             <Wind className="w-3 h-3 text-teal-500" /> SpO2 (%)
           </label>
           <Input
@@ -78,7 +78,7 @@ export const VitalsForm: React.FC<VitalsFormProps> = ({ vitals, onChange }) => {
         </div>
 
         <div>
-          <label className="text-[10px] font-semibold text-slate-500 block mb-0.5 flex items-center gap-1">
+          <label className="text-[12px] font-medium text-slate-700 mb-1 flex items-center gap-1">
             <Weight className="w-3 h-3 text-indigo-500" /> Weight (kg)
           </label>
           <Input

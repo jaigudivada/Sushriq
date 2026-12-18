@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Building2, Video } from 'lucide-react';
 import { doctorApi } from '../../lib/api';
+import GlideSelect from '../ui/GlideSelect';
 
 interface SpecialistPreview {
   id: string;
@@ -112,22 +113,23 @@ export const SpecialistsShowcaseSection: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <select
-              aria-label="Filter specialists by specialty"
-              value={selectedSpecialty}
-              onChange={(e) => setSelectedSpecialty(e.target.value)}
-              className="h-10 px-3.5 rounded-lg border border-[#CBD5E1] bg-white text-[13px] font-medium text-[#0F172A] focus:outline-none focus:border-[#FF5C00]"
-            >
-              {specialties.map((s) => (
-                <option key={s} value={s}>
-                  {s === 'All' ? 'Specialty: All' : s}
-                </option>
-              ))}
-            </select>
+            <div className="w-[220px]">
+              <GlideSelect
+                value={selectedSpecialty}
+                onChange={(val) => setSelectedSpecialty(val)}
+                options={specialties.map((s) => ({
+                  value: s,
+                  label: s === 'All' ? 'Specialty: All' : s,
+                }))}
+                ariaLabel="Filter specialists by specialty"
+                size="md"
+                menuWidth={240}
+              />
+            </div>
 
             <Link
               to="/live-consulting"
-              className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-[#FF5C00] hover:text-[#E04F00] no-underline"
+              className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-[#FF5C00] hover:text-[#E04F00] no-underline whitespace-nowrap"
             >
               <span>View All Doctors</span>
               <ArrowRight className="w-4 h-4" />
@@ -136,7 +138,7 @@ export const SpecialistsShowcaseSection: React.FC = () => {
         </div>
 
         {/* Specialist Cards Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-4 gap-5">
           {visibleDoctors.map((doc) => {
             const initials =
               doc.name
@@ -152,12 +154,12 @@ export const SpecialistsShowcaseSection: React.FC = () => {
                 className="bg-white rounded-xl border border-[#E5E7EB] p-5 flex flex-col justify-between gap-4 shadow-xs text-left"
               >
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[12px] font-medium bg-[#F1F5F9] text-[#0F172A] truncate max-w-[175px]">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-block px-2.5 py-0.5 rounded-full text-[12px] font-medium bg-[#F1F5F9] text-[#0F172A] leading-snug">
                       {doc.specialty}
                     </span>
                     <span
-                      className={`inline-flex items-center gap-1.5 text-[12px] font-medium px-2 py-0.5 rounded-full shrink-0 ${
+                      className={`inline-flex items-center gap-1.5 text-[12px] font-medium px-2 py-0.5 rounded-full shrink-0 whitespace-nowrap ${
                         doc.isOnline
                           ? 'bg-emerald-50 text-emerald-700'
                           : 'bg-slate-100 text-[#64748B]'
@@ -204,7 +206,7 @@ export const SpecialistsShowcaseSection: React.FC = () => {
                       onClick={() => navigate('/live-consulting')}
                       className="h-9 px-2.5 rounded-lg border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-[#0F172A] text-[13px] font-medium cursor-pointer transition-colors"
                     >
-                      ₹{doc.consultFee} Fee
+                      ₹{doc.consultFee.toLocaleString('en-IN')} Fee
                     </button>
                     <button
                       type="button"

@@ -52,7 +52,7 @@ export default function LoginPage() {
     <div className="min-h-screen bg-transparent flex flex-col antialiased">
       <AppHeader />
 
-      <main className="flex-1 w-full flex items-center justify-center px-4 sm:px-6 pt-10 pb-14 sm:pt-14 sm:pb-20">
+      <main className="flex-1 w-full flex items-center justify-center px-4 sm:px-6 pt-10 pb-24 sm:pt-14 sm:pb-24">
         <div className="w-full max-w-[980px] space-y-7 text-center">
           <div className="space-y-2 pt-2">
             <Link to="/" className="inline-flex items-center justify-center no-underline mb-1">

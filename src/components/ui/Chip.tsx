@@ -25,19 +25,19 @@ export const Chip: React.FC<ChipProps> = ({
         'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-medium transition-colors cursor-pointer select-none',
         size === 'sm' ? 'h-8 px-2.5 text-[13px]' : 'h-9 px-3 text-[14px]',
         active
-          ? 'bg-[#EFF4FF] text-[#2563EB] border border-[#2563EB]/20'
-          : 'bg-transparent text-[#1E293B] hover:text-[#0F172A] hover:bg-[#F8FAFC] border border-transparent',
+          ? 'bg-[#FFF4ED] text-[#FF5C00] border border-[#FF5C00] font-semibold'
+          : 'bg-white text-[#334155] hover:text-[#0F172A] hover:bg-[#F8FAFC] border border-[#E2E8F0]',
         className
       )}
       {...props}
     >
-      {icon && <span className={clsx(active ? 'text-[#2563EB]' : 'text-[#334155]')}>{icon}</span>}
+      {icon && <span className={clsx(active ? 'text-[#FF5C00]' : 'text-[#64748B]')}>{icon}</span>}
       <span>{children}</span>
       {count !== undefined && (
         <span
           className={clsx(
-            'text-[11px] px-1.5 py-0.2 rounded font-normal leading-tight',
-            active ? 'bg-[#2563EB]/10 text-[#2563EB]' : 'bg-[#E8ECF3] text-[#1E293B]'
+            'text-[12px] px-1.5 py-0.2 rounded font-normal leading-tight',
+            active ? 'bg-[#FF5C00]/10 text-[#FF5C00]' : 'bg-[#F1F5F9] text-[#334155]'
           )}
         >
           {count}

@@ -246,7 +246,7 @@ export default function AmbulanceProviderDashboard() {
                         <Phone className="w-3 h-3" /> {unit.phone}
                       </span>
                       <span>
-                        ₹{unit.baseFare} base + ₹{unit.perKmRate}/km
+                        ₹{Number(unit.baseFare || 0).toLocaleString('en-IN')} base + ₹{unit.perKmRate}/km
                       </span>
                     </div>
                   </div>

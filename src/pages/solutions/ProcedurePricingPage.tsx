@@ -149,10 +149,10 @@ export default function ProcedurePricingPage() {
                 key={cat}
                 type="button"
                 onClick={() => setSelectedCategory(cat)}
-                className={`py-2.5 text-[14px] font-medium border-b-2 -mb-[1px] whitespace-nowrap transition-colors cursor-pointer ${
+                className={`py-2.5 text-[14px] font-medium border-b-2 -mb-[1px] whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
                   isActive
-                    ? 'text-[#0F172A] border-[#2563EB]'
-                    : 'text-[#1E293B] hover:text-[#0F172A] border-transparent'
+                    ? 'text-[#FF5C00] border-[#FF5C00] font-semibold'
+                    : 'text-[#334155] hover:text-[#0F172A] border-transparent'
                 }`}
               >
                 {cat}
@@ -285,13 +285,13 @@ export default function ProcedurePricingPage() {
                           <span className="font-medium text-[#0F172A]">{tier.hospitalName}</span>
                           <span className="text-[#334155] ml-2">({tier.tierName} &middot; {tier.city})</span>
                         </div>
-                        <div className="text-right">
-                          <span className="font-medium font-mono text-[#0F172A]">
+                        <div className="sm:text-right shrink-0">
+                          <span className="font-medium font-mono text-[#0F172A] block sm:inline">
                             ₹{tier.estimatedCost.toLocaleString('en-IN')}
                           </span>
                           <span
-                            className={`ml-2 text-[12px] ${
-                              isHigh ? 'text-amber-600' : isLow ? 'text-emerald-600' : 'text-[#1E293B]'
+                            className={`sm:ml-2 text-[12px] whitespace-nowrap ${
+                              isHigh ? 'text-amber-600' : isLow ? 'text-emerald-600' : 'text-[#334155]'
                             }`}
                           >
                             {tier.varianceVsBenchmark > 0 ? '+' : ''}
@@ -367,7 +367,7 @@ export default function ProcedurePricingPage() {
                   <div className="sm:col-span-6">
                     <input
                       type="text"
-                      placeholder="Line item description (e.g. Consumables, Knee Implant)"
+                      placeholder="Line item (e.g. Consumables, Implant)"
                       value={auditItemName}
                       onChange={(e) => setAuditItemName(e.target.value)}
                       className="w-full h-10 px-3 text-[14px] rounded-lg border border-[#E8ECF3] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
@@ -417,8 +417,8 @@ export default function ProcedurePricingPage() {
           onClose={() => setShowCertificateModal(false)}
           title="Price transparency certificate pass"
         >
-          <div className="space-y-4 text-[13px] text-left">
-            <div className="p-4 border border-[#E8ECF3] rounded-lg bg-[#F8FAFC] space-y-3">
+          <div className="space-y-3 text-[13px] text-left">
+            <div className="p-3 sm:p-4 border border-[#E8ECF3] rounded-lg bg-[#F8FAFC] space-y-2.5">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#E8ECF3] pb-2">
                 <div className="min-w-0">
                   <span className="text-[12px] text-[#334155] block">Certificate reference ID</span>

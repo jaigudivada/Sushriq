@@ -67,7 +67,7 @@ export const AppFooter: React.FC = () => {
   })();
 
   return (
-    <footer className="py-8 border-t border-white/60 text-[13px] text-[#334155] bg-white/40 backdrop-blur-md">
+    <footer className="pt-8 pb-20 sm:pb-16 border-t border-[#E5E7EB] text-[13px] text-[#334155] bg-white">
       <div className="max-w-[1180px] mx-auto px-4 sm:px-6 space-y-4">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
@@ -76,7 +76,8 @@ export const AppFooter: React.FC = () => {
               alt="Sushriq"
               className="h-7 w-auto object-contain shrink-0"
             />
-            <span className="text-[#1E293B]">{t('footer.tagline')}</span>
+            <span className="sr-only">Sushriq</span>
+            <span className="text-[#334155]">{t('footer.tagline')}</span>
           </div>
 
           <div className="flex flex-wrap items-center gap-3 sm:gap-5 text-[#1E293B]">
@@ -89,9 +90,9 @@ export const AppFooter: React.FC = () => {
         </div>
 
         {/* Team Yodha & JAI VERSE credit line */}
-        <div className="pt-4 border-t border-[#F1F5F9] flex flex-col sm:flex-row items-start sm:items-center justify-between text-[12px] text-[#1E293B] gap-2">
+        <div className="pt-4 border-t border-[#E5E7EB] flex flex-col sm:flex-row items-start sm:items-center justify-between text-[12px] text-[#334155] gap-2">
           <div>
-            {t('footer.builtBy')} <span className="font-bold text-[#0A0A0C]">Team Yodha</span> &bull; {t('footer.poweredBy')}{' '}
+            {t('footer.builtBy')} <span className="font-semibold text-[#0F172A]">Team Yodha</span> &bull; {t('footer.poweredBy')}{' '}
             <a
               href="https://www.instagram.com/_jai_verse"
               target="_blank"

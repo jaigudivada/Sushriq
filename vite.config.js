@@ -49,7 +49,7 @@ function localAiMiddleware() {
               'Authorization': `Bearer ${apiKey}`
             },
             body: JSON.stringify({
-              model: 'llama-3.3-70b-versatile',
+              model: process.env.GROQ_MODEL || 'llama-3.1-8b-instant',
               messages,
               temperature: req.url === '/api/ai/chat' ? 0.3 : 0.4,
               max_tokens: req.url === '/api/ai/chat' ? 1024 : 4096,

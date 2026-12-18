@@ -204,13 +204,15 @@ export default function PharmaComparisonPage() {
                       className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-surface transition-colors"
                     >
                       <div className="space-y-0.5">
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                           <span className="text-14 font-medium text-ink">
                             {pharm.pharmacyName}
                           </span>
-                          <span className="text-12 text-muted">
-                            ({pharm.type})
-                          </span>
+                          {pharm.type && !pharm.pharmacyName.toLowerCase().includes(pharm.type.toLowerCase()) && (
+                            <span className="text-12 text-muted">
+                              ({pharm.type})
+                            </span>
+                          )}
                         </div>
                         <span className="text-12 text-muted block">
                           {pharm.deliveryOrPickup} • {pharm.inStock ? 'In stock' : 'Out of stock'}
@@ -243,7 +245,7 @@ export default function PharmaComparisonPage() {
                   {selectedMedicine.nearbyPharmacies.map((store, i) => (
                     <div
                       key={i}
-                      className="p-3.5 rounded-lg border border-border bg-canvas space-y-2 hover:bg-surface transition-colors"
+                      className="p-3.5 rounded-lg border border-border bg-canvas flex flex-col justify-between gap-2 hover:bg-surface transition-colors h-full"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div>
@@ -261,7 +263,7 @@ export default function PharmaComparisonPage() {
 
                       <div className="flex items-center justify-between pt-2 border-t border-border text-13">
                         <div>
-                          <span className="text-11 text-muted block">Store rate</span>
+                          <span className="text-[12px] text-muted block">Store rate</span>
                           <span className="font-semibold text-ink">₹{store.priceINR.toFixed(2)}</span>
                         </div>
                         <a

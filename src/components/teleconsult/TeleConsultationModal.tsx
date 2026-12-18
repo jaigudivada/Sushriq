@@ -1104,7 +1104,7 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
                   className={`w-full h-full object-cover ${videoDisabled ? 'hidden' : 'block'}`}
                 />
                 {videoDisabled && (
-                  <div className="w-full h-full flex items-center justify-center bg-slate-800 text-slate-400 text-[11px]">
+                  <div className="w-full h-full flex flex-col items-center justify-center bg-slate-800 text-slate-300 text-[10px] sm:text-[11px] pb-4">
                     Video paused
                   </div>
                 )}

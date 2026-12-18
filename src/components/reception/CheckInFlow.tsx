@@ -240,7 +240,7 @@ export const CheckInFlow: React.FC<CheckInFlowProps> = ({
                 <Phone className="w-4 h-4 text-[#334155] absolute left-3 top-3" />
                 <Input
                   type="text"
-                  placeholder="Enter patient mobile or ABHA number"
+                  placeholder="Mobile or ABHA number"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   className="pl-9 text-sm"

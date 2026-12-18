@@ -43,12 +43,13 @@ const TIER_2_3_CITIES = [
   'Guntur',
 ];
 
-const SPECIALTIES = [
+const BASE_SPECIALTIES = [
   'All specialties',
   'Interventional Cardiology',
   'Pediatric Neurology',
   'Medical Oncology',
   'Rheumatology & Autoimmune',
+  'General Medicine',
 ];
 
 export default function TeleSpecialistPage() {
@@ -137,6 +138,11 @@ export default function TeleSpecialistPage() {
       }
     };
   }, [selectedCity, selectedSpecialty]);
+
+  const availableSpecialties = useMemo(() => {
+    const dynamic = doctors.map((d) => d.specialty).filter(Boolean);
+    return Array.from(new Set([...BASE_SPECIALTIES, ...dynamic]));
+  }, [doctors]);
 
   const visibleCities = useMemo(() => {
     if (showMoreCities || TIER_2_3_CITIES.length <= 8) {
@@ -249,7 +255,7 @@ export default function TeleSpecialistPage() {
           <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
             <span className="text-[13px] text-[#334155] w-20 shrink-0">Specialty:</span>
             <div className="flex flex-wrap items-center gap-1.5">
-              {SPECIALTIES.map((spec) => (
+              {availableSpecialties.map((spec) => (
                 <Chip
                   key={spec}
                   active={selectedSpecialty === spec}
@@ -306,10 +312,10 @@ export default function TeleSpecialistPage() {
                             {initials}
                           </div>
                           <div className="min-w-0">
-                            <h3 className="text-[15px] font-medium text-[#0F172A] leading-snug truncate">
+                            <h3 className="text-[15px] font-medium text-[#0F172A] leading-snug">
                               {doc.name}
                             </h3>
-                            <p className="text-[13px] text-[#1E293B] truncate">{doc.specialty}</p>
+                            <p className="text-[13px] text-[#334155] leading-snug">{doc.specialty}</p>
                           </div>
                         </div>
 
@@ -359,7 +365,7 @@ export default function TeleSpecialistPage() {
                       <div>
                         <span className="text-[12px] text-[#334155] block">Consultation fee</span>
                         <span className="text-[16px] font-semibold text-[#0F172A] font-mono">
-                          ₹{doc.consultFee}
+                          ₹{Number(doc.consultFee || 0).toLocaleString('en-IN')}
                         </span>
                       </div>
                       <Button
