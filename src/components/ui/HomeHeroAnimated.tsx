@@ -169,15 +169,15 @@ export const HomeHeroAnimated: React.FC<HomeHeroAnimatedProps> = ({
               gsap.to(el, {
                 x: targetSlot.cx - feature.cx,
                 y: targetSlot.cy - feature.cy,
-                duration: 0.22,
-                ease: 'back.out(1.5)',
+                duration: 0.24,
+                ease: 'back.out(1.4)',
                 overwrite: 'auto',
                 force3D: true,
               });
             });
           };
 
-          intervalId = window.setInterval(tickClock, 1000);
+          intervalId = window.setInterval(tickClock, 2000);
         },
       });
 
