@@ -1,0 +1,30 @@
+{
+  "procedures": [
+    { "id": "proc-cholecystectomy", "procedureName": "Laparoscopic Cholecystectomy", "city": "Hyderabad" },
+    { "id": "proc-knee-replacement", "procedureName": "Total Knee Replacement", "city": "Bengaluru" },
+    { "id": "proc-cataract", "procedureName": "Cataract Phacoemulsification", "city": "Mumbai" },
+    { "id": "proc-angioplasty", "procedureName": "Coronary Angioplasty (PTCA)", "city": "Delhi-NCR" }
+  ],
+  "medicines": [
+    { "id": "med-augmentin-625", "medicineName": "Augmentin 625 Duo Tablet", "strength": "625 mg", "pack": "Strip of 10 Tablets" },
+    { "id": "med-telma-40", "medicineName": "Telma 40 Tablet", "strength": "40 mg", "pack": "Strip of 15 Tablets" },
+    { "id": "med-januvia-100", "medicineName": "Januvia 100mg Tablet", "strength": "100 mg", "pack": "Strip of 7 Tablets" },
+    { "id": "med-pan-d", "medicineName": "Pan-D Capsule", "strength": "40mg/30mg", "pack": "Strip of 15 Capsules" }
+  ],
+  "stores": ["Netmeds", "1mg", "PharmEasy", "Apollo"],
+  "allowedHospitalDomains": [
+    "apollohospitals.com",
+    "fortishealthcare.com",
+    "maxhealthcare.in",
+    "manipalhospitals.com",
+    "narayanahealth.org",
+    "yashodahospitals.com",
+    "kims.co.in",
+    "practo.com",
+    "hexahealth.com",
+    "medsurgeindia.com",
+    "vaidam.com",
+    "pmjay.gov.in",
+    "cghs.gov.in"
+  ]
+}

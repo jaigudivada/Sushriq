@@ -11,7 +11,10 @@
     "preview": "vite preview",
     "server": "tsx server/index.ts",
     "seed": "tsx server/seed.ts",
-    "test:smoke": "tsx test/smoke.ts"
+    "test:smoke": "tsx test/smoke.ts",
+    "test:grounding": "tsx scripts/testGrounding.ts",
+    "collect:prices": "tsx scripts/collectPrices.ts",
+    "test:prices": "tsx test/priceVerification.test.ts"
   },
   "dependencies": {
     "@hugeicons/core-free-icons": "^4.5.0",

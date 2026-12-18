@@ -98,13 +98,27 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
-    // 24-hour AI medicine price catalog
+    // Public price catalogs: public read, server/admin write only
     match /medicine_catalog/{docId} {
-      allow read: if isSignedIn();
-      allow create, update: if isSignedIn()
-        && isNonEmptyString(request.resource.data.cycleDate)
-        && request.resource.data.medicines is list;
-      allow delete: if false;
+      allow read: if true;
+      allow create, update, delete: if isSignedIn()
+        && request.auth.token.admin == true;
+    }
+
+    match /procedure_catalog/{docId} {
+      allow read: if true;
+      allow create, update, delete: if isSignedIn()
+        && request.auth.token.admin == true;
+    }
+
+    // User-submitted bill/price reports: users can read and write only their own submissions
+    match /user_price_submissions/{submissionId} {
+      allow read: if isSignedIn()
+        && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn()
+        && request.resource.data.userId == request.auth.uid
+        && isNonEmptyString(request.resource.data.itemName);
+      allow update, delete: if false;
     }
 
     // Voluntary blood donors directory (opt-in donors)

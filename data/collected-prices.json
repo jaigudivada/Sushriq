@@ -1,0 +1,182 @@
+{
+  "updatedAt": "2026-12-18T22:22:48.510Z",
+  "source": "tavily+gemini-3.5-flash-lite",
+  "procedures": {
+    "proc-cholecystectomy": [
+      {
+        "hospitalName": "Yashoda Hospitals",
+        "city": "Hyderabad",
+        "price": 100000,
+        "sourceUrl": "https://www.yashodahospitals.com/gall-bladder-stone-removal-cost-in-india",
+        "checkedAt": "2026-12-18T22:22:51.052Z",
+        "status": "web_found"
+      },
+      {
+        "hospitalName": "Practo",
+        "city": "Hyderabad",
+        "price": 45000,
+        "sourceUrl": "https://www.practo.com/india/cholecystectomy/cost/procedure",
+        "checkedAt": "2026-12-18T22:22:51.052Z",
+        "status": "web_found"
+      },
+      {
+        "hospitalName": "HexaHealth",
+        "city": "Hyderabad",
+        "price": 65000,
+        "sourceUrl": "https://www.hexahealth.com/treatment/laparoscopic-cholecystectomy-cost",
+        "checkedAt": "2026-12-18T22:22:51.052Z",
+        "status": "web_found"
+      }
+    ],
+    "proc-knee-replacement": [
+      {
+        "hospitalName": "Narayana Health",
+        "city": "Bengaluru",
+        "price": 89780,
+        "sourceUrl": "https://www.hexahealth.com/blog/knee-replacement-surgery-cost-at-narayana-health-bangalore",
+        "checkedAt": "2026-12-18T22:22:56.158Z",
+        "status": "web_found"
+      },
+      {
+        "hospitalName": "HexaHealth",
+        "city": "Bengaluru",
+        "price": 160000,
+        "sourceUrl": "https://www.hexahealth.com/treatment/knee-replacement-surgery-cost-in-bangalore",
+        "checkedAt": "2026-12-18T22:22:56.158Z",
+        "status": "web_found"
+      },
+      {
+        "hospitalName": "Practo",
+        "city": "Bengaluru",
+        "price": 143000,
+        "sourceUrl": "https://www.practo.com/india/knee-replacement/cost/procedure",
+        "checkedAt": "2026-12-18T22:22:56.158Z",
+        "status": "web_found"
+      }
+    ],
+    "proc-cataract": [
+      {
+        "hospitalName": "Practo",
+        "city": "Mumbai",
+        "price": 19000,
+        "sourceUrl": "https://www.practo.com/mumbai/cataract-surgery/cost/procedure",
+        "checkedAt": "2026-12-18T22:23:00.535Z",
+        "status": "web_found"
+      }
+    ],
+    "proc-angioplasty": [
+      {
+        "hospitalName": "Max Super Speciality Hospital, Saket, Delhi",
+        "city": "Delhi",
+        "price": 135000,
+        "sourceUrl": "https://www.hexahealth.com/treatment/angioplasty-cost-in-delhi",
+        "checkedAt": "2026-12-18T22:23:05.058Z",
+        "status": "web_found"
+      },
+      {
+        "hospitalName": "BLK-Max Super Speciality Hospital, Rajendra Place, Delhi",
+        "city": "Delhi",
+        "price": 150000,
+        "sourceUrl": "https://www.hexahealth.com/treatment/angioplasty-cost-in-delhi",
+        "checkedAt": "2026-12-18T22:23:05.058Z",
+        "status": "web_found"
+      },
+      {
+        "hospitalName": "Manipal Hospital, Palam Vihar",
+        "city": "Delhi-NCR",
+        "price": 330000,
+        "sourceUrl": "https://www.hexahealth.com/treatment/angioplasty-cost",
+        "checkedAt": "2026-12-18T22:23:05.058Z",
+        "status": "web_found"
+      },
+      {
+        "hospitalName": "Metro Hospital And Heart Institute, Lajpat Nagar",
+        "city": "Delhi",
+        "price": 235000,
+        "sourceUrl": "https://www.hexahealth.com/treatment/angioplasty-cost",
+        "checkedAt": "2026-12-18T22:23:05.058Z",
+        "status": "web_found"
+      },
+      {
+        "hospitalName": "Indraprastha Apollo Hospital, Sarita Vihar",
+        "city": "Delhi",
+        "price": 235000,
+        "sourceUrl": "https://www.hexahealth.com/treatment/angioplasty-cost",
+        "checkedAt": "2026-12-18T22:23:05.058Z",
+        "status": "web_found"
+      },
+      {
+        "hospitalName": "Chikitsa Hospital",
+        "city": "Delhi-NCR",
+        "price": 235000,
+        "sourceUrl": "https://www.hexahealth.com/treatment/angioplasty-cost",
+        "checkedAt": "2026-12-18T22:23:05.058Z",
+        "status": "web_found"
+      },
+      {
+        "hospitalName": "Lifeaid Medical Centre",
+        "city": "Delhi-NCR",
+        "price": 235000,
+        "sourceUrl": "https://www.hexahealth.com/treatment/angioplasty-cost",
+        "checkedAt": "2026-12-18T22:23:05.058Z",
+        "status": "web_found"
+      },
+      {
+        "hospitalName": "Bensups Hospital",
+        "city": "Delhi",
+        "price": 235000,
+        "sourceUrl": "https://www.hexahealth.com/treatment/angioplasty-cost",
+        "checkedAt": "2026-12-18T22:23:05.058Z",
+        "status": "web_found"
+      },
+      {
+        "hospitalName": "CDAS Super Speciality Hospital",
+        "city": "Delhi-NCR",
+        "price": 235000,
+        "sourceUrl": "https://www.hexahealth.com/treatment/angioplasty-cost",
+        "checkedAt": "2026-12-18T22:23:05.058Z",
+        "status": "web_found"
+      }
+    ]
+  },
+  "medicines": {
+    "med-augmentin-625": [
+      {
+        "store": "PharmEasy",
+        "price": 159.29,
+        "mrp": 196.65,
+        "sourceUrl": "https://pharmeasy.in/medicines/augmentin-duo-625mg-strip-of-10-tablets-11551",
+        "checkedAt": "2026-12-18T22:23:09.571Z",
+        "status": "web_found"
+      }
+    ],
+    "med-telma-40": [
+      {
+        "store": "1mg",
+        "price": 103,
+        "mrp": 108.36,
+        "sourceUrl": "https://www.1mg.com/drugs/telma-40-tablet-156977",
+        "checkedAt": "2026-12-18T22:23:14.489Z",
+        "status": "web_found"
+      },
+      {
+        "store": "Apollo",
+        "price": 108,
+        "mrp": 108,
+        "sourceUrl": "https://www.apollopharmacy.in/shop-by-category/medicine-for-blood-pressure-p",
+        "checkedAt": "2026-12-18T22:23:14.489Z",
+        "status": "web_found"
+      }
+    ],
+    "med-januvia-100": [
+      {
+        "store": "Apollo",
+        "price": 265.1,
+        "mrp": 294.5,
+        "sourceUrl": "https://www.apollopharmacy.in/manufacturer/msd-pharmaceutical-pvt-ltd-7963?srsltid=AfmBOoql7qiicTr6OPGglxmrlGf4q_J9yhJ8D9oR6s6jJDH3bnHsFeKo",
+        "checkedAt": "2026-12-18T22:23:19.297Z",
+        "status": "web_found"
+      }
+    ]
+  }
+}

@@ -5,9 +5,16 @@ import { PageHeader } from '../../components/ui/PageHeader';
 import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Dialog } from '../../components/ui/Dialog';
+import { BillAuditorSection } from '../../components/solutions/BillAuditorSection';
+import {
+  computePercentDiff,
+  getStatusLabel,
+  type HospitalPriceEntry,
+} from '../../lib/priceVerification';
+import collectedPrices from '../../../data/collected-prices.json';
 import {
   PROCEDURE_PRICING_DATABASE,
-  ProcedurePricing,
+  ProcedureCostItem,
 } from '../../lib/healthcareSolutionsData';
 import {
   Search,
@@ -23,20 +30,12 @@ export default function ProcedurePricingPage() {
   const { t } = useTranslation();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
-  const [selectedProcedure, setSelectedProcedure] = useState<ProcedurePricing>(
+  const [selectedProcedure, setSelectedProcedure] = useState<ProcedureCostItem>(
     PROCEDURE_PRICING_DATABASE[0]
   );
   const [roomTypeMultiplier, setRoomTypeMultiplier] = useState<number>(1.0);
   const [roomTypeName, setRoomTypeName] = useState<string>('Standard Shared / Twin Sharing');
   const [showCertificateModal, setShowCertificateModal] = useState<boolean>(false);
-
-  // Auditor state
-  const [auditItemName, setAuditItemName] = useState('');
-  const [auditItemAmount, setAuditItemAmount] = useState('');
-  const [auditResult, setAuditResult] = useState<{
-    status: 'fair' | 'warning' | 'gouging';
-    message: string;
-  } | null>(null);
 
   const categories = useMemo(() => {
     const cats = Array.from(new Set(PROCEDURE_PRICING_DATABASE.map((p) => p.category)));
@@ -57,53 +56,6 @@ export default function ProcedurePricingPage() {
   const adjustedCost = useMemo(() => {
     return Math.round(selectedProcedure.fairBenchmarkINR * roomTypeMultiplier);
   }, [selectedProcedure, roomTypeMultiplier]);
-
-  const handleAuditCheck = (e: React.FormEvent) => {
-    e.preventDefault();
-    const amount = parseFloat(auditItemAmount);
-    if (!amount || isNaN(amount)) return;
-
-    const lower = auditItemName.toLowerCase();
-    if (lower.includes('consumable') || lower.includes('ppe') || lower.includes('pack')) {
-      const ceiling = selectedProcedure.breakdown.consumablesAndPPE;
-      if (amount > ceiling * 1.2) {
-        setAuditResult({
-          status: 'gouging',
-          message: `Price Gouging Alert: Billed consumables charge (₹${amount.toLocaleString('en-IN')}) exceeds statutory 10% ceiling (₹${ceiling.toLocaleString('en-IN')}) by ${Math.round(((amount - ceiling) / ceiling) * 100)}%. Patients are entitled to standard package billing under Sushriq Fair Billing rules.`,
-        });
-      } else {
-        setAuditResult({
-          status: 'fair',
-          message: `Approved: Consumable charge (₹${amount.toLocaleString('en-IN')}) is within reasonable statutory limit (₹${ceiling.toLocaleString('en-IN')}).`,
-        });
-      }
-    } else if (lower.includes('implant') || lower.includes('stent') || lower.includes('prosthetic')) {
-      const implantCeiling = selectedProcedure.breakdown.implantsAndProsthetics;
-      if (amount > implantCeiling * 1.15) {
-        setAuditResult({
-          status: 'gouging',
-          message: `Potential NPPA Violation: Implant billed at ₹${amount.toLocaleString('en-IN')} exceeds national ceiling cap (₹${implantCeiling.toLocaleString('en-IN')}). Ask hospital for NPPA-mandated manufacturer invoice.`,
-        });
-      } else {
-        setAuditResult({
-          status: 'fair',
-          message: `Approved: Implant cost falls within NPPA ceiling limits.`,
-        });
-      }
-    } else {
-      if (amount > selectedProcedure.nationalUpperLimitCapINR * 0.6) {
-        setAuditResult({
-          status: 'warning',
-          message: `Unusually high charge: ₹${amount.toLocaleString('en-IN')} is greater than 60% of the entire benchmark procedure cost. Request an itemized audit ledger from billing.`,
-        });
-      } else {
-        setAuditResult({
-          status: 'fair',
-          message: `Fair rate: Billed charge falls within acceptable regional medical rate variance.`,
-        });
-      }
-    }
-  };
 
   const breakdownRows = [
     { label: 'Surgeon and anesthesia fees', amount: selectedProcedure.breakdown.surgeonAndAnesthesia },
@@ -231,6 +183,9 @@ export default function ProcedurePricingPage() {
                   <span className="text-[12px] text-[#334155] block">
                     Statutory cap: ₹{selectedProcedure.nationalUpperLimitCapINR.toLocaleString('en-IN')}
                   </span>
+                  <span className="inline-block mt-1 text-[11px] font-medium px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">
+                    {getStatusLabel('ai_suggested_unverified')}
+                  </span>
                 </div>
               </div>
 
@@ -265,42 +220,146 @@ export default function ProcedurePricingPage() {
                 </div>
               </div>
 
+              {/* Live Web-Found Hospital Prices (Tavily + Gemini) */}
+              {(() => {
+                const webRows = ((collectedPrices as { procedures?: Record<string, HospitalPriceEntry[]> }).procedures?.[selectedProcedure.id] || [])
+                  .slice()
+                  .sort((a, b) => a.price - b.price);
+                if (webRows.length === 0) return null;
+                return (
+                  <div className="space-y-2.5 pt-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[14px] font-medium text-[#0F172A] flex items-center gap-1.5">
+                        <Building2 className="w-4 h-4 text-emerald-700" />
+                        Live web-found hospital prices ({webRows.length})
+                      </span>
+                      <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200">
+                        {getStatusLabel('web_found')} &middot; Updated {(collectedPrices as { updatedAt?: string }).updatedAt?.slice(0, 10)}
+                      </span>
+                    </div>
+                    <div className="border border-[#E8ECF3] rounded-lg divide-y divide-[#E8ECF3] overflow-hidden">
+                      {webRows.map((row, idx) => {
+                        const pctDiff = computePercentDiff(row.price, selectedProcedure.fairBenchmarkINR);
+                        const isHigh = pctDiff > 15;
+                        const isLow = pctDiff < -15;
+                        return (
+                          <div
+                            key={`${row.hospitalName}-${idx}`}
+                            className="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[13px]"
+                          >
+                            <div className="space-y-0.5">
+                              <div>
+                                <span className="font-medium text-[#0F172A]">{row.hospitalName}</span>
+                                <span className="text-[#334155] ml-2">({row.city})</span>
+                              </div>
+                              <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#64748B]">
+                                <span className="px-1.5 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200">
+                                  {getStatusLabel(row.status)}
+                                </span>
+                                <span>Checked {row.checkedAt.slice(0, 10)}</span>
+                                {row.sourceUrl.startsWith('https://') && (
+                                  <a
+                                    href={row.sourceUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-[#2563EB] hover:underline font-medium"
+                                  >
+                                    Verify on source
+                                  </a>
+                                )}
+                              </div>
+                            </div>
+                            <div className="sm:text-right shrink-0">
+                              <span className="font-medium font-mono text-[#0F172A] block sm:inline">
+                                ₹{row.price.toLocaleString('en-IN')}
+                              </span>
+                              <span
+                                className={`sm:ml-2 text-[12px] whitespace-nowrap ${
+                                  isHigh ? 'text-amber-600' : isLow ? 'text-emerald-600' : 'text-[#334155]'
+                                }`}
+                              >
+                                {pctDiff > 0 ? '+' : ''}
+                                {pctDiff}% vs benchmark
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })()}
+
               {/* Hospital Tier Comparison */}
               <div className="space-y-3 pt-2">
-                <span className="text-[14px] font-medium text-[#0F172A] flex items-center gap-1.5">
-                  <Building2 className="w-4 h-4 text-[#334155]" />
-                  Hospital tier comparison
-                </span>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[14px] font-medium text-[#0F172A] flex items-center gap-1.5">
+                    <Building2 className="w-4 h-4 text-[#334155]" />
+                    Hospital tier comparison (sorted low to high)
+                  </span>
+                  <span className="text-[11px] text-[#475569]">
+                    Estimated range &middot; {getStatusLabel('ai_suggested_unverified')}
+                  </span>
+                </div>
 
                 <div className="border border-[#E8ECF3] rounded-lg divide-y divide-[#E8ECF3] overflow-hidden">
-                  {selectedProcedure.hospitalTiers.map((tier, idx) => {
-                    const isHigh = tier.varianceVsBenchmark > 15;
-                    const isLow = tier.varianceVsBenchmark < -15;
-                    return (
-                      <div
-                        key={idx}
-                        className="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[13px]"
-                      >
-                        <div>
-                          <span className="font-medium text-[#0F172A]">{tier.hospitalName}</span>
-                          <span className="text-[#334155] ml-2">({tier.tierName} &middot; {tier.city})</span>
+                  {[...selectedProcedure.hospitalTiers]
+                    .sort((a, b) => a.estimatedCost - b.estimatedCost)
+                    .map((tier, idx) => {
+                      const pctDiff = computePercentDiff(
+                        tier.estimatedCost,
+                        selectedProcedure.fairBenchmarkINR
+                      );
+                      const isHigh = pctDiff > 15;
+                      const isLow = pctDiff < -15;
+                      const tierStatus = (tier as { status?: string }).status ?? 'ai_suggested_unverified';
+                      const tierSourceUrl = (tier as { sourceUrl?: string }).sourceUrl;
+                      const tierCheckedAt = (tier as { checkedAt?: string }).checkedAt;
+                      return (
+                        <div
+                          key={idx}
+                          className="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[13px]"
+                        >
+                          <div className="space-y-0.5">
+                            <div>
+                              <span className="font-medium text-[#0F172A]">{tier.hospitalName}</span>
+                              <span className="text-[#334155] ml-2">({tier.tierName} &middot; {tier.city})</span>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#64748B]">
+                              <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">
+                                Estimated range &middot; {getStatusLabel(tierStatus as Parameters<typeof getStatusLabel>[0])}
+                              </span>
+                              {tierCheckedAt && (
+                                <span>Checked {tierCheckedAt.slice(0, 10)}</span>
+                              )}
+                              {tierSourceUrl && tierSourceUrl.startsWith('https://') && (
+                                <a
+                                  href={tierSourceUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-[#2563EB] hover:underline font-medium"
+                                >
+                                  Verify on source
+                                </a>
+                              )}
+                            </div>
+                          </div>
+                          <div className="sm:text-right shrink-0">
+                            <span className="font-medium font-mono text-[#0F172A] block sm:inline">
+                              ₹{tier.estimatedCost.toLocaleString('en-IN')}
+                            </span>
+                            <span
+                              className={`sm:ml-2 text-[12px] whitespace-nowrap ${
+                                isHigh ? 'text-amber-600' : isLow ? 'text-emerald-600' : 'text-[#334155]'
+                              }`}
+                            >
+                              {pctDiff > 0 ? '+' : ''}
+                              {pctDiff}% vs benchmark
+                            </span>
+                          </div>
                         </div>
-                        <div className="sm:text-right shrink-0">
-                          <span className="font-medium font-mono text-[#0F172A] block sm:inline">
-                            ₹{tier.estimatedCost.toLocaleString('en-IN')}
-                          </span>
-                          <span
-                            className={`sm:ml-2 text-[12px] whitespace-nowrap ${
-                              isHigh ? 'text-amber-600' : isLow ? 'text-emerald-600' : 'text-[#334155]'
-                            }`}
-                          >
-                            {tier.varianceVsBenchmark > 0 ? '+' : ''}
-                            {tier.varianceVsBenchmark}% vs benchmark
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  })}
+                      );
+                    })}
                 </div>
               </div>
 
@@ -354,58 +413,12 @@ export default function ProcedurePricingPage() {
 
             </Card>
 
-            {/* Bill Item Auditor Tool: flat card */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Bill line-item auditor</CardTitle>
-                <p className="text-[13px] text-[#334155] mt-1">
-                  Check if a billed charge violates standardized procedural pricing caps.
-                </p>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <form onSubmit={handleAuditCheck} className="grid grid-cols-1 sm:grid-cols-12 gap-3">
-                  <div className="sm:col-span-6">
-                    <input
-                      type="text"
-                      placeholder="Line item (e.g. Consumables, Implant)"
-                      value={auditItemName}
-                      onChange={(e) => setAuditItemName(e.target.value)}
-                      className="w-full h-10 px-3 text-[14px] rounded-lg border border-[#E8ECF3] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
-                      required
-                    />
-                  </div>
-                  <div className="sm:col-span-3">
-                    <input
-                      type="number"
-                      placeholder="Amount (₹)"
-                      value={auditItemAmount}
-                      onChange={(e) => setAuditItemAmount(e.target.value)}
-                      className="w-full h-10 px-3 text-[14px] rounded-lg border border-[#E8ECF3] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
-                      required
-                    />
-                  </div>
-                  <div className="sm:col-span-3">
-                    <Button type="submit" variant="secondary" size="md" className="w-full">
-                      Audit charge
-                    </Button>
-                  </div>
-                </form>
-
-                {auditResult && (
-                  <div
-                    className={`p-3.5 rounded-lg border text-[13px] leading-5 ${
-                      auditResult.status === 'gouging'
-                        ? 'bg-red-50 border-red-200 text-red-900'
-                        : auditResult.status === 'warning'
-                        ? 'bg-amber-50 border-amber-200 text-amber-900'
-                        : 'bg-emerald-50 border-emerald-200 text-emerald-900'
-                    }`}
-                  >
-                    {auditResult.message}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+            {/* Multi-Line Bill Auditor with Reference Pricing */}
+            <BillAuditorSection
+              procedure={selectedProcedure}
+              roomTypeMultiplier={roomTypeMultiplier}
+              roomTypeName={roomTypeName}
+            />
 
           </div>
 
