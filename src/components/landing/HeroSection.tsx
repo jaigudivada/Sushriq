@@ -65,9 +65,9 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ hideDesktopVisual = fa
           </div>
 
           {/* Mobile/tablet/desktop SVG visual */}
-          <div className={`${hideDesktopVisual ? 'lg:hidden' : 'lg:col-span-6'} flex items-center justify-center pt-4 lg:pt-0`}>
-            <div className="w-full max-w-[460px] sm:max-w-[520px] lg:max-w-[560px]">
-              <HomeHeroAnimated className="w-full h-auto drop-shadow-sm" />
+          <div className={`${hideDesktopVisual ? 'lg:hidden' : 'lg:col-span-6'} flex items-center justify-center pt-2 sm:pt-4 lg:pt-0`}>
+            <div className="w-full max-w-[340px] sm:max-w-[460px] md:max-w-[500px] lg:max-w-[min(560px,64vh)] xl:max-w-[min(580px,66vh)]">
+              <HomeHeroAnimated className="w-full h-auto block drop-shadow-sm" />
             </div>
           </div>
         </div>

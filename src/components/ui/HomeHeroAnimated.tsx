@@ -177,7 +177,7 @@ export const HomeHeroAnimated: React.FC<HomeHeroAnimatedProps> = ({
             });
           };
 
-          intervalId = window.setInterval(tickClock, 2500);
+          intervalId = window.setInterval(tickClock, 1500);
         },
       });
 
