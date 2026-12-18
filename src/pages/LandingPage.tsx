@@ -4,6 +4,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { AppHeader } from '../components/layout/AppHeader';
 import { HeroSection } from '../components/landing/HeroSection';
+import { SpecialistsShowcaseSection } from '../components/landing/SpecialistsShowcaseSection';
 import { SolutionsPillarsSection } from '../components/landing/SolutionsPillarsSection';
 import { HowItWorksSection } from '../components/landing/HowItWorksSection';
 import { AppFooter } from '../components/layout/AppFooter';
@@ -71,6 +72,9 @@ export default function LandingPage() {
       <AppHeader />
       <main className="flex-1 w-full">
         <HeroSection />
+        <div className="home-reveal-section pt-6">
+          <SpecialistsShowcaseSection />
+        </div>
         <div className="home-reveal-section">
           <SolutionsPillarsSection />
         </div>

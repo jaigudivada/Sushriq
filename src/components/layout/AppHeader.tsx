@@ -3,10 +3,8 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
 import { ArrowRight, Menu, X } from 'lucide-react';
-import GlassSurface from '../ui/GlassSurface';
 import { SushriqLogoAnimated } from '../ui/SushriqLogoAnimated';
 import { LanguageSwitcher } from '../ui/LanguageSwitcher';
-import SpecularButton from '../ui/SpecularButton';
 
 export interface AppHeaderProps {
   roleName?: string;
@@ -19,19 +17,11 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
   const { user, isAuthenticated, logout } = useAuth();
   const isLogin = location.pathname === '/login';
   const isHome = location.pathname === '/';
-  const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     setMobileMenuOpen(false);
   }, [location.pathname]);
-
-  useEffect(() => {
-    const onScroll = () => setIsScrolled(window.scrollY > 40);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
 
   const handleLogout = async () => {
     await logout();
@@ -100,184 +90,121 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
   })();
 
   return (
-    <header className="sticky top-0 sm:top-5 z-40 px-3 pt-2 md:pt-0 sm:px-6">
-      {/* Desktop Header: Logo left | Center nav (animates into SVG on Home scroll) | Right controls */}
-      <div className="hidden md:flex max-w-[1400px] mx-auto items-center justify-between gap-4">
-        {/* Left: Brand Logo (no background) */}
+    <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-sm border-b border-[#E5E7EB]">
+      {/* Desktop Header: Clean, lightweight, zero-distortion single bar */}
+      <div className="hidden md:flex max-w-[1260px] mx-auto px-4 sm:px-6 h-16 items-center justify-between gap-4">
         <Link
           to="/"
           onClick={(e) => {
             if (isHome) e.preventDefault();
           }}
-          className={`flex items-center no-underline group shrink-0 transition-transform duration-300 origin-left ${
-            isScrolled ? 'scale-[0.86]' : 'scale-100'
-          }`}
+          className="flex items-center no-underline shrink-0"
           aria-label="Sushriq Home"
         >
           <SushriqLogoAnimated
             autoPlay={false}
             playOnClick
-            className="h-12 lg:h-14 w-auto transition-transform group-hover:scale-[1.03]"
+            className="h-10 w-auto"
           />
         </Link>
 
-        {/* Center: Navigation Links inside GlassSurface (on Home, animates into the hero SVG upon scrolling) */}
-        <GlassSurface
-          width="auto"
-          height={48}
-          borderRadius={24}
-          borderWidth={0.11}
-          distortionScale={-85}
-          displace={0.35}
-          redOffset={0}
-          greenOffset={5}
-          blueOffset={10}
-          backgroundOpacity={0.28}
-          saturation={1.2}
-          blur={8}
-          style={{
-            backdropFilter: 'blur(4px) var(--filter-id) saturate(var(--glass-saturation, 1.2))',
-            WebkitBackdropFilter: 'blur(4px) var(--filter-id) saturate(var(--glass-saturation, 1.2))',
-          }}
-          className={`px-2 transition-all duration-500 ease-out ${
-            isHome && isScrolled
-              ? 'translate-x-36 translate-y-16 scale-50 opacity-0 pointer-events-none'
-              : 'translate-x-0 translate-y-0 scale-100 opacity-100'
-          }`}
-        >
-          <nav className="flex items-center justify-center gap-3 lg:gap-6 px-2.5 lg:px-4 h-full">
-            {navLinks.map((item) => (
-              <Link
-                key={item.to}
-                to={item.to}
-                className={`relative flex items-center h-full whitespace-nowrap text-[13px] font-medium no-underline transition-colors ${
-                  item.active
-                    ? 'text-[#0A0A0C] font-semibold'
-                    : 'text-[#1E293B] hover:text-[#0A0A0C]'
-                }`}
-              >
-                <span>{item.label}</span>
-                {item.active && (
-                  <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#FF5C00]" />
-                )}
-              </Link>
-            ))}
-          </nav>
-        </GlassSurface>
+        <nav className="flex items-center justify-center gap-1 lg:gap-2 h-full">
+          {navLinks.map((item) => (
+            <Link
+              key={item.to}
+              to={item.to}
+              className={`relative flex items-center px-3 h-full whitespace-nowrap text-[13px] font-medium no-underline transition-colors ${
+                item.active
+                  ? 'text-[#FF5C00] font-semibold'
+                  : 'text-[#334155] hover:text-[#0F172A]'
+              }`}
+            >
+              <span>{item.label}</span>
+              {item.active && (
+                <span className="absolute bottom-0 left-3 right-3 h-[2px] bg-[#FF5C00] rounded-t-full" />
+              )}
+            </Link>
+          ))}
+        </nav>
 
-        {/* Right: Language Switcher & Auth Controls (outside liquidity) */}
         <div className="flex items-center gap-2.5 shrink-0">
           <LanguageSwitcher compact />
           {isAuthenticated && user ? (
             <div className="flex items-center gap-2.5">
               <div className="text-right">
-                <span className="text-[13px] font-semibold text-[#0A0A0C] block leading-tight whitespace-nowrap">{user.name}</span>
+                <span className="text-[13px] font-semibold text-[#0F172A] block leading-tight whitespace-nowrap">
+                  {user.name}
+                </span>
                 <span className="text-[10px] font-mono text-[#FF5C00] uppercase tracking-wider block">
                   {t(`login.roles.${user.role}`, { defaultValue: user.role.replace('_', ' ') })}
                 </span>
               </div>
-              <SpecularButton
+              <button
                 type="button"
-                size="sm"
-                radius={9999}
-                tint="#FFFFFF"
-                tintOpacity={0.84}
-                blur={8}
-                textColor="#1E293B"
-                lineColor="#EF4444"
-                baseColor="#E5E7EB"
-                idleIntensity={0.2}
-                glow={0.45}
                 onClick={handleLogout}
-                className="text-[12px] font-medium h-8 px-3 whitespace-nowrap"
+                className="h-8 px-3.5 rounded-lg border border-[#E2E8F0] bg-white hover:bg-red-50 hover:border-red-200 hover:text-red-700 text-[#334155] text-[12px] font-medium whitespace-nowrap cursor-pointer transition-colors"
               >
                 {t('nav.signOut')}
-              </SpecularButton>
+              </button>
             </div>
           ) : (
             !isLogin && (
-              <Link to="/login" className="no-underline">
-                <SpecularButton
-                  size="sm"
-                  radius={9999}
-                  tint="#FF5C00"
-                  tintOpacity={0.94}
-                  textColor="#FFFFFF"
-                  lineColor="#FFD6BE"
-                  baseColor="#E04F00"
-                  className="text-[12px] font-bold uppercase tracking-wider h-9 px-4 whitespace-nowrap"
-                >
-                  <span>{t('nav.signIn')}</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </SpecularButton>
+              <Link
+                to="/login"
+                className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-[#FF5C00] hover:bg-[#E04F00] text-white text-[12px] font-bold uppercase tracking-wider no-underline whitespace-nowrap transition-colors"
+              >
+                <span>{t('nav.signIn')}</span>
+                <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             )
           )}
         </div>
       </div>
 
-      {/* Mobile Header: GlassSurface bar + clean accessible mobile menu drawer */}
-      <div className="md:hidden relative">
-        <GlassSurface
-          width="100%"
-          height={58}
-          borderRadius={20}
-          refraction={false}
-          backgroundOpacity={0.85}
-          saturation={1.15}
-          blur={14}
-          style={{
-            backgroundColor: 'rgba(255, 255, 255, 0.88)',
-            backdropFilter: 'blur(16px)',
-            WebkitBackdropFilter: 'blur(16px)',
+      {/* Mobile Header */}
+      <div className="md:hidden relative px-4 h-14 flex items-center justify-between gap-2">
+        <Link
+          to="/"
+          onClick={(e) => {
+            if (isHome) e.preventDefault();
           }}
-          className="w-full mx-auto"
+          className="flex items-center no-underline shrink-0"
+          aria-label="Sushriq Home"
         >
-          <div className="w-full px-3.5 h-full flex items-center justify-between gap-2">
-            <Link
-              to="/"
-              onClick={(e) => {
-                if (isHome) e.preventDefault();
-              }}
-              className="flex items-center no-underline shrink-0"
-              aria-label="Sushriq Home"
-            >
-              <SushriqLogoAnimated
-                autoPlay={false}
-                playOnClick
-                className="h-8 w-auto"
-              />
-            </Link>
+          <SushriqLogoAnimated
+            autoPlay={false}
+            playOnClick
+            className="h-8 w-auto"
+          />
+        </Link>
 
-            <div className="flex items-center gap-2 min-w-0">
-              {isAuthenticated && user ? (
-                <span className="text-[12px] font-semibold text-[#0A0A0C] truncate max-w-[120px]">
-                  {user.name}
-                </span>
-              ) : null}
+        <div className="flex items-center gap-2 min-w-0">
+          {isAuthenticated && user ? (
+            <span className="text-[12px] font-semibold text-[#0F172A] truncate max-w-[120px]">
+              {user.name}
+            </span>
+          ) : null}
 
-              <button
-                type="button"
-                onClick={() => setMobileMenuOpen((prev) => !prev)}
-                aria-expanded={mobileMenuOpen}
-                aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0A0A0C] text-white text-[12px] font-medium cursor-pointer border-0 shrink-0"
-              >
-                {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
-                <span>{t('nav.menu')}</span>
-              </button>
-            </div>
-          </div>
-        </GlassSurface>
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+            aria-expanded={mobileMenuOpen}
+            aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0F172A] text-white text-[12px] font-medium cursor-pointer border-0 shrink-0"
+          >
+            {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            <span>{t('nav.menu')}</span>
+          </button>
+        </div>
 
         {mobileMenuOpen && (
           <>
             <div
-              className="fixed inset-0 z-40 bg-slate-900/35 backdrop-blur-xs"
+              className="fixed inset-0 top-14 z-40 bg-slate-900/35 backdrop-blur-xs"
               onClick={() => setMobileMenuOpen(false)}
               aria-hidden="true"
             />
-            <div className="absolute left-0 right-0 top-[66px] z-50 rounded-2xl bg-white border border-[#E5E7EB] shadow-2xl p-3 space-y-2 max-h-[calc(100dvh-90px)] overflow-y-auto overscroll-contain">
+            <div className="absolute left-3 right-3 top-[60px] z-50 rounded-2xl bg-white border border-[#E5E7EB] shadow-2xl p-3 space-y-2 max-h-[calc(100dvh-80px)] overflow-y-auto overscroll-contain">
               <nav className="flex flex-col gap-1">
                 {navLinks.map((item) => (
                   <Link
@@ -315,7 +242,7 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
                       }}
                       className={`py-2 px-2 rounded-lg text-[12px] font-medium border cursor-pointer ${
                         i18n.language.startsWith(lang.code)
-                          ? 'bg-[#0A0A0C] text-white border-[#0A0A0C]'
+                          ? 'bg-[#0F172A] text-white border-[#0F172A]'
                           : 'bg-[#F8FAFC] text-[#0F172A] border-[#E5E7EB]'
                       }`}
                     >
