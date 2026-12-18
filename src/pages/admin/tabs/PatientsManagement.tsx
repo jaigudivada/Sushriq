@@ -17,8 +17,20 @@ export const PatientsManagement: React.FC<PatientsManagementProps> = ({
   const [searchResults, setSearchResults] = useState<any[]>([]);
 
   const selectedSession = sessions.find(
-    (s) => s.patientId === selectedPatientId
+    (s) => s.patientId === selectedPatientId || s.patient_id === selectedPatientId
   );
+  const selectedSearchPatient = searchResults.find((p) => p.id === selectedPatientId);
+  const activeSelection =
+    selectedSession ||
+    (selectedSearchPatient
+      ? {
+          patientId: selectedSearchPatient.id,
+          patientName: selectedSearchPatient.name,
+          patientPhone: selectedSearchPatient.phone,
+          opNumber: selectedSearchPatient.opNumber || selectedSearchPatient.op_number,
+          status: 'registered',
+        }
+      : null);
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -75,9 +87,9 @@ export const PatientsManagement: React.FC<PatientsManagementProps> = ({
 
       {/* Right Column: Patient Details Panel */}
       <div>
-        {selectedSession ? (
+        {activeSelection ? (
           <PatientDetailsPanel
-            session={selectedSession}
+            session={activeSelection}
             hospitalId={hospitalId}
           />
         ) : (

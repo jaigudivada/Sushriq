@@ -137,17 +137,20 @@ export const CheckInFlow: React.FC<CheckInFlowProps> = ({
     setError(null);
 
     try {
-      const res = await authApi.registerPatient({
-        name: regName.trim(),
-        phone: phone.trim(),
-        age: parseInt(regAge.trim(), 10) || 28,
-        gender: regGender,
-        bloodGroup: regBloodGroup,
-        allergies: regAllergies ? JSON.stringify(regAllergies.split(',').map((a) => a.trim())) : undefined,
-        emergencyContactName: 'Primary Contact',
-        emergencyContactPhone: phone.trim(),
-        emergencyContactRelation: 'Family',
-      });
+      const res = await authApi.registerPatient(
+        {
+          name: regName.trim(),
+          phone: phone.trim(),
+          age: parseInt(regAge.trim(), 10) || 28,
+          gender: regGender,
+          bloodGroup: regBloodGroup,
+          allergies: regAllergies || undefined,
+          emergencyContactName: 'Primary Contact',
+          emergencyContactPhone: phone.trim(),
+          emergencyContactRelation: 'Family',
+        },
+        { preserveSession: true }
+      );
 
       setCurrentPatient(res.patient);
       setShowRegisterForm(false);
@@ -169,7 +172,9 @@ export const CheckInFlow: React.FC<CheckInFlowProps> = ({
     setError(null);
 
     try {
-      const res = await authApi.verifyOtp(phone.trim() || currentPatient?.phone, otpCode.trim());
+      const res = await authApi.verifyOtp(phone.trim() || currentPatient?.phone, otpCode.trim(), {
+        preserveSession: true,
+      });
       if (res.requiresRegistration) {
         setShowRegisterForm(true);
         setOtpSent(false);

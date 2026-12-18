@@ -8,6 +8,7 @@ import { localDb, LocalUser, LocalPatient, LocalQueueEntry } from './localStorag
 import { cloudDb } from './firestoreDb';
 import { PROCEDURE_PRICING_DATABASE, MEDICINE_PRICE_DATABASE } from './healthcareSolutionsData';
 import { uploadFileToCloudinary } from './cloudinary';
+import { blobStore } from './blobStore';
 import { firebaseAuth } from './firebaseAuth';
 import {
   signInWithEmailAndPassword,
@@ -85,6 +86,7 @@ export const authApi = {
         if (localUser.password && localUser.password !== pass) {
           throw { code: 'INVALID_CREDENTIALS', message: 'Invalid staff email or password.' };
         }
+        await signInAnonymously(firebaseAuth).catch(() => {});
         const { password: _hidden, ...safeUser } = localUser;
         localDb.setSession(safeUser);
         return { user: safeUser };
@@ -105,9 +107,9 @@ export const authApi = {
     };
   },
 
-  async verifyOtp(phone: string, _code: string) {
+  async verifyOtp(phone: string, _code: string, options?: { preserveSession?: boolean }) {
     const clean = phone.replace(/\D/g, '').slice(-10);
-    if (clean === '9876543210') {
+    if (!options?.preserveSession && clean === '9876543210') {
       await signInWithEmailAndPassword(firebaseAuth, 'rahul.mehra@demo.in', 'Patient#Rahul2026!').catch(() => {});
     }
     if (!firebaseAuth.currentUser) {
@@ -123,22 +125,27 @@ export const authApi = {
       return { requiresRegistration: true, phone };
     }
 
-    localDb.setSession(user, patient);
+    if (!options?.preserveSession) {
+      localDb.setSession(user, patient);
+    }
     return { user, patient: normalizePatient(patient), requiresRegistration: false };
   },
 
-  async registerPatient(data: {
-    phone: string;
-    name: string;
-    age: number;
-    gender: string;
-    bloodGroup: string;
-    allergies?: string;
-    chronicConditions?: string;
-    emergencyContactName: string;
-    emergencyContactPhone: string;
-    emergencyContactRelation: string;
-  }) {
+  async registerPatient(
+    data: {
+      phone: string;
+      name: string;
+      age: number;
+      gender: string;
+      bloodGroup: string;
+      allergies?: string;
+      chronicConditions?: string;
+      emergencyContactName: string;
+      emergencyContactPhone: string;
+      emergencyContactRelation: string;
+    },
+    options?: { preserveSession?: boolean }
+  ) {
     if (!firebaseAuth.currentUser) {
       await signInAnonymously(firebaseAuth).catch(async () => {
         await signInWithEmailAndPassword(firebaseAuth, 'rahul.mehra@demo.in', 'Patient#Rahul2026!').catch(() => {});
@@ -191,7 +198,9 @@ export const authApi = {
 
     await cloudDb.addUser(user);
     await cloudDb.addPatient(patient);
-    localDb.setSession(user, patient);
+    if (!options?.preserveSession) {
+      localDb.setSession(user, patient);
+    }
     return { user, patient: normalizePatient(patient) };
   },
 
@@ -946,12 +955,14 @@ export const recordsApi = {
   },
 
   async uploadRecord(formData: FormData) {
-    const id = `rec-${Date.now()}`;
+    const id = `rec-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     const file = formData.get('file') as File | null;
     const patientId = (formData.get('patientId') as string) || 'pat-rahul';
     const docType = (formData.get('documentType') as string) || 'Clinical Document';
-    const title = (formData.get('title') as string) || (file ? file.name.replace(/\.[^/.]+$/, '') : 'Clinical Diagnostic Report');
+    const rawTitle = (formData.get('title') as string) || (file ? file.name.replace(/\.[^/.]+$/, '') : 'Clinical Diagnostic Report');
+    const title = (rawTitle.trim() || 'Clinical Diagnostic Report').slice(0, 480);
     const vitalsRaw = formData.get('vitals') as string | null;
+    const hospitalId = (formData.get('hospitalId') as string) || '';
 
     let vitals: Record<string, any> | undefined;
     if (vitalsRaw) {
@@ -962,9 +973,32 @@ export const recordsApi = {
       }
     }
 
+    const session = localDb.getSession();
+    let hospitalName = (formData.get('hospitalName') as string) || '';
+    if (!hospitalName) {
+      const targetHospId = hospitalId || session?.user?.hospitalId;
+      if (targetHospId) {
+        const hospitals = await cloudDb.getHospitals().catch(() => []);
+        const matchedHosp = hospitals.find((h) => h.id === targetHospId);
+        if (matchedHosp?.name) hospitalName = matchedHosp.name;
+      }
+    }
+    if (!hospitalName) {
+      hospitalName = session?.user?.role === 'patient' ? 'Patient Self-Upload' : 'Apollo Health City';
+    }
+
+    const doctorName =
+      (formData.get('doctorName') as string) ||
+      (session?.user?.role === 'doctor' ? session.user.name : 'Attending Physician');
+
     let fileUrl: string | null = null;
     if (file && file instanceof File) {
       fileUrl = await uploadFileToCloudinary(file, `sushriq_records/${patientId}`);
+      // Firestore documents have a 1MB limit; offload oversized Data URLs to IndexedDB
+      if (fileUrl && fileUrl.startsWith('data:') && fileUrl.length > 700000) {
+        await blobStore.save(id, fileUrl);
+        fileUrl = `idb://${id}`;
+      }
     }
 
     const rec = {
@@ -972,8 +1006,8 @@ export const recordsApi = {
       patientId,
       type: docType,
       title,
-      hospitalName: 'Apollo Health City',
-      doctorName: 'Attending Physician',
+      hospitalName,
+      doctorName,
       ...(vitals ? { vitals } : {}),
       fileUrl,
       filePath: fileUrl,
@@ -982,7 +1016,7 @@ export const recordsApi = {
     };
     await cloudDb.addRecord(rec);
     return {
-      message: fileUrl ? 'Record uploaded to Cloudinary and saved to Firestore.' : 'Record saved to Firestore.',
+      message: fileUrl ? 'Record uploaded and saved.' : 'Record saved.',
       recordId: id,
       fileUrl,
     };
@@ -1217,7 +1251,7 @@ export const consultationApi = {
 
     // Also save directly into the patient's medical history (records collection)
     await cloudDb.addRecord({
-      id: `rec-rx-${Date.now()}`,
+      id: `rec-rx-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       patientId,
       type: 'e-prescription',
       title: `e-Prescription (${rxNumber}): ${data.diagnosis}`,

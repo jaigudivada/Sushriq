@@ -154,7 +154,7 @@ export const PatientRecordViewer: React.FC<PatientRecordViewerProps> = ({ opNumb
                     </span>
                   </div>
 
-                  {rec.fileUrl && (
+                  {(rec.fileUrl || rec.sourceFileUrl) && (
                     <Button
                       size="sm"
                       variant="outline"
@@ -173,19 +173,42 @@ export const PatientRecordViewer: React.FC<PatientRecordViewerProps> = ({ opNumb
                   </div>
                 </div>
 
-                {rec.vitals && (rec.vitals.bloodPressure || rec.vitals.heartRate || rec.vitals.temperature || rec.vitals.spo2) && (
-                  <div className="p-3 bg-canvas rounded border border-border">
-                    <span className="text-11 font-semibold text-muted block mb-1">
-                      Recorded Vitals
-                    </span>
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-12 text-body">
-                      {rec.vitals.bloodPressure && <div>BP: {rec.vitals.bloodPressure}</div>}
-                      {rec.vitals.heartRate && <div>Pulse: {rec.vitals.heartRate} bpm</div>}
-                      {rec.vitals.temperature && <div>Temp: {rec.vitals.temperature}°F</div>}
-                      {rec.vitals.spo2 && <div>SpO2: {rec.vitals.spo2}%</div>}
+                {rec.vitals &&
+                  (rec.vitals.bloodPressure ||
+                    rec.vitals.bp ||
+                    rec.vitals.heartRate ||
+                    rec.vitals.pulse ||
+                    rec.vitals.temperature ||
+                    rec.vitals.temp ||
+                    rec.vitals.spo2 ||
+                    rec.vitals.weight ||
+                    rec.vitals.medicationsSummary ||
+                    rec.vitals.hba1c) && (
+                    <div className="p-3 bg-canvas rounded border border-border space-y-1.5">
+                      <span className="text-11 font-semibold text-muted block">
+                        Clinical Metrics & Vitals
+                      </span>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-12 text-body">
+                        {(rec.vitals.bloodPressure || rec.vitals.bp) && (
+                          <div>BP: {rec.vitals.bloodPressure || rec.vitals.bp}</div>
+                        )}
+                        {(rec.vitals.heartRate || rec.vitals.pulse) && (
+                          <div>Pulse: {rec.vitals.heartRate || rec.vitals.pulse} bpm</div>
+                        )}
+                        {(rec.vitals.temperature || rec.vitals.temp) && (
+                          <div>Temp: {rec.vitals.temperature || rec.vitals.temp}°F</div>
+                        )}
+                        {rec.vitals.spo2 && <div>SpO2: {rec.vitals.spo2}%</div>}
+                        {rec.vitals.weight && <div>Weight: {rec.vitals.weight} kg</div>}
+                        {rec.vitals.hba1c && <div>HbA1c: {rec.vitals.hba1c}</div>}
+                      </div>
+                      {rec.vitals.medicationsSummary && (
+                        <div className="text-12 text-ink pt-1 border-t border-border/60">
+                          <span className="font-semibold">Medications:</span> {rec.vitals.medicationsSummary}
+                        </div>
+                      )}
                     </div>
-                  </div>
-                )}
+                  )}
               </div>
             ))
           )}
@@ -201,8 +224,9 @@ export const PatientRecordViewer: React.FC<PatientRecordViewerProps> = ({ opNumb
         >
           <div className="space-y-4">
             <EmbeddedDocumentViewer
-              fileUrl={viewingRecord.fileUrl}
-              fileName={viewingRecord.fileName || 'Clinical Document'}
+              primaryUrl={viewingRecord.fileUrl || viewingRecord.sourceFileUrl}
+              docTypeLabel={viewingRecord.fileName || viewingRecord.title || 'Clinical Document'}
+              hospitalName={viewingRecord.hospitalName}
             />
             <div className="flex justify-end">
               <Button size="sm" variant="secondary" onClick={() => setViewingRecord(null)}>

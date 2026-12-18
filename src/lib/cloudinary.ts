@@ -60,7 +60,40 @@ function readAsDataUrlFallback(
   reject: (err: Error) => void
 ) {
   const reader = new FileReader();
-  reader.onload = () => resolve(reader.result as string);
+  reader.onload = () => {
+    const rawDataUrl = reader.result as string;
+    // Compress oversized images so they fit comfortably in Firestore (< 1MB)
+    if (file.type.startsWith('image/') && rawDataUrl.length > 600000 && typeof document !== 'undefined') {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const maxDim = 1400;
+          let { width, height } = img;
+          if (width > maxDim || height > maxDim) {
+            const ratio = Math.min(maxDim / width, maxDim / height);
+            width = Math.round(width * ratio);
+            height = Math.round(height * ratio);
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          if (ctx) {
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', 0.78));
+            return;
+          }
+        } catch {
+          // fall through to raw Data URL
+        }
+        resolve(rawDataUrl);
+      };
+      img.onerror = () => resolve(rawDataUrl);
+      img.src = rawDataUrl;
+      return;
+    }
+    resolve(rawDataUrl);
+  };
   reader.onerror = () => reject(new Error(`Could not read file ${file.name}`));
   reader.readAsDataURL(file);
 }

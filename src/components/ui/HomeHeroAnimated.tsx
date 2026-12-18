@@ -111,9 +111,7 @@ export const HomeHeroAnimated: React.FC<HomeHeroAnimatedProps> = ({
 
     const ctx = gsap.context(() => {
       const logo = svg.querySelector('#hero-center-logo');
-      const logoHeart = svg.querySelector('#hero-logo-heart');
       const orbitRing = svg.querySelector('#hero-orbit-ring');
-      const orbitDots = svg.querySelectorAll('.hero-orbit-dot');
       const featureEls = FEATURE_CLOCK_RING.map((f) => svg.querySelector(`#${f.id}`));
 
       if (prefersReducedMotion) {
@@ -155,19 +153,7 @@ export const HomeHeroAnimated: React.FC<HomeHeroAnimatedProps> = ({
       // Coordinated GSAP reconstruction timeline
       const tl = gsap.timeline({
         onComplete: () => {
-          // Subtle living pulse on the center heart
-          if (logoHeart) {
-            gsap.to(logoHeart, {
-              scale: 1.07,
-              duration: 1.1,
-              repeat: -1,
-              yoyo: true,
-              ease: 'sine.inOut',
-              transformOrigin: '1660px 792px',
-            });
-          }
-
-          // Clock-seconds-hand discrete revolution around the center logo
+          // Clock-seconds-hand discrete revolution around the center logo (slow & smooth)
           let step = 0;
           const total = FEATURE_CLOCK_RING.length;
 
@@ -183,31 +169,15 @@ export const HomeHeroAnimated: React.FC<HomeHeroAnimatedProps> = ({
               gsap.to(el, {
                 x: targetSlot.cx - feature.cx,
                 y: targetSlot.cy - feature.cy,
-                duration: 0.36,
-                ease: 'back.out(1.35)',
+                duration: 0.22,
+                ease: 'back.out(1.5)',
                 overwrite: 'auto',
                 force3D: true,
               });
             });
-
-            // Subtle synchronized tick pulse on the 6 connector dots
-            if (orbitDots.length > 0) {
-              gsap.fromTo(
-                orbitDots,
-                { scale: 1 },
-                {
-                  scale: 1.16,
-                  duration: 0.16,
-                  yoyo: true,
-                  repeat: 1,
-                  ease: 'power2.out',
-                  transformOrigin: 'center center',
-                }
-              );
-            }
           };
 
-          intervalId = window.setInterval(tickClock, 1250);
+          intervalId = window.setInterval(tickClock, 1000);
         },
       });
 
@@ -257,7 +227,7 @@ export const HomeHeroAnimated: React.FC<HomeHeroAnimatedProps> = ({
     <svg
       ref={svgRef}
       xmlns="http://www.w3.org/2000/svg"
-      viewBox={HOME_HERO_DATA.viewBox}
+      viewBox="690 140 1690 1730"
       className={className}
       role="img"
       aria-label="Sushriq healthcare ecosystem: Appointments, Blood Bank, Medicine Prices, Ambulance, Procedure Prices, and Medical History"

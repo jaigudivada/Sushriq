@@ -97,12 +97,13 @@ export async function executePatientUploadPipeline(
 export async function executeReceptionUploadPipeline(
   params: ReceptionRecordUploadParams
 ): Promise<void> {
-  const { patientId, files, documentType, vitals, onProgress } = params;
+  const { hospitalId, patientId, files, documentType, vitals, onProgress } = params;
 
   if (!files || files.length === 0) {
     // If only vitals without file
     const formData = new FormData();
     formData.append('patientId', patientId);
+    if (hospitalId) formData.append('hospitalId', hospitalId);
     formData.append('documentType', documentType);
     formData.append('title', `Vital Signs Intake Entry`);
     if (vitals) {
@@ -139,6 +140,7 @@ export async function executeReceptionUploadPipeline(
     const formData = new FormData();
     formData.append('file', file);
     formData.append('patientId', patientId);
+    if (hospitalId) formData.append('hospitalId', hospitalId);
     formData.append('documentType', documentType);
     formData.append('title', `${file.name.replace(/\.[^/.]+$/, '')}`);
     if (vitals && i === 0) {

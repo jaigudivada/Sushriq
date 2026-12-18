@@ -11,6 +11,7 @@ import {
   where,
   onSnapshot,
 } from 'firebase/firestore';
+import { signInAnonymously } from 'firebase/auth';
 import { firestoreDb, firebaseAuth } from './firebaseAuth';
 import {
   localDb,
@@ -40,6 +41,29 @@ function sanitizeId(raw: string): string {
 
 function hasFirebaseAuth(): boolean {
   return Boolean(firebaseAuth.currentUser);
+}
+
+let authReadyPromise: Promise<boolean> | null = null;
+async function ensureFirebaseAuth(): Promise<boolean> {
+  if (firebaseAuth.currentUser) return true;
+  if (!authReadyPromise) {
+    authReadyPromise = (async () => {
+      try {
+        if (typeof (firebaseAuth as any).authStateReady === 'function') {
+          await (firebaseAuth as any).authStateReady();
+        }
+        if (!firebaseAuth.currentUser && localDb.getSession()?.user) {
+          await signInAnonymously(firebaseAuth).catch(() => {});
+        }
+      } catch {
+        // ignore
+      } finally {
+        authReadyPromise = null;
+      }
+      return Boolean(firebaseAuth.currentUser);
+    })();
+  }
+  return authReadyPromise;
 }
 
 /**
@@ -399,24 +423,42 @@ export const cloudDb = {
 
   // Records
   async getRecords(patientId?: string): Promise<LocalRecord[]> {
-    if (!hasFirebaseAuth()) return localDb.getRecords(patientId);
+    const localList = localDb.getRecords(patientId);
+    const authed = await ensureFirebaseAuth();
+    if (!authed) return localList;
     try {
       await ensureSeeded();
       const q = patientId
         ? query(collection(firestoreDb, 'records'), where('patientId', '==', patientId))
         : collection(firestoreDb, 'records');
       const snap = await getDocs(q);
-      const list = snap.docs.map((d) => d.data() as LocalRecord);
-      return list.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+      const cloudList = snap.docs.map((d) => d.data() as LocalRecord);
+
+      // Merge any locally-stored records not yet present in Firestore
+      const mergedMap = new Map<string, LocalRecord>();
+      for (const r of localList) {
+        if (r?.id) mergedMap.set(r.id, r);
+      }
+      for (const r of cloudList) {
+        if (r?.id) mergedMap.set(r.id, r);
+      }
+      return Array.from(mergedMap.values()).sort((a, b) =>
+        (b.createdAt || '').localeCompare(a.createdAt || '')
+      );
     } catch {
-      return localDb.getRecords(patientId);
+      return localList;
     }
   },
 
   async addRecord(record: LocalRecord): Promise<void> {
     localDb.addRecord(record);
-    if (!hasFirebaseAuth()) return;
-    await setDoc(doc(firestoreDb, 'records', sanitizeId(record.id)), record);
+    const authed = await ensureFirebaseAuth();
+    if (!authed) return;
+    try {
+      await setDoc(doc(firestoreDb, 'records', sanitizeId(record.id)), record);
+    } catch (err) {
+      console.warn('[Firestore] addRecord failed (kept in local storage):', err);
+    }
   },
 
   // Prescriptions

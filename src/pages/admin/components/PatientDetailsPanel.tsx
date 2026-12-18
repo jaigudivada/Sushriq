@@ -1,6 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '../../../components/ui/Card';
+import { Button } from '../../../components/ui/Button';
+import { RecordDetailPanel } from '../../../components/patient/RecordDetailPanel';
 import { patientApi } from '../../../lib/api';
+import { Eye, FileText } from 'lucide-react';
 
 interface PatientDetailsPanelProps {
   session: any;
@@ -12,6 +15,7 @@ export const PatientDetailsPanel: React.FC<PatientDetailsPanelProps> = ({
 }) => {
   const [patient, setPatient] = useState<any | null>(null);
   const [loading, setLoading] = useState(false);
+  const [selectedRecord, setSelectedRecord] = useState<any | null>(null);
 
   const patientId = session?.patientId || session?.patient_id;
 
@@ -92,7 +96,54 @@ export const PatientDetailsPanel: React.FC<PatientDetailsPanelProps> = ({
             </p>
           </div>
         )}
+
+        <div className="space-y-2 pt-2 border-t border-[#E8ECF3]">
+          <div className="flex items-center justify-between">
+            <span className="font-bold text-[#0F172A] flex items-center gap-1.5">
+              <FileText className="w-3.5 h-3.5 text-[#2563EB]" />
+              Stored Medical Records ({patient?.records?.length || 0})
+            </span>
+          </div>
+
+          {!patient?.records || patient.records.length === 0 ? (
+            <p className="text-[#64748B] text-[11px] py-2">
+              No clinical records stored for this patient yet.
+            </p>
+          ) : (
+            <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+              {patient.records.map((rec: any) => (
+                <div
+                  key={rec.id}
+                  className="p-2.5 bg-[#F8FAFC] border border-[#E8ECF3] rounded-lg flex items-center justify-between gap-2"
+                >
+                  <div className="min-w-0">
+                    <div className="font-semibold text-[#0F172A] truncate">{rec.title}</div>
+                    <div className="text-[11px] text-[#64748B] capitalize">
+                      {(rec.type || 'record').replace(/_/g, ' ')}
+                      {rec.createdAt ? ` · ${new Date(rec.createdAt).toLocaleDateString()}` : ''}
+                    </div>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setSelectedRecord(rec)}
+                    className="text-[11px] shrink-0 flex items-center gap-1"
+                  >
+                    <Eye className="w-3 h-3" /> View
+                  </Button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       </CardContent>
+
+      {selectedRecord && (
+        <RecordDetailPanel
+          record={selectedRecord}
+          onClose={() => setSelectedRecord(null)}
+        />
+      )}
     </Card>
   );
 };

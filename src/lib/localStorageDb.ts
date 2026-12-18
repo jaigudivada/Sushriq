@@ -562,7 +562,12 @@ class LocalStorageDatabase {
 
   public addUser(user: LocalUser) {
     const users = this.getUsers();
-    users.push(user);
+    const idx = users.findIndex((u) => u.id === user.id);
+    if (idx >= 0) {
+      users[idx] = { ...users[idx], ...user };
+    } else {
+      users.push(user);
+    }
     this.setItem('users', users);
   }
 
@@ -636,7 +641,12 @@ class LocalStorageDatabase {
 
   public addPatient(patient: LocalPatient) {
     const patients = this.getPatients();
-    patients.push(patient);
+    const idx = patients.findIndex((p) => p.id === patient.id);
+    if (idx >= 0) {
+      patients[idx] = { ...patients[idx], ...patient };
+    } else {
+      patients.push(patient);
+    }
     this.setItem('patients', patients);
   }
 
@@ -716,8 +726,25 @@ class LocalStorageDatabase {
 
   public addRecord(record: LocalRecord) {
     const records = this.getRecords();
-    records.unshift(record);
-    this.setItem('records', records);
+    const idx = records.findIndex((r) => r.id === record.id);
+    if (idx >= 0) {
+      records[idx] = { ...records[idx], ...record };
+    } else {
+      records.unshift(record);
+    }
+    if (!this.isBrowser()) return;
+    try {
+      window.localStorage.setItem('sushriq_records', JSON.stringify(records));
+    } catch {
+      // Quota exceeded: strip oversized inline data URLs so record metadata still persists
+      const compact = records.map((r) => {
+        if (r.fileUrl && r.fileUrl.startsWith('data:') && r.fileUrl.length > 100000) {
+          return { ...r, fileUrl: `idb://${r.id}`, filePath: `idb://${r.id}` };
+        }
+        return r;
+      });
+      this.setItem('records', compact);
+    }
   }
 
   // Prescriptions

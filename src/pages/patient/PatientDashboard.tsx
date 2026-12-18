@@ -349,14 +349,39 @@ export default function PatientDashboard() {
                     <span>{rec.createdAt ? formatDate(rec.createdAt, i18n.language) : ''}</span>
                   </div>
 
-                  {rec.vitals && (rec.vitals.bloodPressure || rec.vitals.heartRate || rec.vitals.temperature || rec.vitals.spo2) && (
-                    <div className="p-2.5 bg-[#F8FAFC] rounded-lg border border-[#E8ECF3] text-12 text-[#1E293B] grid grid-cols-2 sm:grid-cols-4 gap-2">
-                      {rec.vitals.bloodPressure && <div>BP: {rec.vitals.bloodPressure}</div>}
-                      {rec.vitals.heartRate && <div>Pulse: {rec.vitals.heartRate} bpm</div>}
-                      {rec.vitals.temperature && <div>Temp: {rec.vitals.temperature}°F</div>}
-                      {rec.vitals.spo2 && <div>SpO2: {rec.vitals.spo2}%</div>}
-                    </div>
-                  )}
+                  {rec.vitals &&
+                    (rec.vitals.bloodPressure ||
+                      rec.vitals.bp ||
+                      rec.vitals.heartRate ||
+                      rec.vitals.pulse ||
+                      rec.vitals.temperature ||
+                      rec.vitals.temp ||
+                      rec.vitals.spo2 ||
+                      rec.vitals.weight ||
+                      rec.vitals.medicationsSummary ||
+                      rec.vitals.hba1c) && (
+                      <div className="p-2.5 bg-[#F8FAFC] rounded-lg border border-[#E8ECF3] text-12 text-[#1E293B] space-y-1">
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                          {(rec.vitals.bloodPressure || rec.vitals.bp) && (
+                            <div>BP: {rec.vitals.bloodPressure || rec.vitals.bp}</div>
+                          )}
+                          {(rec.vitals.heartRate || rec.vitals.pulse) && (
+                            <div>Pulse: {rec.vitals.heartRate || rec.vitals.pulse} bpm</div>
+                          )}
+                          {(rec.vitals.temperature || rec.vitals.temp) && (
+                            <div>Temp: {rec.vitals.temperature || rec.vitals.temp}°F</div>
+                          )}
+                          {rec.vitals.spo2 && <div>SpO2: {rec.vitals.spo2}%</div>}
+                          {rec.vitals.weight && <div>Weight: {rec.vitals.weight} kg</div>}
+                          {rec.vitals.hba1c && <div>HbA1c: {rec.vitals.hba1c}</div>}
+                        </div>
+                        {rec.vitals.medicationsSummary && (
+                          <div className="text-[11.5px] text-[#0F172A] pt-1 border-t border-[#E8ECF3]">
+                            <span className="font-semibold">Medications:</span> {rec.vitals.medicationsSummary}
+                          </div>
+                        )}
+                      </div>
+                    )}
                 </div>
               ))}
             </Card>
