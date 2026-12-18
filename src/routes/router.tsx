@@ -25,7 +25,6 @@ import AmbulanceProviderDashboard from '../pages/ambulance/AmbulanceProviderDash
 import { RequireAuth } from '../components/auth/RequireAuth';
 import { useAuth } from '../context/AuthContext';
 import { SushriqAssistant } from '../components/assistant/SushriqAssistant';
-import Plasma from '../components/ui/Plasma';
 import { PreloaderProvider } from '../components/layout/Preloader';
 
 function ScrollToTop() {
@@ -55,23 +54,8 @@ export default function AppRoutes() {
       <ScrollToTop />
       <div
         aria-hidden="true"
-        className="fixed inset-0 z-0 pointer-events-none overflow-hidden bg-[#FCFCFD]"
-      >
-        <Plasma
-          color="#FF5C00"
-          lightMode={true}
-          opacity={0.44}
-          brightness={1.2}
-          speed={0.65}
-          scale={1.08}
-          softness={0.78}
-          shine={0.75}
-          fade={0.12}
-          quality={0.28}
-          dpr={1}
-          mouseInteractive={true}
-        />
-      </div>
+        className="fixed inset-0 z-0 pointer-events-none bg-[#FCFCFD]"
+      />
       <div className="relative z-10 min-h-screen">
       <Routes>
       {/* Public Pages */}
