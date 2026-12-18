@@ -13,10 +13,10 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ hideDesktopVisual = fa
 
   return (
     <section className="pt-6 pb-8 sm:pt-14 sm:pb-16">
-      <div className={hideDesktopVisual ? 'space-y-6 text-center lg:text-left' : 'max-w-[1320px] mx-auto px-4 sm:px-6'}>
-        <div className={hideDesktopVisual ? 'space-y-6' : 'grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-6 items-center'}>
+      <div className={hideDesktopVisual ? 'space-y-6 text-center lg:text-left' : 'max-w-[1220px] mx-auto px-4 sm:px-6'}>
+        <div className={hideDesktopVisual ? 'space-y-6' : 'grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-8 items-center'}>
           {/* Headline, copy, CTAs, and trust line */}
-          <div className={`${hideDesktopVisual ? '' : 'lg:col-span-5'} space-y-6 text-center lg:text-left`}>
+          <div className={`${hideDesktopVisual ? '' : 'lg:col-span-6'} space-y-6 text-center lg:text-left`}>
             <h1 className="text-3xl sm:text-[42px] sm:leading-[50px] font-semibold text-[#0F172A] -tracking-[0.015em]">
               {t('hero.title')}
             </h1>
@@ -65,8 +65,8 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ hideDesktopVisual = fa
           </div>
 
           {/* Mobile/tablet/desktop SVG visual */}
-          <div className={`${hideDesktopVisual ? 'lg:hidden' : 'lg:col-span-7'} flex items-center justify-center pt-4 lg:pt-0`}>
-            <div className="w-full max-w-[640px] lg:max-w-[780px]">
+          <div className={`${hideDesktopVisual ? 'lg:hidden' : 'lg:col-span-6'} flex items-center justify-center pt-4 lg:pt-0`}>
+            <div className="w-full max-w-[460px] sm:max-w-[520px] lg:max-w-[560px]">
               <HomeHeroAnimated className="w-full h-auto drop-shadow-sm" />
             </div>
           </div>
