@@ -115,13 +115,13 @@ export const SushriqAssistant: React.FC = () => {
         ];
 
   return (
-    <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 font-sans">
+    <div className="font-sans">
       {!isOpen ? (
         <button
           type="button"
           onClick={() => setIsOpen(true)}
           aria-label={t('assistant.buttonLabel')}
-          className="w-12 h-12 p-0 sm:w-auto sm:h-11 sm:pl-2.5 sm:pr-5 rounded-full bg-[#0A0A0C] hover:bg-[#1E293B] text-white text-[13px] font-medium border border-white/15 cursor-pointer shadow-lg shadow-black/15 inline-flex items-center justify-center sm:gap-2 transition-transform hover:scale-[1.02]"
+          className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 w-12 h-12 p-0 sm:w-auto sm:h-11 sm:pl-2.5 sm:pr-5 rounded-full bg-[#0A0A0C] hover:bg-[#1E293B] text-white text-[13px] font-medium border border-white/15 cursor-pointer shadow-lg shadow-black/15 inline-flex items-center justify-center sm:gap-2 transition-transform hover:scale-[1.02]"
         >
           <span className="pointer-events-none inline-flex items-center justify-center">
             <BotAvatar type="hexagon" state="working" size={32} shading="plastic" theme="dark" />
@@ -129,7 +129,7 @@ export const SushriqAssistant: React.FC = () => {
           <span className="hidden sm:inline">{t('assistant.buttonLabel')}</span>
         </button>
       ) : (
-        <div className="w-[calc(100vw-2rem)] sm:w-[380px] h-[72dvh] sm:h-[72vh] max-h-[520px] bg-white border border-[#E5E7EB] rounded-2xl flex flex-col overflow-hidden shadow-xl overscroll-contain">
+        <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 w-[calc(100vw-2rem)] sm:w-[380px] h-[72dvh] sm:h-[72vh] max-h-[520px] bg-white border border-[#E5E7EB] rounded-2xl flex flex-col overflow-hidden shadow-xl overscroll-contain">
           <div className="px-4 py-3 border-b border-[#E5E7EB] flex items-center justify-between bg-white touch-none">
             <div className="flex items-center gap-2.5">
               <BotAvatar

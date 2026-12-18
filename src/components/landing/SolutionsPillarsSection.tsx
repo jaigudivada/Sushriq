@@ -59,7 +59,7 @@ export const SolutionsPillarsSection: React.FC<{ compactContainer?: boolean }> =
           <h2 className="section-title text-xl sm:text-[22px] font-semibold text-[#0F172A]">
             {t('solutions.heading')}
           </h2>
-          <p className="text-[15px] leading-6 text-[#1E293B]">
+          <p className="text-[16px] leading-6 text-[#334155]">
             {t('solutions.subheading')}
           </p>
         </div>
@@ -72,7 +72,7 @@ export const SolutionsPillarsSection: React.FC<{ compactContainer?: boolean }> =
                 <h3 className="card-title text-[17px] font-semibold text-[#0F172A]">
                   {pillar.title}
                 </h3>
-                <p className="text-[14px] leading-6 text-[#1E293B]">
+                <p className="text-[15px] leading-6 text-[#334155]">
                   {pillar.description}
                 </p>
               </div>
@@ -80,7 +80,7 @@ export const SolutionsPillarsSection: React.FC<{ compactContainer?: boolean }> =
                 <div className="pt-1">
                   <Link
                     to={pillar.linkTo}
-                    className="inline-flex items-center text-[14px] font-medium text-[#2563EB] hover:text-[#1D4ED8] no-underline"
+                    className="inline-flex items-center text-[14px] font-semibold text-[#FF5C00] hover:text-[#E04F00] no-underline"
                   >
                     {pillar.ctaText} &rarr;
                   </Link>

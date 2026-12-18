@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, Building2, Clock, ShieldCheck, Stethoscope, Video, Activity, HeartHandshake } from 'lucide-react';
+import { ArrowRight, Building2, Video } from 'lucide-react';
 import { doctorApi } from '../../lib/api';
 
 interface SpecialistPreview {
@@ -98,15 +98,15 @@ export const SpecialistsShowcaseSection: React.FC = () => {
   }, [doctors, selectedSpecialty]);
 
   return (
-    <section className="bg-[#FBF7F2] border-y border-[#EFE6DA]">
-      <div className="max-w-[1220px] mx-auto px-4 sm:px-6 py-12 sm:py-16 space-y-8">
+    <section className="bg-[#F8FAFC] border-y border-[#E5E7EB]">
+      <div className="max-w-[1120px] mx-auto px-4 sm:px-6 py-12 sm:py-14 space-y-8">
         {/* Section Header + Filter */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1 text-left">
-            <h2 className="text-[24px] sm:text-[30px] font-bold text-[#0B2A4A] tracking-tight">
+            <h2 className="text-[22px] sm:text-[26px] font-bold text-[#0F172A] tracking-tight">
               Our Top Specialists
             </h2>
-            <p className="text-[14px] text-[#475569]">
+            <p className="text-[15px] text-[#334155]">
               Connect with verified metro super-specialists from any city via encrypted video.
             </p>
           </div>
@@ -116,7 +116,7 @@ export const SpecialistsShowcaseSection: React.FC = () => {
               aria-label="Filter specialists by specialty"
               value={selectedSpecialty}
               onChange={(e) => setSelectedSpecialty(e.target.value)}
-              className="h-10 px-3.5 rounded-lg border border-[#CBD5E1] bg-white text-[13px] font-medium text-[#0F172A] focus:outline-none focus:border-[#0B4F93]"
+              className="h-10 px-3.5 rounded-lg border border-[#CBD5E1] bg-white text-[13px] font-medium text-[#0F172A] focus:outline-none focus:border-[#FF5C00]"
             >
               {specialties.map((s) => (
                 <option key={s} value={s}>
@@ -127,7 +127,7 @@ export const SpecialistsShowcaseSection: React.FC = () => {
 
             <Link
               to="/live-consulting"
-              className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#FF5C00] hover:text-[#E04F00] no-underline"
+              className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-[#FF5C00] hover:text-[#E04F00] no-underline"
             >
               <span>View All Doctors</span>
               <ArrowRight className="w-4 h-4" />
@@ -149,23 +149,23 @@ export const SpecialistsShowcaseSection: React.FC = () => {
             return (
               <div
                 key={doc.id}
-                className="bg-white rounded-2xl border border-[#E2E8F0] p-5 flex flex-col justify-between gap-4 shadow-xs hover:shadow-md transition-shadow text-left relative"
+                className="bg-white rounded-xl border border-[#E5E7EB] p-5 flex flex-col justify-between gap-4 shadow-xs text-left"
               >
                 <div className="space-y-3">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#334155] text-white truncate max-w-[175px]">
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[12px] font-medium bg-[#F1F5F9] text-[#0F172A] truncate max-w-[175px]">
                       {doc.specialty}
                     </span>
                     <span
-                      className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${
+                      className={`inline-flex items-center gap-1.5 text-[12px] font-medium px-2 py-0.5 rounded-full shrink-0 ${
                         doc.isOnline
-                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                          : 'bg-slate-100 text-slate-500 border border-slate-200'
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : 'bg-slate-100 text-[#64748B]'
                       }`}
                     >
                       <span
                         className={`w-1.5 h-1.5 rounded-full ${
-                          doc.isOnline ? 'bg-emerald-600' : 'bg-slate-400'
+                          doc.isOnline ? 'bg-emerald-600' : 'bg-[#64748B]'
                         }`}
                       />
                       {doc.isOnline ? 'Online' : 'Offline'}
@@ -173,26 +173,26 @@ export const SpecialistsShowcaseSection: React.FC = () => {
                   </div>
 
                   <div className="flex items-start gap-3">
-                    <div className="w-14 h-14 rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] text-[#0B4F93] font-bold text-[16px] flex items-center justify-center shrink-0">
+                    <div className="w-12 h-12 rounded-xl bg-[#FFF4ED] border border-[#FFD8C2] text-[#FF5C00] font-bold text-[15px] flex items-center justify-center shrink-0">
                       {initials}
                     </div>
                     <div className="min-w-0">
-                      <h3 className="text-[15px] font-bold text-[#0B2A4A] leading-snug">
+                      <h3 className="text-[15px] font-semibold text-[#0F172A] leading-snug">
                         {doc.name}
                       </h3>
-                      <p className="text-[12px] text-[#475569] mt-0.5 line-clamp-2">
+                      <p className="text-[13px] text-[#334155] mt-0.5 line-clamp-2">
                         {doc.qualifications}
                       </p>
-                      <p className="text-[12px] font-medium text-[#0F172A] mt-1">
+                      <p className="text-[12px] font-medium text-[#64748B] mt-1">
                         {doc.yearsExp}+ Years Experience
                       </p>
                     </div>
                   </div>
                 </div>
 
-                <div className="space-y-3 pt-2 border-t border-[#F1F5F9]">
-                  <div className="flex items-center gap-1.5 text-[12px] text-[#475569]">
-                    <Building2 className="w-3.5 h-3.5 text-[#0B4F93] shrink-0" />
+                <div className="space-y-3 pt-3 border-t border-[#F1F5F9]">
+                  <div className="flex items-center gap-1.5 text-[13px] text-[#334155]">
+                    <Building2 className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
                     <span className="truncate">
                       {doc.hospitalAffiliation}, {doc.city}
                     </span>
@@ -202,14 +202,14 @@ export const SpecialistsShowcaseSection: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => navigate('/live-consulting')}
-                      className="h-9 px-2.5 rounded-lg border border-[#0B4F93] text-[#0B4F93] hover:bg-[#EFF6FF] text-[12px] font-semibold cursor-pointer bg-white transition-colors"
+                      className="h-9 px-2.5 rounded-lg border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-[#0F172A] text-[13px] font-medium cursor-pointer transition-colors"
                     >
                       ₹{doc.consultFee} Fee
                     </button>
                     <button
                       type="button"
                       onClick={() => navigate('/live-consulting')}
-                      className="h-9 px-2.5 rounded-lg bg-[#0B4F93] hover:bg-[#083B70] text-white text-[12px] font-semibold cursor-pointer border-0 inline-flex items-center justify-center gap-1.5 transition-colors"
+                      className="h-9 px-2.5 rounded-lg bg-[#FF5C00] hover:bg-[#E04F00] text-white text-[13px] font-semibold cursor-pointer border-0 inline-flex items-center justify-center gap-1.5 transition-colors"
                     >
                       <Video className="w-3.5 h-3.5" />
                       <span>Consult</span>
@@ -219,43 +219,6 @@ export const SpecialistsShowcaseSection: React.FC = () => {
               </div>
             );
           })}
-        </div>
-      </div>
-
-      {/* Deep-Blue Impact Metrics Strip */}
-      <div className="bg-[#0B4F93] text-white">
-        <div className="max-w-[1220px] mx-auto px-4 sm:px-6 py-8 sm:py-10 grid grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8 text-center">
-          <div className="space-y-1">
-            <ShieldCheck className="w-6 h-6 mx-auto text-[#FF8A47]" />
-            <div className="text-[24px] sm:text-[30px] font-extrabold tracking-tight">NPPA</div>
-            <div className="text-[11px] sm:text-[12px] uppercase tracking-wider text-blue-100 font-medium">
-              Fair-Price Bill Auditing
-            </div>
-          </div>
-
-          <div className="space-y-1">
-            <Clock className="w-6 h-6 mx-auto text-[#FF8A47]" />
-            <div className="text-[24px] sm:text-[30px] font-extrabold tracking-tight">&lt; 15 min</div>
-            <div className="text-[11px] sm:text-[12px] uppercase tracking-wider text-blue-100 font-medium">
-              Tele-Specialist Connect
-            </div>
-          </div>
-
-          <div className="space-y-1">
-            <Activity className="w-6 h-6 mx-auto text-[#FF8A47]" />
-            <div className="text-[24px] sm:text-[30px] font-extrabold tracking-tight">70–91%</div>
-            <div className="text-[11px] sm:text-[12px] uppercase tracking-wider text-blue-100 font-medium">
-              Generic Medicine Savings
-            </div>
-          </div>
-
-          <div className="space-y-1">
-            <HeartHandshake className="w-6 h-6 mx-auto text-[#FF8A47]" />
-            <div className="text-[24px] sm:text-[30px] font-extrabold tracking-tight">24/7</div>
-            <div className="text-[11px] sm:text-[12px] uppercase tracking-wider text-blue-100 font-medium">
-              Blood Bank &amp; Ambulance
-            </div>
-          </div>
         </div>
       </div>
     </section>

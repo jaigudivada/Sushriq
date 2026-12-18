@@ -72,7 +72,7 @@ export default function LandingPage() {
       <AppHeader />
       <main className="flex-1 w-full">
         <HeroSection />
-        <div className="home-reveal-section pt-6">
+        <div className="home-reveal-section">
           <SpecialistsShowcaseSection />
         </div>
         <div className="home-reveal-section">
