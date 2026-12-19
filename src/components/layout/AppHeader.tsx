@@ -92,7 +92,7 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
   return (
     <header className="sticky top-0 z-40 w-full bg-white border-b border-[#E5E7EB]">
       {/* Desktop Header: Clean, lightweight, zero-distortion single bar */}
-      <div className="hidden md:flex max-w-[1260px] mx-auto px-4 sm:px-6 h-16 items-center justify-between gap-4">
+      <div className="hidden lg:flex max-w-[1260px] mx-auto px-4 sm:px-6 h-16 items-center justify-between gap-4">
         <Link
           to="/"
           onClick={(e) => {
@@ -161,8 +161,8 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
         </div>
       </div>
 
-      {/* Mobile Header */}
-      <div className="md:hidden relative px-4 h-14 flex items-center justify-between gap-2">
+      {/* Mobile / Tablet Header */}
+      <div className="lg:hidden relative px-4 h-14 flex items-center justify-between gap-2">
         <Link
           to="/"
           onClick={(e) => {
