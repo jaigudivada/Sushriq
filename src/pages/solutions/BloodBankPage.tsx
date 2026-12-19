@@ -103,7 +103,7 @@ export default function BloodBankPage() {
       if (user?.id) {
         const myDonor = donorList.find((d) => d.userId === user.id);
         if (myDonor) {
-          setDonorCity(myDonor.city);
+          if (myDonor.city) setDonorCity(myDonor.city);
           setDonorBloodGroup(myDonor.bloodGroup);
           setDonorPhone(myDonor.phone);
           setDonorAvailable(myDonor.isAvailable);
@@ -234,8 +234,8 @@ export default function BloodBankPage() {
         d.userId !== user?.id
     );
     return filtered.sort((a, b) => {
-      const aSameCity = a.city === selectedCity ? 0 : 1;
-      const bSameCity = b.city === selectedCity ? 0 : 1;
+      const aSameCity = selectedCity && a.city && a.city.toLowerCase() === selectedCity.toLowerCase() ? 0 : 1;
+      const bSameCity = selectedCity && b.city && b.city.toLowerCase() === selectedCity.toLowerCase() ? 0 : 1;
       return aSameCity - bSameCity;
     });
   }, [donors, selectedBloodGroup, selectedCity, user?.id]);
@@ -728,7 +728,7 @@ export default function BloodBankPage() {
                             </span>
                           </div>
                           <div className="text-[12px] text-[#1E293B] flex flex-wrap items-center gap-2">
-                            <span>{donor.city}</span>
+                            <span>{donor.city || 'Location not specified'}</span>
                             <span>&middot;</span>
                             <span className="text-emerald-700 font-medium">Available to donate</span>
                             {donor.lastDonatedDate && (

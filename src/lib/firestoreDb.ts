@@ -742,7 +742,7 @@ export const cloudDb = {
             userId: p.userId || p.id,
             name: p.name,
             bloodGroup: (p.bloodGroup as any) || 'O+',
-            city: 'Bengaluru',
+            city: '',
             phone: p.phone || '',
             isAvailable: true,
             updatedAt: '2026-12-01T00:00:00.000Z',
