@@ -357,24 +357,24 @@ export const BillAuditorSection: React.FC<BillAuditorSectionProps> = ({
                 return (
                   <React.Fragment key={step.id}>
                     <div
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors ${
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[12px] font-medium border transition-colors ${
                         st === 'done'
-                          ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                          ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
                           : st === 'active'
-                          ? 'bg-[#FFF3EC] border-[#FF5C00]/40 text-[#C2410C]'
+                          ? 'bg-[#FFF7ED] border-[#FF5C00]/40 text-[#C2410C]'
                           : 'bg-white border-[#E2E8F0] text-[#64748B]'
                       }`}
                     >
                       {st === 'done' ? (
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
                       ) : st === 'active' && busy ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin text-[#FF5C00] shrink-0" />
                       ) : (
                         <span
-                          className={`w-4 h-4 rounded-full text-[10px] inline-flex items-center justify-center font-semibold shrink-0 ${
+                          className={`w-4 h-4 rounded-full text-[11px] inline-flex items-center justify-center font-semibold shrink-0 ${
                             st === 'active'
                               ? 'bg-[#FF5C00] text-white'
-                              : 'bg-[#E2E8F0] text-[#475569]'
+                              : 'bg-[#E2E8F0] text-[#334155]'
                           }`}
                         >
                           {idx + 1}
@@ -389,8 +389,8 @@ export const BillAuditorSection: React.FC<BillAuditorSectionProps> = ({
                 );
               })}
             </div>
-            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#64748B]">
-              <span className="font-medium text-[#475569]">Benchmarks checked:</span>
+            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-[#64748B]">
+              <span className="font-medium text-[#334155]">Benchmarks checked:</span>
               <span>NPPA ceiling prices</span>
               <span>&middot; CGHS &amp; PM-JAY eligible beneficiary rates</span>
               <span>&middot; Procedure itemized rates</span>
@@ -398,7 +398,7 @@ export const BillAuditorSection: React.FC<BillAuditorSectionProps> = ({
             </div>
           </div>
 
-          <p className="text-[11px] text-[#64748B] bg-[#F8FAFC] border border-[#E8ECF3] px-3 py-1.5 rounded-md">
+          <p className="text-[12px] text-[#64748B] bg-[#F8FAFC] border border-[#E8ECF3] px-3 py-1.5 rounded-md">
             Privacy notice: Uploaded bills are not stored unless you save them to your profile. Under free-tier terms, uploaded data may be processed externally — use sample or synthetic bills only for demos.
           </p>
 
@@ -522,36 +522,38 @@ export const BillAuditorSection: React.FC<BillAuditorSectionProps> = ({
                 </div>
               </div>
 
-              {/* Audit Item Filter & Sort Bar */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
-                <div className="flex flex-wrap items-center gap-1.5">
+              {/* Audit Item Filter & Sort Bar (left-aligned above ledger) */}
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter audited bill items">
                   {([
                     { id: 'all', label: `All (${audit.items.length})` },
                     { id: 'flagged', label: `Overcharged (${audit.totals.flaggedCount})` },
                     { id: 'ok', label: `Within ref (${audit.totals.okCount})` },
                     { id: 'no_reference', label: `No ref (${audit.totals.unmatchedCount})` },
-                  ] as Array<{ id: AuditFilterStatus; label: string }>).map((tab) => (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => setItemStatusFilter(tab.id)}
-                      className={`px-2.5 py-1 rounded-md text-[12px] font-medium border cursor-pointer transition-colors ${
-                        itemStatusFilter === tab.id
-                          ? tab.id === 'flagged'
-                            ? 'bg-red-50 border-red-300 text-red-800'
-                            : 'bg-[#EFF4FF] border-[#2563EB] text-[#2563EB]'
-                          : 'bg-white border-[#E2E8F0] text-[#475569] hover:bg-[#F8FAFC]'
-                      }`}
-                    >
-                      {tab.label}
-                    </button>
-                  ))}
+                  ] as Array<{ id: AuditFilterStatus; label: string }>).map((tab) => {
+                    const active = itemStatusFilter === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setItemStatusFilter(tab.id)}
+                        className={`px-2.5 py-1 rounded-full text-[12px] font-medium border cursor-pointer transition-colors ${
+                          active
+                            ? 'bg-[#FF5C00] border-[#FF5C00] text-white'
+                            : 'bg-white border-[#E2E8F0] text-[#334155] hover:bg-[#F8FAFC]'
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    );
+                  })}
                 </div>
                 <select
                   aria-label="Sort audited bill items"
                   value={itemSortBy}
                   onChange={(e) => setItemSortBy(e.target.value as AuditSortOption)}
-                  className="h-8 px-2.5 text-[12px] rounded-md border border-[#E2E8F0] bg-white text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20"
+                  className="h-8 px-2.5 text-[12px] rounded-md border border-[#E2E8F0] bg-white text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#FF5C00]/20"
                 >
                   <option value="default">Sort: Bill order</option>
                   <option value="overcharge_desc">Sort: Highest overcharge (₹)</option>

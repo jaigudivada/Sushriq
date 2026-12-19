@@ -165,8 +165,8 @@ export default function ProcedurePricingPage() {
         {/* Page Header */}
         <PageHeader title={t('pricing.title')} subtitle={t('pricing.subtitle')} />
 
-        {/* Search + Procedure Sort Row */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left">
+        {/* Search + Procedure Sort Row (left-aligned vertical flow) */}
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3 text-left">
           <div className="relative flex-1 max-w-xl">
             <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#334155]" />
             <input
@@ -174,7 +174,7 @@ export default function ProcedurePricingPage() {
               placeholder={t('pricing.searchPlaceholder')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full h-11 pl-10 pr-4 text-[14px] rounded-lg border border-[#E8ECF3] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB] bg-white transition-colors"
+              className="w-full h-11 pl-10 pr-4 text-[14px] rounded-lg border border-[#E8ECF3] focus:outline-none focus:ring-2 focus:ring-[#FF5C00]/20 focus:border-[#FF5C00] bg-white transition-colors"
             />
           </div>
           <div className="flex items-center gap-2 shrink-0">
@@ -183,7 +183,7 @@ export default function ProcedurePricingPage() {
               aria-label="Sort procedures"
               value={procedureSort}
               onChange={(e) => setProcedureSort(e.target.value as ProcedureSortOption)}
-              className="h-11 px-3 text-[13px] rounded-lg border border-[#E8ECF3] bg-white text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20"
+              className="h-11 px-3 text-[13px] rounded-lg border border-[#E8ECF3] bg-white text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#FF5C00]/20"
             >
               <option value="default">Sort: Featured order</option>
               <option value="price_asc">Lowest benchmark first</option>
@@ -231,7 +231,7 @@ export default function ProcedurePricingPage() {
                       onClick={() => handleSelectProcedure(proc)}
                       className={`p-4 cursor-pointer transition-colors ${
                         isSelected
-                          ? 'bg-white/60 border-l-2 border-l-[#2563EB]'
+                          ? 'bg-[#FFF7ED]/70 border-l-2 border-l-[#FF5C00]'
                           : 'hover:bg-white/40 border-l-2 border-l-transparent'
                       }`}
                     >
@@ -264,13 +264,13 @@ export default function ProcedurePricingPage() {
           {/* Right Column: Detail Panel */}
           <div className="lg:col-span-7 space-y-6">
             <Card className="p-5 sm:p-6 space-y-6">
-              {/* Procedure Header */}
-              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-4 border-b border-[#E8ECF3]">
+              {/* Procedure Header + Tightly Grouped Price Focal Strip */}
+              <div className="space-y-4 pb-4 border-b border-[#E8ECF3]">
                 <div className="space-y-1">
                   <h2 className="text-[20px] font-semibold text-[#0F172A]">
                     {selectedProcedure.name}
                   </h2>
-                  <p className="text-[14px] text-[#1E293B] max-w-md">
+                  <p className="text-[14px] text-[#334155] max-w-2xl">
                     {selectedProcedure.description}
                   </p>
                   <p className="text-[12px] text-[#64748B]">
@@ -280,40 +280,42 @@ export default function ProcedurePricingPage() {
                   </p>
                 </div>
 
-                <div className="text-left sm:text-right shrink-0">
-                  <span className="text-[13px] text-[#334155] block">Estimated total</span>
-                  <span className="text-[24px] font-semibold text-[#0F172A] block font-mono">
-                    ₹{adjustedCost.toLocaleString('en-IN')}
-                  </span>
-                  {costDeltaVsBase !== 0 ? (
-                    <span
-                      className={`text-[12px] font-medium block ${
-                        costDeltaVsBase < 0 ? 'text-emerald-700' : 'text-amber-700'
-                      }`}
-                    >
-                      {costDeltaVsBase < 0 ? 'Saves ' : '+'}₹
-                      {Math.abs(costDeltaVsBase).toLocaleString('en-IN')} vs ₹
-                      {detailedBreakdown.baseTotal.toLocaleString('en-IN')} benchmark
+                <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1.5 p-3.5 rounded-lg bg-[#F8FAFC] border border-[#E8ECF3]">
+                  <div>
+                    <span className="text-[12px] text-[#64748B] block">Estimated total</span>
+                    <span className="text-[24px] font-semibold text-[#0F172A] font-mono">
+                      ₹{adjustedCost.toLocaleString('en-IN')}
                     </span>
-                  ) : (
-                    <span className="text-[12px] text-[#334155] block">
-                      Matches fair benchmark
+                  </div>
+                  <div className="space-y-0.5 text-[12px]">
+                    {costDeltaVsBase !== 0 ? (
+                      <span
+                        className={`font-medium block ${
+                          costDeltaVsBase < 0 ? 'text-emerald-700' : 'text-amber-700'
+                        }`}
+                      >
+                        {costDeltaVsBase < 0 ? 'Saves ' : '+'}₹
+                        {Math.abs(costDeltaVsBase).toLocaleString('en-IN')} vs ₹
+                        {detailedBreakdown.baseTotal.toLocaleString('en-IN')} benchmark
+                      </span>
+                    ) : (
+                      <span className="text-[#334155] block">Matches fair benchmark</span>
+                    )}
+                    <span className="text-[#64748B] block">
+                      Statutory cap: ₹{selectedProcedure.nationalUpperLimitCapINR.toLocaleString('en-IN')}
                     </span>
-                  )}
-                  <span className="text-[12px] text-[#64748B] block">
-                    Statutory cap: ₹{selectedProcedure.nationalUpperLimitCapINR.toLocaleString('en-IN')}
-                  </span>
+                  </div>
                 </div>
               </div>
 
               {/* Room Type Selector & Budget Filter */}
               <div className="space-y-3">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="space-y-0.5">
                   <span className="text-[14px] font-medium text-[#0F172A] flex items-center gap-1.5">
                     <BedDouble className="w-4 h-4 text-[#334155]" />
                     Select room type by budget
                   </span>
-                  <span className="text-[12px] text-[#475569]">
+                  <span className="text-[12px] text-[#64748B] block">
                     {detailedBreakdown.stayDays > 0
                       ? `Calculated for ${detailedBreakdown.stayDays} ${
                           detailedBreakdown.stayDays === 1 ? 'day' : 'days'
@@ -323,13 +325,14 @@ export default function ProcedurePricingPage() {
                 </div>
 
                 {/* Budget Filter Pills */}
-                <div className="flex flex-wrap items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter rooms by daily budget">
                   {ROOM_BUDGET_FILTERS.map((bf) => {
                     const active = roomBudgetFilter === bf.id;
                     return (
                       <button
                         key={bf.id}
                         type="button"
+                        aria-pressed={active}
                         onClick={() => setRoomBudgetFilter(bf.id)}
                         className={`px-2.5 py-1 rounded-full text-[12px] font-medium border transition-colors cursor-pointer ${
                           active
@@ -352,28 +355,23 @@ export default function ProcedurePricingPage() {
                       <button
                         key={room.id}
                         type="button"
+                        aria-pressed={isSelected}
                         onClick={() => setSelectedRoomId(room.id)}
                         className={`p-3 rounded-lg border text-left transition-colors cursor-pointer space-y-1 ${
                           isSelected
-                            ? 'border-[#2563EB] bg-[#EFF4FF]'
+                            ? 'border-[#FF5C00] bg-[#FFF7ED]'
                             : 'border-[#E8ECF3] bg-white hover:bg-[#F8FAFC]'
                         }`}
                       >
                         <div className="flex items-start justify-between gap-1">
                           <span
                             className={`text-[13px] font-semibold leading-tight ${
-                              isSelected ? 'text-[#1D4ED8]' : 'text-[#0F172A]'
+                              isSelected ? 'text-[#C2410C]' : 'text-[#0F172A]'
                             }`}
                           >
                             {room.label}
                           </span>
-                          <span
-                            className={`text-[10px] font-medium px-1.5 py-0.5 rounded shrink-0 ${
-                              room.ratePerDay === 0
-                                ? 'bg-emerald-50 text-emerald-700'
-                                : 'bg-slate-100 text-slate-700'
-                            }`}
-                          >
+                          <span className="text-[12px] font-medium px-1.5 py-0.5 rounded bg-slate-100 text-[#334155] shrink-0">
                             {room.badge}
                           </span>
                         </div>
@@ -382,7 +380,7 @@ export default function ProcedurePricingPage() {
                             ? '₹0/day'
                             : `₹${room.ratePerDay.toLocaleString('en-IN')}/day`}
                         </div>
-                        <div className="text-[11px] text-[#64748B]">
+                        <div className="text-[12px] text-[#64748B]">
                           {detailedBreakdown.stayDays > 0
                             ? `Stay total: ₹${roomTotal.toLocaleString('en-IN')}`
                             : 'Not billed for outpatient'}
@@ -395,43 +393,44 @@ export default function ProcedurePricingPage() {
 
               {/* Expanded 14-Row Standardized Itemized Breakdown */}
               <div className="space-y-3 pt-2 border-t border-[#E8ECF3]">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <span className="text-[14px] font-medium text-[#0F172A]">
-                    Standardized itemized breakdown ({displayedBreakdownRows.length} of{' '}
-                    {detailedBreakdown.rows.length} items)
-                  </span>
+                <span className="text-[14px] font-medium text-[#0F172A] block">
+                  Standardized itemized breakdown ({displayedBreakdownRows.length} of{' '}
+                  {detailedBreakdown.rows.length} items)
+                </span>
+
+                {/* Left-aligned Category Filter Pills + Sort */}
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter itemized breakdown by category">
+                    {BREAKDOWN_CATEGORIES.map((cat) => {
+                      const active = breakdownCategory === cat;
+                      return (
+                        <button
+                          key={cat}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => setBreakdownCategory(cat)}
+                          className={`px-2.5 py-1 rounded-full text-[12px] font-medium border transition-colors cursor-pointer ${
+                            active
+                              ? 'bg-[#FF5C00] border-[#FF5C00] text-white'
+                              : 'bg-white border-[#E2E8F0] text-[#334155] hover:bg-[#F8FAFC]'
+                          }`}
+                        >
+                          {cat}
+                        </button>
+                      );
+                    })}
+                  </div>
                   <select
                     aria-label="Sort itemized breakdown"
                     value={breakdownSort}
                     onChange={(e) => setBreakdownSort(e.target.value as BreakdownSortOption)}
-                    className="h-8 px-2.5 text-[12px] rounded-md border border-[#E2E8F0] bg-white text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20"
+                    className="h-8 px-2.5 text-[12px] rounded-md border border-[#E2E8F0] bg-white text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#FF5C00]/20"
                   >
                     <option value="default">Sort: Standard order</option>
                     <option value="amount_asc">Amount: Low → High (₹)</option>
                     <option value="amount_desc">Amount: High → Low (₹)</option>
                     <option value="name_asc">Name: A → Z</option>
                   </select>
-                </div>
-
-                {/* Category Filter Pills for Breakdown Items */}
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {BREAKDOWN_CATEGORIES.map((cat) => {
-                    const active = breakdownCategory === cat;
-                    return (
-                      <button
-                        key={cat}
-                        type="button"
-                        onClick={() => setBreakdownCategory(cat)}
-                        className={`px-2.5 py-1 rounded-md text-[12px] font-medium border transition-colors cursor-pointer ${
-                          active
-                            ? 'bg-[#EFF4FF] border-[#2563EB] text-[#1D4ED8]'
-                            : 'bg-white border-[#E2E8F0] text-[#475569] hover:bg-[#F8FAFC]'
-                        }`}
-                      >
-                        {cat}
-                      </button>
-                    );
-                  })}
                 </div>
 
                 <div className="border-t border-[#E8ECF3] divide-y divide-[#E8ECF3]">
@@ -442,19 +441,19 @@ export default function ProcedurePricingPage() {
                       <div
                         key={row.id}
                         className={`py-2.5 flex items-start justify-between gap-3 text-[13px] ${
-                          row.isRoomRent ? 'bg-[#EFF4FF]/40 -mx-2 px-2 rounded' : ''
+                          row.isRoomRent ? 'bg-[#FFF7ED]/70 -mx-2 px-2 rounded' : ''
                         }`}
                       >
                         <div className="min-w-0 space-y-0.5">
                           <div className="text-[#0F172A] font-medium flex flex-wrap items-center gap-1.5">
                             <span>{row.label}</span>
                             {row.note && (
-                              <span className="text-[11px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded font-normal">
+                              <span className="text-[12px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded font-normal">
                                 {row.note}
                               </span>
                             )}
                           </div>
-                          <div className="text-[11px] text-[#64748B]">
+                          <div className="text-[12px] text-[#64748B]">
                             {row.category}
                             {row.detail ? ` · ${row.detail}` : ''}
                           </div>
@@ -463,7 +462,7 @@ export default function ProcedurePricingPage() {
                           <span className="text-[#0F172A] font-mono font-medium block">
                             ₹{row.amount.toLocaleString('en-IN')}
                           </span>
-                          <span className="text-[11px] text-[#64748B] font-mono">{pctShare}%</span>
+                          <span className="text-[12px] text-[#64748B] font-mono">{pctShare}%</span>
                         </div>
                       </div>
                     );
@@ -489,40 +488,38 @@ export default function ProcedurePricingPage() {
                 </div>
               </div>
 
-              {/* Hospital Comparison Filter & Sort Controls */}
+              {/* Hospital Comparison Filter & Sort Controls (left-aligned above list) */}
               <div className="space-y-3 pt-2 border-t border-[#E8ECF3]">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <span className="text-[14px] font-medium text-[#0F172A] flex items-center gap-1.5">
-                    <Building2 className="w-4 h-4 text-[#334155]" />
-                    Hospital comparison
-                  </span>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <select
-                      aria-label="Filter hospitals by city"
-                      value={activeCityFilter}
-                      onChange={(e) => setHospitalCityFilter(e.target.value)}
-                      className="h-8 px-2.5 text-[12px] rounded-md border border-[#E2E8F0] bg-white text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20"
-                    >
-                      {availableCities.map((city) => (
-                        <option key={city} value={city}>
-                          {city === 'All' ? 'All cities' : city}
-                        </option>
-                      ))}
-                    </select>
-                    <select
-                      aria-label="Sort hospitals"
-                      value={hospitalSort}
-                      onChange={(e) => setHospitalSort(e.target.value as HospitalSortOption)}
-                      className="h-8 px-2.5 text-[12px] rounded-md border border-[#E2E8F0] bg-white text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20"
-                    >
-                      <option value="price_asc">Price: Low → High</option>
-                      <option value="price_desc">Price: High → Low</option>
-                      <option value="name_asc">Hospital: A → Z</option>
-                    </select>
-                  </div>
+                <span className="text-[14px] font-medium text-[#0F172A] flex items-center gap-1.5">
+                  <Building2 className="w-4 h-4 text-[#334155]" />
+                  Hospital comparison
+                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    aria-label="Filter hospitals by city"
+                    value={activeCityFilter}
+                    onChange={(e) => setHospitalCityFilter(e.target.value)}
+                    className="h-8 px-2.5 text-[12px] rounded-md border border-[#E2E8F0] bg-white text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#FF5C00]/20"
+                  >
+                    {availableCities.map((city) => (
+                      <option key={city} value={city}>
+                        {city === 'All' ? 'All cities' : city}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    aria-label="Sort hospitals"
+                    value={hospitalSort}
+                    onChange={(e) => setHospitalSort(e.target.value as HospitalSortOption)}
+                    className="h-8 px-2.5 text-[12px] rounded-md border border-[#E2E8F0] bg-white text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#FF5C00]/20"
+                  >
+                    <option value="price_asc">Price: Low → High</option>
+                    <option value="price_desc">Price: High → Low</option>
+                    <option value="name_asc">Hospital: A → Z</option>
+                  </select>
                 </div>
 
-                {/* Collected Hospital Prices */}
+                {/* Collected Hospital Prices (Scannable Multi-Line Cards) */}
                 {sortedWebRows.length > 0 && (
                   <div className="space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -530,7 +527,7 @@ export default function ProcedurePricingPage() {
                         Published hospital packages ({sortedWebRows.length})
                       </span>
                       {(collectedPrices as { updatedAt?: string }).updatedAt && (
-                        <span className="text-[11px] text-[#475569]">
+                        <span className="text-[12px] text-[#64748B]">
                           Updated {(collectedPrices as { updatedAt?: string }).updatedAt?.slice(0, 10)}
                         </span>
                       )}
@@ -546,45 +543,41 @@ export default function ProcedurePricingPage() {
                         return (
                           <div
                             key={`${row.hospitalName}-${idx}`}
-                            className="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[13px]"
+                            className="p-3.5 grid grid-cols-1 sm:grid-cols-12 gap-2 items-start sm:items-center text-[13px]"
                           >
-                            <div className="space-y-0.5">
-                              <div>
-                                <span className="font-medium text-[#0F172A]">
-                                  {row.hospitalName}
-                                </span>
-                                <span className="text-[#334155] ml-2">({row.city})</span>
-                              </div>
-                              <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#64748B]">
+                            <div className="sm:col-span-7 space-y-1">
+                              <div className="font-medium text-[#0F172A]">{row.hospitalName}</div>
+                              <div className="text-[12px] text-[#334155]">{row.city}</div>
+                              <div className="flex flex-wrap items-center gap-3 text-[12px] text-[#64748B]">
                                 <span>Checked {row.checkedAt.slice(0, 10)}</span>
                                 {row.sourceUrl.startsWith('https://') && (
                                   <a
                                     href={row.sourceUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="text-[#2563EB] hover:underline font-medium"
+                                    className="text-[#1D4ED8] hover:underline font-medium"
                                   >
                                     Verify on source
                                   </a>
                                 )}
                               </div>
                             </div>
-                            <div className="sm:text-right shrink-0">
-                              <span className="font-medium font-mono text-[#0F172A] block sm:inline">
+                            <div className="sm:col-span-5 sm:text-right space-y-0.5">
+                              <div className="font-semibold font-mono text-[15px] text-[#0F172A]">
                                 ₹{row.price.toLocaleString('en-IN')}
-                              </span>
-                              <span
-                                className={`sm:ml-2 text-[12px] whitespace-nowrap ${
+                              </div>
+                              <div
+                                className={`text-[12px] font-medium ${
                                   isHigh
-                                    ? 'text-amber-600'
+                                    ? 'text-amber-700'
                                     : isLow
-                                    ? 'text-emerald-600'
+                                    ? 'text-emerald-700'
                                     : 'text-[#334155]'
                                 }`}
                               >
                                 {pctDiff > 0 ? '+' : ''}
                                 {pctDiff}% vs benchmark
-                              </span>
+                              </div>
                             </div>
                           </div>
                         );
@@ -593,13 +586,13 @@ export default function ProcedurePricingPage() {
                   </div>
                 )}
 
-                {/* Hospital Tier Comparison */}
+                {/* Hospital Tier Comparison (Scannable Multi-Line Cards) */}
                 <div className="space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-[13px] font-medium text-[#0F172A]">
                       Hospital tier comparison ({sortedTierRows.length})
                     </span>
-                    <span className="text-[11px] text-[#475569]">Estimated range</span>
+                    <span className="text-[12px] text-[#64748B]">Estimated range</span>
                   </div>
 
                   {sortedTierRows.length === 0 ? (
@@ -620,20 +613,16 @@ export default function ProcedurePricingPage() {
                         return (
                           <div
                             key={idx}
-                            className="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[13px]"
+                            className="p-3.5 grid grid-cols-1 sm:grid-cols-12 gap-2 items-start sm:items-center text-[13px]"
                           >
-                            <div className="space-y-0.5">
-                              <div>
-                                <span className="font-medium text-[#0F172A]">
-                                  {tier.hospitalName}
-                                </span>
-                                <span className="text-[#334155] ml-2">
-                                  ({tier.tierName} &middot; {tier.city})
-                                </span>
+                            <div className="sm:col-span-7 space-y-1">
+                              <div className="font-medium text-[#0F172A]">{tier.hospitalName}</div>
+                              <div className="text-[12px] text-[#334155]">
+                                {tier.tierName} &middot; {tier.city}
                               </div>
                               {(tierCheckedAt ||
                                 (tierSourceUrl && tierSourceUrl.startsWith('https://'))) && (
-                                <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#64748B]">
+                                <div className="flex flex-wrap items-center gap-3 text-[12px] text-[#64748B]">
                                   {tierCheckedAt && (
                                     <span>Checked {tierCheckedAt.slice(0, 10)}</span>
                                   )}
@@ -642,7 +631,7 @@ export default function ProcedurePricingPage() {
                                       href={tierSourceUrl}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      className="text-[#2563EB] hover:underline font-medium"
+                                      className="text-[#1D4ED8] hover:underline font-medium"
                                     >
                                       Verify on source
                                     </a>
@@ -650,22 +639,22 @@ export default function ProcedurePricingPage() {
                                 </div>
                               )}
                             </div>
-                            <div className="sm:text-right shrink-0">
-                              <span className="font-medium font-mono text-[#0F172A] block sm:inline">
+                            <div className="sm:col-span-5 sm:text-right space-y-0.5">
+                              <div className="font-semibold font-mono text-[15px] text-[#0F172A]">
                                 ₹{tier.estimatedCost.toLocaleString('en-IN')}
-                              </span>
-                              <span
-                                className={`sm:ml-2 text-[12px] whitespace-nowrap ${
+                              </div>
+                              <div
+                                className={`text-[12px] font-medium ${
                                   isHigh
-                                    ? 'text-amber-600'
+                                    ? 'text-amber-700'
                                     : isLow
-                                    ? 'text-emerald-600'
+                                    ? 'text-emerald-700'
                                     : 'text-[#334155]'
                                 }`}
                               >
                                 {pctDiff > 0 ? '+' : ''}
                                 {pctDiff}% vs benchmark
-                              </span>
+                              </div>
                             </div>
                           </div>
                         );
@@ -797,7 +786,7 @@ export default function ProcedurePricingPage() {
           </div>
         </Dialog>
 
-        <p className="text-[11px] text-[#64748B] text-center pt-1">
+        <p className="text-[12px] text-[#64748B] text-center pt-1">
           Prices shown are estimates and may vary. Please verify directly with the hospital.
         </p>
       </div>
