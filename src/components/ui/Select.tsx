@@ -35,7 +35,7 @@ export const Select: React.FC<SelectProps> = ({
       onChange={(val) => onChange(val)}
       placeholder={placeholder}
       className={className}
-      size={size}
+      size={size as 'sm' | 'md' | 'lg'}
       disabled={disabled}
       ariaLabel={ariaLabel}
       fullWidth

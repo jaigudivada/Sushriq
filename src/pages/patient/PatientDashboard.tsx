@@ -44,7 +44,7 @@ export default function PatientDashboard() {
         setPatient(p);
         const [sess, recs] = await Promise.all([
           queueApi.getActiveSession().catch(() => null),
-          recordsApi.getPatientRecords(p.id || p.user_id).catch(() => []),
+          recordsApi.getPatientRecords(p.id || p.userId).catch(() => []),
         ]);
         setActiveSession(sess);
         setRecords(recs);

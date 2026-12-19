@@ -1,0 +1,31 @@
+prescription_id,prescribed_brand,expected_generic_product_code,reviewed_by,reviewed_on
+RX-01,Augmentin 625 Duo Tablet,PMBJP-39,pending_pharmacy_faculty,2026-12-19
+RX-02,Azithral 500 Tablet,PMBJP-72,pending_pharmacy_faculty,2026-12-19
+RX-03,Allegra-M Tablet,PMBJP-2121,pending_pharmacy_faculty,2026-12-19
+RX-04,Amoxyclav 625 Tablet,PMBJP-39,pending_pharmacy_faculty,2026-12-19
+RX-05,Azee 500 Tablet,PMBJP-72,pending_pharmacy_faculty,2026-12-19
+RX-06,Atarax 25mg Tablet,PMBJP-1662,pending_pharmacy_faculty,2026-12-19
+RX-07,Aciloc 150 Tablet,PMBJP-217,pending_pharmacy_faculty,2026-12-19
+RX-08,Arkamin Tablet,PMBJP-268,pending_pharmacy_faculty,2026-12-19
+RX-09,Avomine Tablet,PMBJP-485,pending_pharmacy_faculty,2026-12-19
+RX-10,Allegra 180mg Tablet,PMBJP-247,pending_pharmacy_faculty,2026-12-19
+RX-11,Albendazole 400mg Tablet,PMBJP-1236,pending_pharmacy_faculty,2026-12-19
+RX-12,Alprax 0.25 Tablet,PMBJP-313,pending_pharmacy_faculty,2026-12-19
+RX-13,Ativan 2mg Tablet,PMBJP-949,pending_pharmacy_faculty,2026-12-19
+RX-14,Almox 500 Capsule,PMBJP-45,pending_pharmacy_faculty,2026-12-19
+RX-15,Aldactone Tablet,PMBJP-449,pending_pharmacy_faculty,2026-12-19
+RX-16,Amlokind-AT Tablet,PMBJP-263,pending_pharmacy_faculty,2026-12-19
+RX-17,Axcer  90mg Tablet,PMBJP-1819,pending_pharmacy_faculty,2026-12-19
+RX-18,Ativan 1mg Tablet,PMBJP-948,pending_pharmacy_faculty,2026-12-19
+RX-19,Aldigesic P 100mg/325mg Tablet,PMBJP-1,pending_pharmacy_faculty,2026-12-19
+RX-20,Alprax 0.5mg Tablet,PMBJP-314,pending_pharmacy_faculty,2026-12-19
+RX-21,AB Phylline Capsule,PMBJP-541,pending_pharmacy_faculty,2026-12-19
+RX-22,Azicip 500 Tablet,PMBJP-72,pending_pharmacy_faculty,2026-12-19
+RX-23,Aldigesic-SP Tablet,PMBJP-1,pending_pharmacy_faculty,2026-12-19
+RX-24,Acemiz Plus Tablet,PMBJP-1,pending_pharmacy_faculty,2026-12-19
+RX-25,Ascoril LS Syrup,NONE,pending_pharmacy_faculty,2026-12-19
+RX-26,Allegra 120mg Tablet,NONE,pending_pharmacy_faculty,2026-12-19
+RX-27,Avil 25 Tablet,NONE,pending_pharmacy_faculty,2026-12-19
+RX-28,Ascoril D Plus Syrup Sugar Free,NONE,pending_pharmacy_faculty,2026-12-19
+RX-29,Alex Syrup,NONE,pending_pharmacy_faculty,2026-12-19
+RX-30,Anovate Cream,NONE,pending_pharmacy_faculty,2026-12-19

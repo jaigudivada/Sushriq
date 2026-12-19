@@ -476,6 +476,7 @@ function Slot({
   active: boolean;
   rise: number;
   sink: number;
+  key?: number | string;
 }) {
   const [shown, setShown] = useState(char);
   if (char && char !== shown) setShown(char);

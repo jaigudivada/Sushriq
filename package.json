@@ -11,10 +11,17 @@
     "preview": "vite preview",
     "server": "tsx server/index.ts",
     "seed": "tsx server/seed.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "node scripts/lintCheck.mjs",
+    "validate:data": "tsx scripts/validateData.ts",
+    "import:reference": "tsx scripts/importReference.ts",
+    "eval:bills": "tsx scripts/eval-bills.ts",
+    "eval:substitution": "tsx scripts/eval-substitution.ts",
     "test:smoke": "tsx test/smoke.ts",
     "test:grounding": "tsx scripts/testGrounding.ts",
     "collect:prices": "tsx scripts/collectPrices.ts",
-    "test:prices": "tsx test/priceVerification.test.ts"
+    "test:prices": "tsx test/priceVerification.test.ts",
+    "test:reference": "tsx test/billAndSubstitution.test.ts"
   },
   "dependencies": {
     "@hugeicons/core-free-icons": "^4.5.0",
@@ -36,6 +43,7 @@
     "matter-js": "^0.20.0",
     "motion": "^15.0.2",
     "multer": "^1.4.5-lts.1",
+    "pdf-parse": "^2.4.5",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-i18next": "^18.0.3",
@@ -56,6 +64,7 @@
     "concurrently": "^9.1.2",
     "tailwindcss": "^4.1.1",
     "tsx": "^4.23.15",
+    "typescript": "^7.1.2",
     "vite": "^8.3.0"
   }
 }

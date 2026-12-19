@@ -243,6 +243,8 @@ export const cloudDb = {
     const created: LocalDoctor = {
       id: `doc-${user.id}`,
       userId: user.id,
+      email: user.email || '',
+      hospitalId: user.hospitalId || '',
       name: user.name,
       specialty: 'General Medicine',
       qualifications: 'MBBS, MD',

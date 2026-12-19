@@ -54,7 +54,7 @@ export const PatientUploadModal: React.FC<PatientUploadModalProps> = ({
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
-      const filesArray = Array.from(e.target.files);
+      const filesArray: File[] = Array.from(e.target.files);
       const validFiles: File[] = [];
       let validationErr: string | null = null;
 

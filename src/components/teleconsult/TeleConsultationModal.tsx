@@ -337,7 +337,7 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
       lastAppliedOfferSdp = offerData.sdp;
 
       await mediaReadyPromise;
-      if (!isMounted || pc.signalingState === 'closed') return;
+      if (!isMounted || (pc.signalingState as string) === 'closed') return;
       try {
         await pc.setRemoteDescription(new RTCSessionDescription(offerData));
         await flushPendingCandidates();
@@ -365,7 +365,7 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
       if (role !== 'patient' || !answerData?.sdp || !isMounted || pc.signalingState === 'closed') return;
       if (answerData.sdp === lastAppliedAnswerSdp) return;
       await offerSentPromise;
-      if (!isMounted || pc.signalingState === 'closed') return;
+      if (!isMounted || (pc.signalingState as string) === 'closed') return;
       if (pc.signalingState !== 'have-local-offer') return;
       lastAppliedAnswerSdp = answerData.sdp;
       try {

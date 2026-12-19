@@ -19,6 +19,7 @@ import { catalogRouter } from './routes/catalogRoutes.js';
 import { emergencyServicesRouter } from './routes/emergencyServicesRoutes.js';
 import { adminUsersRouter } from './routes/adminUsersRoutes.js';
 import { aiRouter } from './routes/aiRoutes.js';
+import { referenceRouter } from './routes/referenceRoutes.js';
 import { initWebSocketServer } from './ws.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -70,6 +71,7 @@ app.use('/api/consultations', consultationRouter);
 app.use('/api/catalog', catalogRouter);
 app.use('/api/admin/users', adminUsersRouter);
 app.use('/api/ai', aiRouter);
+app.use('/api/reference', referenceRouter);
 app.use('/api', emergencyServicesRouter);
 
 // Health Check

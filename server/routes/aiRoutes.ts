@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import { db } from '../db.js';
 import { AuthenticatedRequest, requireAuth } from '../middleware/auth.js';
+import { extractBillCore } from '../../api/ai/extract-bill.js';
+import { extractPrescriptionCore } from '../../api/ai/extract-prescription.js';
 
 export const aiRouter = Router();
 
@@ -159,4 +161,25 @@ aiRouter.post('/chat', requireAuth, async (req: AuthenticatedRequest, res) => {
   }
 
   return res.status(502).json({ error: { code: 'AI_UPSTREAM_ERROR', message: 'AI response unavailable.' } });
+});
+
+// Rate-limited bill & prescription extraction (no user identifiers sent to Gemini, no file logging)
+aiRouter.post('/extract-bill', async (req, res) => {
+  const ip = (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() || req.socket?.remoteAddress || 'unknown';
+  if (checkRateLimit(`bill:${ip}`)) {
+    return res.status(429).json({ error: 'Too many bill uploads. Please wait a minute and try again.' });
+  }
+  const { mimeType, base64Data } = req.body || {};
+  const result = await extractBillCore(mimeType, base64Data);
+  return res.status(result.status).json(result.body);
+});
+
+aiRouter.post('/extract-prescription', async (req, res) => {
+  const ip = (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() || req.socket?.remoteAddress || 'unknown';
+  if (checkRateLimit(`rx:${ip}`)) {
+    return res.status(429).json({ error: 'Too many prescription uploads. Please wait a minute and try again.' });
+  }
+  const { mimeType, base64Data } = req.body || {};
+  const result = await extractPrescriptionCore(mimeType, base64Data);
+  return res.status(result.status).json(result.body);
 });

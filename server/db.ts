@@ -304,5 +304,96 @@ export function initDatabase() {
       status TEXT NOT NULL DEFAULT 'missed',
       prescription_json TEXT
     );
+
+    -- 21. NPPA Ceiling Prices (from data/reference/nppa_ceiling_prices.csv)
+    CREATE TABLE IF NOT EXISTS nppa_ceiling_prices (
+      formulation_key TEXT PRIMARY KEY,
+      formulation TEXT NOT NULL,
+      salt_composition TEXT NOT NULL,
+      strength TEXT NOT NULL,
+      dosage_form TEXT NOT NULL,
+      unit TEXT NOT NULL,
+      ceiling_price REAL NOT NULL,
+      order_notification TEXT NOT NULL,
+      effective_date TEXT NOT NULL,
+      source_name TEXT NOT NULL,
+      source_url TEXT NOT NULL,
+      version TEXT NOT NULL,
+      license TEXT NOT NULL
+    );
+
+    -- 22. CGHS / PM-JAY Rates (from data/reference/cghs_pmjay_rates.csv)
+    CREATE TABLE IF NOT EXISTS cghs_pmjay_rates (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      procedure_name TEXT NOT NULL,
+      code TEXT NOT NULL,
+      rate REAL NOT NULL,
+      scheme TEXT NOT NULL CHECK(scheme IN ('CGHS', 'PM-JAY')),
+      tier_or_nabh_status TEXT NOT NULL,
+      version TEXT NOT NULL,
+      effective_date TEXT NOT NULL,
+      source_name TEXT NOT NULL,
+      source_url TEXT NOT NULL,
+      license TEXT NOT NULL
+    );
+
+    -- 23. Brand -> Salt Map (from data/reference/brand_salt_map.csv)
+    CREATE TABLE IF NOT EXISTS brand_salt_map (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      formulation_key TEXT NOT NULL,
+      brand_name TEXT NOT NULL,
+      manufacturer TEXT NOT NULL,
+      salt_composition TEXT NOT NULL,
+      strength TEXT NOT NULL,
+      dosage_form TEXT NOT NULL,
+      pack_size TEXT NOT NULL,
+      mrp REAL NOT NULL,
+      effective_date TEXT NOT NULL,
+      source_name TEXT NOT NULL,
+      source_url TEXT NOT NULL,
+      version TEXT NOT NULL,
+      license TEXT NOT NULL
+    );
+
+    -- 24. Jan Aushadhi Products (from data/reference/jan_aushadhi_products.csv)
+    CREATE TABLE IF NOT EXISTS jan_aushadhi_products (
+      product_code TEXT PRIMARY KEY,
+      formulation_key TEXT NOT NULL,
+      product_name TEXT NOT NULL,
+      salt_composition TEXT NOT NULL,
+      strength TEXT NOT NULL,
+      dosage_form TEXT NOT NULL,
+      pack_size TEXT NOT NULL,
+      price_mrp REAL NOT NULL,
+      effective_date TEXT NOT NULL,
+      source_name TEXT NOT NULL,
+      source_url TEXT NOT NULL,
+      version TEXT NOT NULL,
+      license TEXT NOT NULL
+    );
+
+    -- 25. Drug Salt Interactions (from data/reference/interactions.csv)
+    CREATE TABLE IF NOT EXISTS interactions (
+      pair_key TEXT PRIMARY KEY,
+      drugA_salt TEXT NOT NULL,
+      drugB_salt TEXT NOT NULL,
+      severity TEXT NOT NULL CHECK(severity IN ('major', 'moderate', 'minor')),
+      effect TEXT NOT NULL,
+      recommendation TEXT NOT NULL,
+      source TEXT NOT NULL,
+      source_url TEXT NOT NULL,
+      version TEXT NOT NULL,
+      license TEXT NOT NULL
+    );
+
+    -- 26. Reference Import Metadata
+    CREATE TABLE IF NOT EXISTS reference_metadata (
+      dataset TEXT PRIMARY KEY,
+      row_count INTEGER NOT NULL DEFAULT 0,
+      source_names TEXT NOT NULL DEFAULT '[]',
+      versions TEXT NOT NULL DEFAULT '[]',
+      latest_effective_date TEXT,
+      imported_at TEXT NOT NULL
+    );
   `);
 }

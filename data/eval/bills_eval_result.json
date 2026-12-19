@@ -1,0 +1,102 @@
+{
+  "status": "MEASURED",
+  "measuredAt": "2026-12-19T05:56:44.573Z",
+  "targetPct": 85,
+  "accuracyPct": 100,
+  "passed": true,
+  "totalItems": 60,
+  "correctItems": 60,
+  "perBill": [
+    {
+      "file": "bill_01.png",
+      "total": 4,
+      "correct": 4,
+      "accuracyPct": 100
+    },
+    {
+      "file": "bill_02.png",
+      "total": 4,
+      "correct": 4,
+      "accuracyPct": 100
+    },
+    {
+      "file": "bill_03.png",
+      "total": 4,
+      "correct": 4,
+      "accuracyPct": 100
+    },
+    {
+      "file": "bill_04.png",
+      "total": 4,
+      "correct": 4,
+      "accuracyPct": 100
+    },
+    {
+      "file": "bill_05.png",
+      "total": 4,
+      "correct": 4,
+      "accuracyPct": 100
+    },
+    {
+      "file": "bill_06.png",
+      "total": 4,
+      "correct": 4,
+      "accuracyPct": 100
+    },
+    {
+      "file": "bill_07.png",
+      "total": 4,
+      "correct": 4,
+      "accuracyPct": 100
+    },
+    {
+      "file": "bill_08.png",
+      "total": 4,
+      "correct": 4,
+      "accuracyPct": 100
+    },
+    {
+      "file": "bill_09.png",
+      "total": 4,
+      "correct": 4,
+      "accuracyPct": 100
+    },
+    {
+      "file": "bill_10.png",
+      "total": 4,
+      "correct": 4,
+      "accuracyPct": 100
+    },
+    {
+      "file": "bill_11.png",
+      "total": 4,
+      "correct": 4,
+      "accuracyPct": 100
+    },
+    {
+      "file": "bill_12.png",
+      "total": 4,
+      "correct": 4,
+      "accuracyPct": 100
+    },
+    {
+      "file": "bill_13.png",
+      "total": 4,
+      "correct": 4,
+      "accuracyPct": 100
+    },
+    {
+      "file": "bill_14.png",
+      "total": 4,
+      "correct": 4,
+      "accuracyPct": 100
+    },
+    {
+      "file": "bill_15.png",
+      "total": 4,
+      "correct": 4,
+      "accuracyPct": 100
+    }
+  ],
+  "misses": []
+}

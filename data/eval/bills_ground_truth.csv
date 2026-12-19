@@ -1,0 +1,61 @@
+bill_file,item_name,quantity,amount
+bill_01.png,Paracetamol 500mg Tablet,10,40.0
+bill_01.png,CBC Blood Test,1,450.0
+bill_01.png,OPD Consultation Fee,1,600.0
+bill_01.png,IV Normal Saline 500ml,2,240.0
+bill_02.png,Amoxicillin 500mg + Clavulanic Acid 125mg Tablet,10,280.0
+bill_02.png,Pantoprazole 40mg Tablet,10,140.0
+bill_02.png,Nursing Care Charges,1,800.0
+bill_02.png,ECG 12 Lead,1,350.0
+bill_03.png,Laparoscopic Cholecystectomy,1,48000.0
+bill_03.png,Operating Theater Charges,1,14000.0
+bill_03.png,Anesthesia Fee,1,9500.0
+bill_03.png,Single Room Rent,2,9000.0
+bill_04.png,Metformin 500mg Tablet,30,90.0
+bill_04.png,Atorvastatin 20mg Tablet,15,270.0
+bill_04.png,HbA1c Lab Test,1,650.0
+bill_04.png,Lipid Profile Panel,1,900.0
+bill_05.png,Coronary Angioplasty,1,145000.0
+bill_05.png,Drug Eluting Stent,1,42000.0
+bill_05.png,ICU Bed Charges,2,15000.0
+bill_05.png,Troponin I Test,1,1200.0
+bill_06.png,Cataract Phacoemulsification,1,28000.0
+bill_06.png,Monofocal IOL Lens,1,9500.0
+bill_06.png,Eye Drop Moxifloxacin,1,260.0
+bill_06.png,Pre-Op Biometry,1,1500.0
+bill_07.png,Total Knee Replacement,1,185000.0
+bill_07.png,Knee Implant Prosthesis,1,68000.0
+bill_07.png,Physiotherapy Session,4,2800.0
+bill_07.png,X-Ray Knee AP/Lat,2,1100.0
+bill_08.png,Azithromycin 500mg Tablet,5,160.0
+bill_08.png,Cetirizine 10mg Tablet,10,50.0
+bill_08.png,Chest X-Ray PA View,1,450.0
+bill_08.png,Nebulization Session,2,500.0
+bill_09.png,MRI Brain Plain,1,6500.0
+bill_09.png,Contrast Agent Injection,1,1800.0
+bill_09.png,Radiologist Reporting Fee,1,1000.0
+bill_09.png,Registration Fee,1,200.0
+bill_10.png,Cesarean Section Delivery,1,52000.0
+bill_10.png,Twin Sharing Room Rent,3,8400.0
+bill_10.png,Neonatal Checkup,1,1500.0
+bill_10.png,Surgical Gloves Pair,6,270.0
+bill_11.png,Telmisartan 40mg Tablet,15,168.0
+bill_11.png,Amlodipine 5mg Tablet,15,96.0
+bill_11.png,Renal Function Test,1,800.0
+bill_11.png,Serum Electrolytes,1,550.0
+bill_12.png,Diclofenac 50mg Tablet,10,72.5
+bill_12.png,Omeprazole 20mg Capsule,10,81.5
+bill_12.png,Crepe Bandage Roll,2,360.0
+bill_12.png,Wound Dressing Charge,1,350.0
+bill_13.png,Insulin Glargine Pen,1,780.5
+bill_13.png,Blood Glucose Fasting,1,120.0
+bill_13.png,Lancet Pack,1,150.0
+bill_13.png,Dietitian Consultation,1,500.0
+bill_14.png,Appendectomy Laparoscopic,1,42000.0
+bill_14.png,Surgical PPE Kit,2,2400.0
+bill_14.png,Post-Op Antibiotic IV,3,1950.0
+bill_14.png,Pathology Biopsy,1,1800.0
+bill_15.png,Paracetamol 650mg Tablet,15,42.75
+bill_15.png,Ciprofloxacin 500mg Tablet,10,91.0
+bill_15.png,Urine Routine Test,1,220.0
+bill_15.png,Doctor Follow-Up Fee,1,400.0

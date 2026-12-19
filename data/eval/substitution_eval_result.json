@@ -1,0 +1,10 @@
+{
+  "status": "MEASURED",
+  "measuredAt": "2026-12-19T05:41:56.035Z",
+  "targetPct": 90,
+  "accuracyPct": 100,
+  "passed": true,
+  "totalItems": 30,
+  "correctItems": 30,
+  "confusion": []
+}

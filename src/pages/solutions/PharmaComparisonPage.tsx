@@ -19,6 +19,7 @@ import {
   MedicinePriceRecord,
 } from '../../lib/healthcareSolutionsData';
 import { getDailyMedicineCatalog } from '../../lib/medicinePriceEngine';
+import { PrescriptionSubstitutionSection } from '../../components/solutions/PrescriptionSubstitutionSection';
 import {
   Search,
   MapPin,
@@ -601,6 +602,9 @@ export default function PharmaComparisonPage() {
             </Card>
           </div>
         </div>
+
+        {/* R2: Prescription Generic Substitution & Drug Salt Interaction Checker */}
+        <PrescriptionSubstitutionSection />
 
         <p className="text-[11px] text-[#64748B] text-center pt-1">
           Prices shown are estimates and may vary. Please verify directly with the pharmacy.

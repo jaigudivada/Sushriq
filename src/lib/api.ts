@@ -391,6 +391,8 @@ export const staffApi = {
       await cloudDb.addDoctor({
         id: `doc-${id}`,
         userId: id,
+        email: data.email || '',
+        hospitalId: data.hospitalId || '',
         name: data.name,
         specialty: data.specialty || 'General Medicine',
         qualifications: data.qualifications || 'MBBS, MD',
@@ -513,6 +515,8 @@ export const adminUsersApi = {
       await cloudDb.addDoctor({
         id: `doc-${id}`,
         userId: id,
+        email: user.email || '',
+        hospitalId: user.hospitalId || '',
         name: user.name,
         specialty: 'General Medicine',
         qualifications: 'MBBS, MD',
@@ -1345,7 +1349,7 @@ export const catalogApi = {
     let meds = MEDICINE_PRICE_DATABASE;
     if (search) {
       const q = search.toLowerCase();
-      meds = meds.filter((m) => m.name.toLowerCase().includes(q) || m.genericMolecule.toLowerCase().includes(q));
+      meds = meds.filter((m) => m.brandName.toLowerCase().includes(q) || m.genericMolecule.toLowerCase().includes(q));
     }
     if (category && category !== 'All') {
       meds = meds.filter((m) => m.category === category);
@@ -1357,10 +1361,10 @@ export const catalogApi = {
     let procs = PROCEDURE_PRICING_DATABASE;
     if (search) {
       const q = search.toLowerCase();
-      procs = procs.filter((p) => p.name.toLowerCase().includes(q) || p.specialty.toLowerCase().includes(q));
+      procs = procs.filter((p) => p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q));
     }
     if (category && category !== 'All') {
-      procs = procs.filter((p) => p.specialty === category);
+      procs = procs.filter((p) => p.category === category);
     }
     return procs;
   },
