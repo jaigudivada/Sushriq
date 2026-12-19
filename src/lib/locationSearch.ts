@@ -51,6 +51,7 @@ async function fetchJsonWithTimeout(
   try {
     const res = await fetch(url, {
       ...init,
+      referrerPolicy: init.referrerPolicy ?? 'no-referrer',
       signal: controller.signal,
     });
     if (!res.ok) {
@@ -59,6 +60,26 @@ async function fetchJsonWithTimeout(
     return await res.json();
   } finally {
     clearTimeout(timer);
+  }
+}
+
+async function fetchPhotonWithProxy(
+  directUrl: string,
+  proxyUrl: string,
+  timeoutMs = 7000
+): Promise<any> {
+  try {
+    return await fetchJsonWithTimeout(
+      directUrl,
+      { headers: { Accept: 'application/json' }, referrerPolicy: 'no-referrer' },
+      timeoutMs
+    );
+  } catch {
+    return await fetchJsonWithTimeout(
+      proxyUrl,
+      { headers: { Accept: 'application/json' } },
+      timeoutMs
+    );
   }
 }
 
@@ -250,11 +271,11 @@ export async function reverseGeocode(
   const cached = reverseCache.get(cacheKey);
   if (cached) return cached;
 
-  // Primary: Photon (OpenStreetMap-based, CORS-friendly, no strict browser 429/629 blocking)
+  // Primary: Photon with no-referrer (fallback to /api/location proxy if blocked)
   try {
-    const data = await fetchJsonWithTimeout(
+    const data = await fetchPhotonWithProxy(
       `https://photon.komoot.io/reverse?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`,
-      { headers: { Accept: 'application/json' } },
+      `/api/location?action=reverse&lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}`,
       6500
     );
     const first = data?.features?.[0];
@@ -297,11 +318,11 @@ export async function searchPlaces(query: string): Promise<PlaceSuggestion[]> {
   const cached = searchCache.get(cacheKey);
   if (cached) return cached;
 
-  // Primary: Photon (biased to India bounding box)
+  // Primary: Photon (biased to India bounding box) with no-referrer + /api/location fallback
   try {
-    const data = await fetchJsonWithTimeout(
+    const data = await fetchPhotonWithProxy(
       `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6&bbox=${INDIA_BBOX}`,
-      { headers: { Accept: 'application/json' } },
+      `/api/location?action=search&q=${encodeURIComponent(q)}`,
       6500
     );
     const features: any[] = data?.features || [];
@@ -364,13 +385,15 @@ export async function findNearbyHospitals(
 
   const bbox = makeBbox(center, radiusMeters);
 
-  // Primary: Photon (fast, CORS-friendly, avoids Nominatim 429/629 blocking)
+  // Primary: Photon with no-referrer + /api/location proxy fallback
   try {
-    const data = await fetchJsonWithTimeout(
+    const data = await fetchPhotonWithProxy(
       `https://photon.komoot.io/api/?q=hospital&lat=${encodeURIComponent(center.lat)}&lon=${encodeURIComponent(
         center.lng
       )}&bbox=${encodeURIComponent(bbox)}&limit=25`,
-      { headers: { Accept: 'application/json' } },
+      `/api/location?action=hospitals&lat=${encodeURIComponent(center.lat)}&lng=${encodeURIComponent(
+        center.lng
+      )}&radius=${encodeURIComponent(radiusMeters)}`,
       7000
     );
     const list = parsePhotonFeatures(data?.features || [], center, 'hosp-ph', 20, (p, name) => {
@@ -457,16 +480,18 @@ export async function findNearbyBloodBanks(
     );
   };
 
-  // Primary: Photon search (with automatic wider radius fallback for rural areas)
+  // Primary: Photon search with no-referrer + /api/location fallback (wider radius for rural areas)
   const radiiToTry = [radiusMeters, Math.max(radiusMeters, 55000)];
   for (const rad of radiiToTry) {
     try {
       const bbox = makeBbox(center, rad);
-      const data = await fetchJsonWithTimeout(
+      const data = await fetchPhotonWithProxy(
         `https://photon.komoot.io/api/?q=blood+bank&lat=${encodeURIComponent(center.lat)}&lon=${encodeURIComponent(
           center.lng
         )}&bbox=${encodeURIComponent(bbox)}&limit=20`,
-        { headers: { Accept: 'application/json' } },
+        `/api/location?action=blood-banks&lat=${encodeURIComponent(center.lat)}&lng=${encodeURIComponent(
+          center.lng
+        )}&radius=${encodeURIComponent(rad)}`,
         7000
       );
       const list = parsePhotonFeatures(data?.features || [], center, 'bb-ph', 20, isBloodBankFeature);
