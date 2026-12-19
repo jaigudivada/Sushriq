@@ -23,8 +23,16 @@ export const userRepo = {
   },
 
   findByPhone(phone: string): UserRow | undefined {
-    const cleanPhone = phone.replace(/\D/g, '').slice(-10);
-    return db.prepare("SELECT * FROM users WHERE REPLACE(REPLACE(phone, ' ', ''), '-', '') LIKE ?").get(`%${cleanPhone}`) as UserRow | undefined;
+    const raw = String(phone || '').trim();
+    if (!raw || /[a-z]/i.test(raw)) return undefined;
+    const digits = raw.replace(/\D/g, '');
+    if (digits.length < 10) return undefined;
+    const cleanPhone = digits.slice(-10);
+    return db
+      .prepare(
+        "SELECT * FROM users WHERE phone IS NOT NULL AND phone NOT LIKE 'UNVERIFIED-%' AND SUBSTR(REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '+', ''), -10) = ?"
+      )
+      .get(cleanPhone) as UserRow | undefined;
   },
 
   create(user: Omit<UserRow, 'created_at'>): void {

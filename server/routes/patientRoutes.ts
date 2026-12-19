@@ -8,6 +8,15 @@ import { recordRepo } from '../repo/recordRepo.js';
 import { consentRepo } from '../repo/consentRepo.js';
 import { prescriptionRepo } from '../repo/prescriptionRepo.js';
 import { auditRepo } from '../repo/auditRepo.js';
+import { userRepo } from '../repo/userRepo.js';
+import { db } from '../db.js';
+import {
+  DUPLICATE_PATIENT_ERROR,
+  formatAbhaInput,
+  isAbhaLike,
+  normalizeLookupInput,
+  normalizePhone10,
+} from '../../src/lib/patientIdentity.js';
 
 export const patientRouter = Router();
 
@@ -39,27 +48,100 @@ patientRouter.get('/search', requireAuth, (req: AuthenticatedRequest, res) => {
     return res.status(403).json({ error: { code: 'FORBIDDEN', message: 'Permission denied.' } });
   }
 
-  const query = (req.query.q as string) || '';
-  if (!query.trim()) {
+  const query = normalizeLookupInput((req.query.q as string) || '');
+  if (!query) {
     return res.json({ patients: [] });
   }
 
-  const results = patientRepo.search(query).map((p) => ({
-    id: p.user_id,
-    name: p.name,
-    phone: p.phone,
-    age: p.age,
-    gender: p.gender,
-    bloodGroup: p.blood_group,
-    universalHealthId: p.universal_health_id,
-  }));
+  const results = patientRepo.search(query).map((p) => {
+    const visit = patientRepo.findLastVisit(p.user_id);
+    return {
+      id: p.user_id,
+      name: p.name,
+      phone: p.phone,
+      age: p.age,
+      gender: p.gender,
+      bloodGroup: p.blood_group,
+      universalHealthId: p.universal_health_id,
+      lastVisit: visit.lastVisit,
+      assignedDoctor: visit.assignedDoctor,
+    };
+  });
 
   res.json({ patients: results });
 });
 
+// 2b. Update Patient Phone / ABHA (enforces uniqueness)
+const updatePatientSchema = z.object({
+  phone: z.string().optional(),
+  universalHealthId: z.string().optional(),
+});
+
+patientRouter.patch('/:id', requireAuth, validateBody(updatePatientSchema), (req: AuthenticatedRequest, res) => {
+  const targetId = req.params.id;
+  const allowed = ['receptionist', 'hospital_admin', 'main_admin', 'admin'];
+  if (req.user!.user_id !== targetId && !allowed.includes(req.user!.role)) {
+    return res.status(403).json({ error: { code: 'FORBIDDEN', message: 'Permission denied.' } });
+  }
+
+  const existing = patientRepo.findById(targetId);
+  if (!existing) {
+    return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Patient not found.' } });
+  }
+
+  try {
+    const updateTx = db.transaction(() => {
+      if (req.body.phone !== undefined) {
+        if (isAbhaLike(req.body.phone)) {
+          const err: any = new Error('Please enter a valid 10-digit mobile number (not an ABHA ID).');
+          err.code = 'INVALID_PHONE';
+          throw err;
+        }
+        const cleanPhone = normalizePhone10(req.body.phone);
+        if (cleanPhone.length !== 10) {
+          const err: any = new Error('Please provide a valid 10-digit mobile number.');
+          err.code = 'INVALID_PHONE';
+          throw err;
+        }
+        const owner = userRepo.findByPhone(cleanPhone);
+        if (owner && owner.id !== targetId) {
+          const err: any = new Error(DUPLICATE_PATIENT_ERROR);
+          err.code = 'DUPLICATE_PATIENT';
+          throw err;
+        }
+        userRepo.updatePhone(targetId, `+91 ${cleanPhone.slice(0, 5)} ${cleanPhone.slice(5)}`);
+      }
+
+      if (req.body.universalHealthId !== undefined) {
+        const formatted = formatAbhaInput(req.body.universalHealthId);
+        const owner = patientRepo.findByUniversalHealthId(formatted);
+        if (owner && owner.user_id !== targetId) {
+          const err: any = new Error(DUPLICATE_PATIENT_ERROR);
+          err.code = 'DUPLICATE_PATIENT';
+          throw err;
+        }
+        db.prepare('UPDATE patients SET universal_health_id = ? WHERE user_id = ?').run(formatted, targetId);
+      }
+    });
+    updateTx();
+  } catch (err: any) {
+    const code = String(err?.code || '');
+    if (code === 'INVALID_PHONE') {
+      return res.status(400).json({ error: { code: 'INVALID_PHONE', message: err.message } });
+    }
+    if (code === 'DUPLICATE_PATIENT' || code.startsWith('SQLITE_CONSTRAINT')) {
+      return res.status(409).json({ error: { code: 'DUPLICATE_PATIENT', message: DUPLICATE_PATIENT_ERROR } });
+    }
+    throw err;
+  }
+
+  res.json({ patient: patientRepo.findById(targetId) });
+});
+
 // 3. Lookup Patient for Emergency Health Passport (Public / ER Doctor)
 patientRouter.get('/lookup', (req, res) => {
-  const query = (req.query.q as string || '').trim();
+  const rawQuery = (req.query.q as string || '').trim();
+  const query = normalizeLookupInput(rawQuery);
   if (!query) {
     return res.status(400).json({ error: { code: 'MISSING_QUERY', message: 'Please provide an OP Number, ABHA ID, or phone number.' } });
   }
@@ -67,7 +149,7 @@ patientRouter.get('/lookup', (req, res) => {
   let patient = null;
 
   // Try OP Number first
-  const queueEntry = queueRepo.findByOpNumber(query);
+  const queueEntry = queueRepo.findByOpNumber(rawQuery);
   if (queueEntry) {
     patient = patientRepo.findById(queueEntry.patient_id);
   }

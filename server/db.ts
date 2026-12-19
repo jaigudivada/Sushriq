@@ -395,5 +395,13 @@ export function initDatabase() {
       latest_effective_date TEXT,
       imported_at TEXT NOT NULL
     );
+
+    -- Normalized uniqueness indexes to prevent duplicate ABHA or mobile values
+    -- (ignores spaces, hyphens, case for ABHA; ignores formatting and +91 prefix for mobile)
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_patients_abha_norm
+      ON patients (REPLACE(REPLACE(LOWER(universal_health_id), ' ', ''), '-', ''));
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_users_phone_norm
+      ON users (SUBSTR(REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '+', ''), -10))
+      WHERE phone IS NOT NULL AND phone NOT LIKE 'UNVERIFIED-%';
   `);
 }

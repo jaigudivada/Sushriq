@@ -167,5 +167,13 @@ service cloud.firestore {
       allow create, update: if isSignedIn();
       allow delete: if false;
     }
+
+    // Atomic uniqueness index for patient ABHA and mobile numbers
+    match /unique_patient_keys/{keyId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn()
+        && isNonEmptyString(request.resource.data.patientId);
+      allow delete: if false;
+    }
   }
 }

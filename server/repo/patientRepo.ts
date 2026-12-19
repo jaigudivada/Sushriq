@@ -33,33 +33,61 @@ export const patientRepo = {
   },
 
   findByPhone(phone: string): PatientFullProfile | undefined {
-    const cleanPhone = phone.replace(/\D/g, '').slice(-10);
+    const raw = String(phone || '').trim();
+    if (!raw || /[a-z]/i.test(raw)) return undefined;
+    const digits = raw.replace(/\D/g, '');
+    if (digits.length < 10) return undefined;
+    const cleanPhone = digits.slice(-10);
     return db.prepare(`
       SELECT p.*, u.name, u.phone, u.email, u.status, u.created_at
       FROM patients p
       JOIN users u ON u.id = p.user_id
-      WHERE REPLACE(REPLACE(u.phone, ' ', ''), '-', '') LIKE ?
-    `).get(`%${cleanPhone}`) as PatientFullProfile | undefined;
+      WHERE u.phone IS NOT NULL
+        AND u.phone NOT LIKE 'UNVERIFIED-%'
+        AND SUBSTR(REPLACE(REPLACE(REPLACE(u.phone, ' ', ''), '-', ''), '+', ''), -10) = ?
+    `).get(cleanPhone) as PatientFullProfile | undefined;
   },
 
   findByUniversalHealthId(healthId: string): PatientFullProfile | undefined {
+    const norm = String(healthId || '').trim().replace(/[\s-]+/g, '').toLowerCase();
+    if (!norm) return undefined;
     return db.prepare(`
       SELECT p.*, u.name, u.phone, u.email, u.status, u.created_at
       FROM patients p
       JOIN users u ON u.id = p.user_id
-      WHERE LOWER(p.universal_health_id) = LOWER(?)
-    `).get(healthId) as PatientFullProfile | undefined;
+      WHERE REPLACE(REPLACE(LOWER(p.universal_health_id), ' ', ''), '-', '') = ?
+    `).get(norm) as PatientFullProfile | undefined;
+  },
+
+  findLastVisit(userId: string): { lastVisit: string | null; assignedDoctor: string | null } {
+    const row = db.prepare(`
+      SELECT q.registered_at, doc.name as doctor_name
+      FROM queue_entries q
+      LEFT JOIN users doc ON doc.id = q.doctor_id
+      WHERE q.patient_id = ?
+      ORDER BY q.registered_at DESC
+      LIMIT 1
+    `).get(userId) as { registered_at: string; doctor_name: string | null } | undefined;
+    return {
+      lastVisit: row?.registered_at || null,
+      assignedDoctor: row?.doctor_name || null,
+    };
   },
 
   search(term: string): PatientFullProfile[] {
-    const clean = `%${term.trim()}%`;
+    const trimmed = term.trim();
+    const norm = trimmed.replace(/[\s-]+/g, '').toLowerCase();
+    const likeTerm = `%${trimmed}%`;
+    const likeNorm = `%${norm}%`;
     return db.prepare(`
       SELECT p.*, u.name, u.phone, u.email, u.status, u.created_at
       FROM patients p
       JOIN users u ON u.id = p.user_id
-      WHERE u.name LIKE ? OR u.phone LIKE ? OR p.universal_health_id LIKE ?
+      WHERE u.name LIKE ?
+         OR REPLACE(REPLACE(REPLACE(COALESCE(u.phone, ''), ' ', ''), '-', ''), '+', '') LIKE ?
+         OR REPLACE(REPLACE(LOWER(p.universal_health_id), ' ', ''), '-', '') LIKE ?
       LIMIT 20
-    `).all(clean, clean, clean) as PatientFullProfile[];
+    `).all(likeTerm, likeNorm, likeNorm) as PatientFullProfile[];
   },
 
   create(patient: PatientRow): void {

@@ -6,6 +6,7 @@ import CodeSlots from '../ui/CodeSlots';
 import { Select } from '../ui/Select';
 import { Badge } from '../ui/Badge';
 import { patientApi, queueApi, staffApi, authApi } from '../../lib/api';
+import { formatAbhaInput, isAbhaLike, normalizeLookupInput, normalizePhone10 } from '../../lib/patientIdentity';
 import { UserCheck, Phone, CheckCircle2, AlertCircle, Clock, RefreshCw, UserPlus, Stethoscope } from 'lucide-react';
 
 interface CheckInFlowProps {
@@ -23,17 +24,23 @@ export const CheckInFlow: React.FC<CheckInFlowProps> = ({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Patient Registration State (if phone not found)
+  // Lookup status & Patient Registration State
+  const [notFound, setNotFound] = useState(false);
+  const [lookupError, setLookupError] = useState<string | null>(null);
   const [showRegisterForm, setShowRegisterForm] = useState(false);
   const [regName, setRegName] = useState('');
+  const [regPhone, setRegPhone] = useState('');
+  const [regAbha, setRegAbha] = useState('');
   const [regAge, setRegAge] = useState('');
   const [regGender, setRegGender] = useState('Male');
   const [regBloodGroup, setRegBloodGroup] = useState('O+');
   const [regAllergies, setRegAllergies] = useState('');
 
-  // Active visit existing check
+  // Matched patient details (including last visit & assigned doctor)
   const [existingSession, setExistingSession] = useState<any | null>(null);
   const [currentPatient, setCurrentPatient] = useState<any | null>(null);
+  const [lastVisit, setLastVisit] = useState<string | null>(null);
+  const [assignedDoctor, setAssignedDoctor] = useState<string | null>(null);
 
   // OTP Verification State
   const [otpCode, setOtpCode] = useState('');
@@ -69,55 +76,61 @@ export const CheckInFlow: React.FC<CheckInFlowProps> = ({
     }
   }, [hospitalId]);
 
-  // Handle phone check
-  const handleCheckPhone = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!phone.trim()) return;
+  // Normalize and lookup patient by ABHA or mobile number
+  const runLookup = async () => {
+    const rawQuery = phone.trim();
+    const normalized = normalizeLookupInput(rawQuery);
+    if (!normalized) return;
 
     setLoading(true);
     setError(null);
+    setLookupError(null);
+    setNotFound(false);
     setShowRegisterForm(false);
     setExistingSession(null);
+    setCurrentPatient(null);
+    setLastVisit(null);
+    setAssignedDoctor(null);
     setOtpSent(false);
     setOtpVerified(false);
     setSessionSuccess(null);
 
     try {
-      const rawQuery = phone.trim();
-      const normQuery = rawQuery.replace(/[\s-]/g, '').toLowerCase();
-      const results = await patientApi.search(rawQuery);
-      const matched = results.find((p) => {
-        const phoneVal = (p.phone || '').toString();
-        const uhidVal = (p.universalHealthId || p.universal_health_id || '').toString();
-        const opVal = (p.opNumber || p.op_number || '').toString();
-        const idVal = (p.id || '').toString();
-        return (
-          phoneVal.includes(rawQuery) ||
-          (normQuery.length >= 6 && phoneVal.replace(/\D/g, '').includes(normQuery.replace(/\D/g, ''))) ||
-          idVal === rawQuery ||
-          (uhidVal && uhidVal.replace(/[\s-]/g, '').toLowerCase() === normQuery) ||
-          (uhidVal && uhidVal.toLowerCase().includes(rawQuery.toLowerCase())) ||
-          (opVal && opVal.replace(/[\s-]/g, '').toLowerCase() === normQuery)
-        );
-      });
+      const result = await patientApi.lookupForReception(normalized);
 
-      if (!matched) {
-        // Patient doesn't exist -> Prompt register first
-        setShowRegisterForm(true);
-        setLoading(false);
+      if (!result.patient) {
+        setNotFound(true);
         return;
       }
 
-      setCurrentPatient(matched);
-
-      // Trigger OTP
-      await triggerOtpSend(matched.phone || rawQuery);
+      setCurrentPatient(result.patient);
+      setLastVisit(result.lastVisit);
+      setAssignedDoctor(result.assignedDoctor);
     } catch (err: any) {
-      console.error('Check phone error:', err);
-      setError(err.message || 'Failed to check phone number.');
+      console.error('Lookup error:', err);
+      setLookupError(err?.message || 'Unable to verify patient record due to a network or server error.');
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleCheckPhone = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await runLookup();
+  };
+
+  const handleOpenRegisterForm = () => {
+    const raw = phone.trim();
+    setError(null);
+    setNotFound(false);
+    if (isAbhaLike(raw)) {
+      setRegAbha(formatAbhaInput(raw));
+      setRegPhone('');
+    } else {
+      setRegPhone(raw);
+      setRegAbha('');
+    }
+    setShowRegisterForm(true);
   };
 
   // Trigger sending OTP
@@ -148,6 +161,11 @@ export const CheckInFlow: React.FC<CheckInFlowProps> = ({
       return;
     }
 
+    if (isAbhaLike(regPhone) || !normalizePhone10(regPhone)) {
+      setError('Please enter a valid 10-digit mobile number (not an ABHA ID).');
+      return;
+    }
+
     setLoading(true);
     setError(null);
 
@@ -155,13 +173,14 @@ export const CheckInFlow: React.FC<CheckInFlowProps> = ({
       const res = await authApi.registerPatient(
         {
           name: regName.trim(),
-          phone: phone.trim(),
+          phone: regPhone.trim(),
+          universalHealthId: regAbha.trim() || undefined,
           age: parseInt(regAge.trim(), 10) || 28,
           gender: regGender,
           bloodGroup: regBloodGroup,
           allergies: regAllergies || undefined,
           emergencyContactName: 'Primary Contact',
-          emergencyContactPhone: phone.trim(),
+          emergencyContactPhone: regPhone.trim(),
           emergencyContactRelation: 'Family',
         },
         { preserveSession: true }
@@ -169,6 +188,7 @@ export const CheckInFlow: React.FC<CheckInFlowProps> = ({
 
       setCurrentPatient(res.patient);
       setShowRegisterForm(false);
+      setNotFound(false);
       setOtpVerified(true);
     } catch (err: any) {
       console.error('Register patient error:', err);
@@ -247,8 +267,8 @@ export const CheckInFlow: React.FC<CheckInFlowProps> = ({
       </CardHeader>
 
       <CardContent className="space-y-4">
-        {/* Step 1: Mobile Search Form */}
-        {!otpSent && !otpVerified && !showRegisterForm && !existingSession && !sessionSuccess && (
+        {/* Step 1: Mobile or ABHA Search Form */}
+        {!currentPatient && !otpSent && !otpVerified && !showRegisterForm && !existingSession && !sessionSuccess && (
           <form onSubmit={handleCheckPhone} className="space-y-3">
             <div className="flex flex-col sm:flex-row gap-2">
               <div className="relative flex-1">
@@ -257,7 +277,11 @@ export const CheckInFlow: React.FC<CheckInFlowProps> = ({
                   type="text"
                   placeholder="Mobile or ABHA number"
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
+                  onChange={(e) => {
+                    setPhone(e.target.value);
+                    setNotFound(false);
+                    setLookupError(null);
+                  }}
                   className="pl-9 text-sm"
                   required
                 />
@@ -267,9 +291,86 @@ export const CheckInFlow: React.FC<CheckInFlowProps> = ({
               </Button>
             </div>
             <p className="text-[11px] text-[#334155]">
-              Hint: Try demo patient <span className="font-mono text-[#0F172A] font-semibold">+91 98765 43210</span> (Rahul Mehra)
+              Hint: Try demo patient <span className="font-mono text-[#0F172A] font-semibold">+91 98765 43210</span> or <span className="font-mono text-[#0F172A] font-semibold">ABHA-2026-9021-4412</span>
             </p>
           </form>
+        )}
+
+        {/* Network / Server Lookup Error with Retry (never shows registration form) */}
+        {lookupError && (
+          <div className="bg-red-50 border border-red-200 rounded-lg p-3 flex flex-wrap items-center justify-between gap-2 text-red-700 text-xs">
+            <div className="flex items-center space-x-2">
+              <AlertCircle className="w-4 h-4 text-red-500 shrink-0" />
+              <span>{lookupError}</span>
+            </div>
+            <Button type="button" variant="outline" size="sm" onClick={runLookup} disabled={loading}>
+              <RefreshCw className="w-3.5 h-3.5 mr-1" />
+              Retry
+            </Button>
+          </div>
+        )}
+
+        {/* Not Found State with explicit Register new patient button */}
+        {notFound && !showRegisterForm && !lookupError && (
+          <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div className="flex items-center gap-2 text-amber-900 font-medium">
+              <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+              <span>No patient found with this ABHA/mobile</span>
+            </div>
+            <Button type="button" variant="primary" size="sm" onClick={handleOpenRegisterForm}>
+              <UserPlus className="w-3.5 h-3.5 mr-1" />
+              Register new patient
+            </Button>
+          </div>
+        )}
+
+        {/* Matched Patient Summary Card (never shows registration form) */}
+        {currentPatient && !otpSent && !otpVerified && !sessionSuccess && (
+          <div className="bg-emerald-50/60 border border-emerald-200 p-4 rounded-xl space-y-3 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-emerald-900 font-semibold">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                <span>Existing Patient Found</span>
+              </div>
+              <Badge variant="outline" className="border-emerald-300 text-emerald-800 font-mono">
+                {currentPatient.universalHealthId || currentPatient.universal_health_id}
+              </Badge>
+            </div>
+
+            <div className="bg-white p-3 rounded-lg border border-emerald-200 grid grid-cols-1 sm:grid-cols-2 gap-2 text-[#1E293B]">
+              <div><strong>Name:</strong> {currentPatient.name}</div>
+              <div><strong>Age / Sex:</strong> {currentPatient.age ?? '—'} yrs &middot; {currentPatient.gender || '—'}</div>
+              <div><strong>Mobile:</strong> <span className="font-mono">{currentPatient.phone || '—'}</span></div>
+              <div><strong>ABHA:</strong> <span className="font-mono">{currentPatient.universalHealthId || currentPatient.universal_health_id || '—'}</span></div>
+              <div><strong>Last Visit:</strong> {lastVisit ? new Date(lastVisit).toLocaleDateString() : 'No prior visit'}</div>
+              <div><strong>Assigned Doctor:</strong> {assignedDoctor || 'Not assigned yet'}</div>
+            </div>
+
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setCurrentPatient(null);
+                  setLastVisit(null);
+                  setAssignedDoctor(null);
+                  setPhone('');
+                  setError(null);
+                }}
+              >
+                Search Another
+              </Button>
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                onClick={() => setOtpVerified(true)}
+              >
+                Continue to Issue OP
+              </Button>
+            </div>
+          </div>
         )}
 
         {/* Error Notification */}
@@ -285,7 +386,7 @@ export const CheckInFlow: React.FC<CheckInFlowProps> = ({
           <form onSubmit={handleRegisterPatient} className="bg-[#F8FAFC] border border-[#E8ECF3] p-4 rounded-xl space-y-3">
             <div className="flex items-center gap-2 text-xs font-semibold text-[#0F172A]">
               <UserPlus className="w-4 h-4 text-[#2563EB]" />
-              <span>New Patient Registration (Phone: {phone})</span>
+              <span>New Patient Registration</span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -315,6 +416,43 @@ export const CheckInFlow: React.FC<CheckInFlowProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
+                <label className="text-[11px] font-semibold text-[#1E293B] block mb-1">Mobile Number</label>
+                <Input
+                  type="tel"
+                  placeholder="10-digit mobile number"
+                  value={regPhone}
+                  onChange={(e) => setRegPhone(e.target.value)}
+                  className="text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="text-[11px] font-semibold text-[#1E293B] block mb-1">ABHA Number (optional)</label>
+                <Input
+                  type="text"
+                  placeholder="ABHA-2026-XXXX-XXXX"
+                  value={regAbha}
+                  onChange={(e) => setRegAbha(e.target.value)}
+                  className="text-xs font-mono"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="text-[11px] font-semibold text-[#1E293B] block mb-1">Sex</label>
+                <Select
+                  options={[
+                    { value: 'Male', label: 'Male' },
+                    { value: 'Female', label: 'Female' },
+                    { value: 'Other', label: 'Other' },
+                  ]}
+                  value={regGender}
+                  onChange={setRegGender}
+                  placeholder="Select sex..."
+                />
+              </div>
+              <div>
                 <label className="text-[11px] font-semibold text-[#1E293B] block mb-1">Blood Group</label>
                 <Select
                   options={[
@@ -332,20 +470,21 @@ export const CheckInFlow: React.FC<CheckInFlowProps> = ({
                   placeholder="Select blood group..."
                 />
               </div>
-              <div>
-                <label className="text-[11px] font-semibold text-[#1E293B] block mb-1">Known Allergies (comma separated)</label>
-                <Input
-                  type="text"
-                  placeholder="e.g. Penicillin, Sulfa"
-                  value={regAllergies}
-                  onChange={(e) => setRegAllergies(e.target.value)}
-                  className="text-xs"
-                />
-              </div>
+            </div>
+
+            <div>
+              <label className="text-[11px] font-semibold text-[#1E293B] block mb-1">Known Allergies (comma separated)</label>
+              <Input
+                type="text"
+                placeholder="e.g. Penicillin, Sulfa"
+                value={regAllergies}
+                onChange={(e) => setRegAllergies(e.target.value)}
+                className="text-xs"
+              />
             </div>
 
             <div className="flex justify-end gap-2 pt-1">
-              <Button type="button" variant="outline" size="sm" onClick={() => setShowRegisterForm(false)}>
+              <Button type="button" variant="outline" size="sm" onClick={() => { setShowRegisterForm(false); setError(null); }}>
                 Cancel
               </Button>
               <Button type="submit" variant="primary" size="sm" disabled={loading}>

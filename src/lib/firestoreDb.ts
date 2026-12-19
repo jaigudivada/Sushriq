@@ -10,7 +10,15 @@ import {
   query,
   where,
   onSnapshot,
+  runTransaction,
 } from 'firebase/firestore';
+import {
+  DUPLICATE_PATIENT_ERROR,
+  normalizeAbha,
+  normalizePhone10,
+  isAbhaLike,
+  generateUniqueAbha,
+} from './patientIdentity';
 import { signInAnonymously } from 'firebase/auth';
 import { firestoreDb, firebaseAuth } from './firebaseAuth';
 import {
@@ -31,6 +39,7 @@ import {
 import { AmbulanceBookingRecord, AmbulanceUnit, AMBULANCE_FLEET } from './ambulanceData';
 
 let seedPromise: Promise<void> | null = null;
+let patientRegisterMutex: Promise<void> = Promise.resolve();
 
 /**
  * Sanitizes document IDs to prevent path traversal ('/') or empty segment errors.
@@ -206,6 +215,16 @@ export const cloudDb = {
     }
   },
 
+  async getPatientsStrict(): Promise<LocalPatient[]> {
+    const authed = await ensureFirebaseAuth();
+    if (!authed) {
+      throw new Error('Unable to connect to the patient database. Please check your connection and retry.');
+    }
+    await ensureSeeded();
+    const snap = await getDocs(collection(firestoreDb, 'patients'));
+    return snap.docs.map((d) => d.data() as LocalPatient);
+  },
+
   async findPatientById(id: string): Promise<LocalPatient | undefined> {
     if (!hasFirebaseAuth()) return localDb.findPatientById(id);
     try {
@@ -222,15 +241,137 @@ export const cloudDb = {
   },
 
   async findPatientByPhone(phone: string): Promise<LocalPatient | undefined> {
-    const clean = phone.replace(/\D/g, '').slice(-10);
+    const clean = normalizePhone10(phone);
+    if (!clean) return undefined;
     const all = await this.getPatients();
-    return all.find((p) => p.phone.replace(/\D/g, '').slice(-10) === clean);
+    return all.find((p) => normalizePhone10(p.phone) === clean);
+  },
+
+  async findPatientByAbha(abha: string): Promise<LocalPatient | undefined> {
+    const norm = normalizeAbha(abha);
+    if (!norm) return undefined;
+    const all = await this.getPatients();
+    return all.find((p) => normalizeAbha(p.universalHealthId || (p as any).universal_health_id || '') === norm);
   },
 
   async addPatient(patient: LocalPatient): Promise<void> {
     localDb.addPatient(patient);
     if (!hasFirebaseAuth()) return;
     await setDoc(doc(firestoreDb, 'patients', sanitizeId(patient.id)), patient);
+  },
+
+  async registerPatientAtomic(
+    user: LocalUser,
+    patientInput: Omit<LocalPatient, 'universalHealthId'> & { universalHealthId?: string }
+  ): Promise<LocalPatient> {
+    const phone10 = normalizePhone10(patientInput.phone);
+    if (!phone10 || isAbhaLike(patientInput.phone)) {
+      throw { code: 'INVALID_PHONE', message: 'Please enter a valid 10-digit mobile number (not an ABHA ID).' };
+    }
+
+    const authed = await ensureFirebaseAuth();
+    const runExclusive = async (): Promise<LocalPatient> => {
+      const existingPatients = authed
+        ? (await getDocs(collection(firestoreDb, 'patients'))).docs.map((d) => d.data() as LocalPatient)
+        : localDb.getPatients();
+
+      const phoneConflict = existingPatients.find((p) => normalizePhone10(p.phone) === phone10);
+      if (phoneConflict) {
+        throw { code: 'DUPLICATE_PATIENT', message: DUPLICATE_PATIENT_ERROR };
+      }
+
+      const existingAbhas = new Set(
+        existingPatients
+          .map((p) => normalizeAbha(p.universalHealthId || (p as any).universal_health_id || ''))
+          .filter(Boolean)
+      );
+
+      let finalAbha = String(patientInput.universalHealthId || '').trim();
+      if (finalAbha) {
+        const normAbha = normalizeAbha(finalAbha);
+        if (existingAbhas.has(normAbha)) {
+          throw { code: 'DUPLICATE_PATIENT', message: DUPLICATE_PATIENT_ERROR };
+        }
+      } else {
+        finalAbha = generateUniqueAbha(existingAbhas);
+      }
+
+      const finalPatient: LocalPatient = {
+        ...patientInput,
+        universalHealthId: finalAbha,
+      };
+      const normFinalAbha = normalizeAbha(finalAbha);
+      const safePatId = sanitizeId(finalPatient.id);
+
+      if (authed) {
+        try {
+          await runTransaction(firestoreDb, async (tx) => {
+            const phoneKeyRef = doc(firestoreDb, 'unique_patient_keys', `phone_${phone10}`);
+            const abhaKeyRef = doc(firestoreDb, 'unique_patient_keys', `abha_${sanitizeId(normFinalAbha)}`);
+            const [phoneKeySnap, abhaKeySnap] = await Promise.all([
+              tx.get(phoneKeyRef),
+              tx.get(abhaKeyRef),
+            ]);
+            if (phoneKeySnap.exists() || abhaKeySnap.exists()) {
+              throw { code: 'DUPLICATE_PATIENT', message: DUPLICATE_PATIENT_ERROR };
+            }
+            const { password: _omit, ...safeUser } = user;
+            tx.set(phoneKeyRef, { patientId: safePatId, type: 'phone', key: phone10 });
+            tx.set(abhaKeyRef, { patientId: safePatId, type: 'abha', key: normFinalAbha });
+            tx.set(doc(firestoreDb, 'users', sanitizeId(user.id)), safeUser);
+            tx.set(doc(firestoreDb, 'patients', safePatId), finalPatient);
+          });
+        } catch (txErr: any) {
+          if (txErr?.code === 'DUPLICATE_PATIENT') throw txErr;
+          // If unique_patient_keys rules are not deployed yet, verify freshness and write inside mutex
+          const recheckSnap = await getDocs(collection(firestoreDb, 'patients'));
+          const recheck = recheckSnap.docs.map((d) => d.data() as LocalPatient);
+          if (
+            recheck.some((p) => normalizePhone10(p.phone) === phone10) ||
+            recheck.some((p) => normalizeAbha(p.universalHealthId || (p as any).universal_health_id || '') === normFinalAbha)
+          ) {
+            throw { code: 'DUPLICATE_PATIENT', message: DUPLICATE_PATIENT_ERROR };
+          }
+          const { password: _omit, ...safeUser } = user;
+          await setDoc(doc(firestoreDb, 'users', sanitizeId(user.id)), safeUser);
+          await setDoc(doc(firestoreDb, 'patients', safePatId), finalPatient);
+        }
+      }
+
+      localDb.addUser(user);
+      localDb.addPatient(finalPatient);
+      return finalPatient;
+    };
+
+    // Serialize simultaneous client-side submissions within the same tab
+    const prevLock = patientRegisterMutex;
+    let release!: () => void;
+    patientRegisterMutex = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await prevLock;
+    try {
+      return await runExclusive();
+    } finally {
+      release();
+    }
+  },
+
+  async assertUniquePatientPhone(phone: string, excludePatientId?: string): Promise<void> {
+    const clean = normalizePhone10(phone);
+    if (!clean || isAbhaLike(phone)) {
+      throw { code: 'INVALID_PHONE', message: 'Please enter a valid 10-digit mobile number.' };
+    }
+    const all = await this.getPatients();
+    const conflict = all.find(
+      (p) =>
+        p.id !== excludePatientId &&
+        p.userId !== excludePatientId &&
+        normalizePhone10(p.phone) === clean
+    );
+    if (conflict) {
+      throw { code: 'DUPLICATE_PATIENT', message: DUPLICATE_PATIENT_ERROR };
+    }
   },
 
   // Doctors

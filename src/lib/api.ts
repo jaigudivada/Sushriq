@@ -11,6 +11,14 @@ import { uploadFileToCloudinary, isAllowedMedicalFile } from './cloudinary';
 import { blobStore } from './blobStore';
 import { firebaseAuth } from './firebaseAuth';
 import {
+  formatAbhaInput,
+  formatIndianPhone,
+  isAbhaLike,
+  normalizeAbha,
+  normalizeLookupInput,
+  normalizePhone10,
+} from './patientIdentity';
+import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   signInAnonymously,
@@ -134,6 +142,7 @@ export const authApi = {
   async registerPatient(
     data: {
       phone: string;
+      universalHealthId?: string;
       name: string;
       age: number;
       gender: string;
@@ -152,26 +161,38 @@ export const authApi = {
       });
     }
 
-    const existing = await cloudDb.findPatientByPhone(data.phone);
-    const userId = existing?.id || `pat-${Date.now()}`;
+    if (isAbhaLike(data.phone)) {
+      throw {
+        code: 'INVALID_PHONE',
+        message: 'Please enter a valid 10-digit mobile number (not an ABHA ID).',
+      };
+    }
+    const cleanPhone10 = normalizePhone10(data.phone);
+    if (!cleanPhone10) {
+      throw {
+        code: 'INVALID_PHONE',
+        message: 'Please enter a valid 10-digit mobile number.',
+      };
+    }
+
+    const formattedPhone = formatIndianPhone(cleanPhone10);
+    const providedAbha = data.universalHealthId ? formatAbhaInput(data.universalHealthId) : undefined;
+    const userId = `pat-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`;
+
     const user: LocalUser = {
       id: userId,
       role: 'patient',
-      name: data.name,
-      phone: data.phone,
+      name: data.name.trim(),
+      phone: formattedPhone,
       status: 'active',
     };
-    const patient: LocalPatient = {
+    const patientInput: Omit<LocalPatient, 'universalHealthId'> & { universalHealthId?: string } = {
       id: userId,
       userId,
-      name: data.name,
-      phone: data.phone,
-      universalHealthId:
-        existing?.universalHealthId ||
-        `ABHA-2026-${Math.floor(1000 + Math.random() * 9000)}-${Math.floor(1000 + Math.random() * 9000)}`,
-      opNumber:
-        existing?.opNumber ||
-        `OP-2026-${Math.floor(1000 + Math.random() * 9000)}`,
+      name: data.name.trim(),
+      phone: formattedPhone,
+      ...(providedAbha ? { universalHealthId: providedAbha } : {}),
+      opNumber: `OP-2026-${Math.floor(1000 + Math.random() * 9000)}`,
       age: data.age,
       gender: data.gender,
       bloodGroup: data.bloodGroup,
@@ -188,20 +209,19 @@ export const authApi = {
             .map((s) => s.trim())
             .filter(Boolean)
         : [],
-      implantedDevices: existing?.implantedDevices || [],
+      implantedDevices: [],
       emergencyContact: {
-        name: data.emergencyContactName,
-        phone: data.emergencyContactPhone,
-        relation: data.emergencyContactRelation,
+        name: data.emergencyContactName.trim(),
+        phone: formatIndianPhone(data.emergencyContactPhone) || data.emergencyContactPhone.trim(),
+        relation: data.emergencyContactRelation.trim(),
       },
     };
 
-    await cloudDb.addUser(user);
-    await cloudDb.addPatient(patient);
+    const createdPatient = await cloudDb.registerPatientAtomic(user, patientInput);
     if (!options?.preserveSession) {
-      localDb.setSession(user, patient);
+      localDb.setSession(user, createdPatient);
     }
-    return { user, patient: normalizePatient(patient) };
+    return { user, patient: normalizePatient(createdPatient) };
   },
 
   async logout() {
@@ -850,43 +870,98 @@ export const patientApi = {
   async search(queryText: string) {
     const raw = queryText.trim();
     const q = raw.toLowerCase();
-    const qCompact = raw.replace(/[\s-]/g, '').toLowerCase();
+    const qCompact = normalizeLookupInput(raw).toLowerCase();
+    const qPhone10 = normalizePhone10(raw);
     const all = await cloudDb.getPatients();
     return all
       .filter((p) => {
         const uhid = (p.universalHealthId || (p as any).universal_health_id || '').toString();
         const opNum = (p.opNumber || (p as any).op_number || '').toString();
         const phoneStr = (p.phone || '').toString();
+        const pPhone10 = normalizePhone10(phoneStr);
         return (
           (p.name || '').toLowerCase().includes(q) ||
-          phoneStr.includes(raw) ||
-          (qCompact.length >= 6 && phoneStr.replace(/\D/g, '').includes(qCompact.replace(/\D/g, ''))) ||
+          (qPhone10.length === 10 && pPhone10 === qPhone10) ||
+          (!isAbhaLike(raw) && phoneStr.includes(raw)) ||
           opNum.toLowerCase().includes(q) ||
-          (qCompact.length > 0 && opNum.replace(/[\s-]/g, '').toLowerCase().includes(qCompact)) ||
-          uhid.toLowerCase().includes(q) ||
-          (qCompact.length > 0 && uhid.replace(/[\s-]/g, '').toLowerCase().includes(qCompact))
+          (qCompact.length > 0 && normalizeLookupInput(opNum).toLowerCase().includes(qCompact)) ||
+          (qCompact.length > 0 && normalizeAbha(uhid) === qCompact) ||
+          uhid.toLowerCase().includes(q)
         );
       })
       .map(normalizePatient);
   },
 
+  async lookupForReception(rawInput: string) {
+    const normalized = normalizeLookupInput(rawInput);
+    if (!normalized) {
+      return { patient: null, lastVisit: null, assignedDoctor: null, normalizedQuery: '' };
+    }
+
+    const [patients, queue, doctors] = await Promise.all([
+      cloudDb.getPatientsStrict(),
+      cloudDb.getQueue(),
+      cloudDb.getDoctors(),
+    ]);
+
+    const normLower = normalized.toLowerCase();
+    const phone10 = normalizePhone10(rawInput);
+
+    // 1. Exact ABHA match (normalized, case-insensitive, ignores spaces & hyphens)
+    let matched = patients.find((p) => {
+      const uhid = p.universalHealthId || (p as any).universal_health_id || '';
+      return Boolean(uhid) && normalizeAbha(uhid) === normLower;
+    });
+
+    // 2. Exact 10-digit mobile match (never matches ABHA strings stored in phone)
+    if (!matched && phone10) {
+      matched = patients.find((p) => normalizePhone10(p.phone) === phone10);
+    }
+
+    if (!matched) {
+      return { patient: null, lastVisit: null, assignedDoctor: null, normalizedQuery: normalized };
+    }
+
+    const patientVisits = queue
+      .filter((q) => q.patientId === matched!.id || q.patientId === matched!.userId)
+      .sort((a, b) => (b.registeredAt || '').localeCompare(a.registeredAt || ''));
+    const latestVisit = patientVisits[0] || null;
+    const assignedDocMeta = latestVisit?.doctorId
+      ? doctors.find((d) => d.userId === latestVisit.doctorId || d.id === latestVisit.doctorId)
+      : undefined;
+
+    return {
+      patient: normalizePatient(matched),
+      lastVisit: latestVisit?.registeredAt || null,
+      assignedDoctor: assignedDocMeta?.name || latestVisit?.doctorName || null,
+      normalizedQuery: normalized,
+    };
+  },
+
   async updatePhone(patientId: string, newPhone: string) {
-    const clean = newPhone.trim();
-    if (!clean || clean.replace(/\D/g, '').length < 10) {
+    if (isAbhaLike(newPhone)) {
+      throw { code: 'INVALID_PHONE', message: 'Please enter a valid 10-digit mobile number (not an ABHA ID).' };
+    }
+    const clean10 = normalizePhone10(newPhone);
+    if (!clean10) {
       throw { code: 'INVALID_PHONE', message: 'Please enter a valid 10-digit mobile number.' };
     }
+    const formatted = formatIndianPhone(clean10);
     const session = localDb.getSession();
     if (!session?.user) {
       throw { code: 'UNAUTHORIZED', message: 'You must be signed in.' };
     }
-    const pat = await cloudDb.findPatientById(patientId || session.user.id);
+    const targetId = patientId || session.user.id;
+    await cloudDb.assertUniquePatientPhone(formatted, targetId);
+
+    const pat = await cloudDb.findPatientById(targetId);
     if (pat) {
-      await cloudDb.addPatient({ ...pat, phone: clean });
+      await cloudDb.addPatient({ ...pat, phone: formatted });
     }
-    const updatedUser = { ...session.user, phone: clean };
+    const updatedUser = { ...session.user, phone: formatted };
     await cloudDb.addUser(updatedUser);
-    localDb.setSession(updatedUser, pat ? { ...pat, phone: clean } : session.patient);
-    return { message: 'Phone updated successfully', phone: clean };
+    localDb.setSession(updatedUser, pat ? { ...pat, phone: formatted } : session.patient);
+    return { message: 'Phone updated successfully', phone: formatted };
   },
 
   async getConsentedSummary(patientId: string) {
@@ -933,16 +1008,24 @@ export const queueApi = {
   },
 
   async checkIn(data: { patientId: string; hospitalId: string; doctorId?: string; vitals?: any }) {
-    const patient = await cloudDb.findPatientById(data.patientId);
+    const [patient, doctors, hospitals] = await Promise.all([
+      cloudDb.findPatientById(data.patientId),
+      cloudDb.getDoctors().catch(() => []),
+      cloudDb.getHospitals().catch(() => []),
+    ]);
+    const assignedDoc = data.doctorId
+      ? doctors.find((d) => d.userId === data.doctorId || d.id === data.doctorId)
+      : undefined;
+    const hospital = hospitals.find((h) => h.id === data.hospitalId);
     const newEntry: LocalQueueEntry = {
       id: `queue-${Date.now()}`,
       opNumber: patient?.opNumber || `OP-2026-${Math.floor(1000 + Math.random() * 9000)}`,
       patientId: data.patientId,
       patientName: patient?.name || 'Walk-in Patient',
-      doctorId: data.doctorId || 'doc-vikram',
-      doctorName: 'Dr. Vikramaditya Reddy',
+      doctorId: assignedDoc?.userId || data.doctorId || '',
+      doctorName: assignedDoc?.name || 'Attending Physician',
       hospitalId: data.hospitalId,
-      hospitalName: 'Apollo Health City',
+      hospitalName: hospital?.name || 'Apollo Health City',
       status: 'waiting',
       priority: 'Normal',
       vitals: data.vitals || {

@@ -6,7 +6,15 @@ import { userRepo } from '../repo/userRepo.js';
 import { patientRepo } from '../repo/patientRepo.js';
 import { sessionRepo } from '../repo/sessionRepo.js';
 import { auditRepo } from '../repo/auditRepo.js';
+import { db } from '../db.js';
 import { hashPassword, verifyPassword, generateSessionId, generateOtpCode } from '../crypto.js';
+import {
+  DUPLICATE_PATIENT_ERROR,
+  formatAbhaInput,
+  normalizePhone10,
+  isAbhaLike,
+  normalizeAbha,
+} from '../../src/lib/patientIdentity.js';
 
 export const authRouter = Router();
 
@@ -165,9 +173,10 @@ authRouter.post('/otp/verify', validateBody(otpVerifySchema), (req, res) => {
   });
 });
 
-// 4. Patient Registration (when new phone)
+// 4. Patient Registration (when new phone / ABHA)
 const patientRegisterSchema = z.object({
   phone: z.string().min(10),
+  universalHealthId: z.string().optional(),
   name: z.string().min(2),
   age: z.coerce.number().min(0).max(120),
   gender: z.string().min(1),
@@ -180,16 +189,20 @@ const patientRegisterSchema = z.object({
 });
 
 authRouter.post('/patient/register', validateBody(patientRegisterSchema), (req, res) => {
-  const cleanPhone = req.body.phone.replace(/\D/g, '').slice(-10);
-  const existing = userRepo.findByPhone(cleanPhone);
-  if (existing) {
+  if (isAbhaLike(req.body.phone)) {
     return res.status(400).json({
-      error: { code: 'PHONE_EXISTS', message: 'An account with this phone number already exists.' },
+      error: { code: 'INVALID_PHONE', message: 'Please enter a valid 10-digit mobile number (not an ABHA ID).' },
+    });
+  }
+  const cleanPhone = normalizePhone10(req.body.phone);
+  if (cleanPhone.length !== 10) {
+    return res.status(400).json({
+      error: { code: 'INVALID_PHONE', message: 'Please provide a valid 10-digit mobile number.' },
     });
   }
 
-  const userId = `pat-${Date.now()}`;
-  const healthId = `ABHA-2026-${Math.floor(1000 + Math.random() * 9000)}-${Math.floor(1000 + Math.random() * 9000)}`;
+  const providedAbha = req.body.universalHealthId ? formatAbhaInput(req.body.universalHealthId) : '';
+  const userId = `pat-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`;
 
   const allergiesArray = req.body.allergies
     ? req.body.allergies.split(',').map((s: string) => s.trim()).filter(Boolean)
@@ -199,31 +212,73 @@ authRouter.post('/patient/register', validateBody(patientRegisterSchema), (req, 
     ? req.body.chronicConditions.split(',').map((s: string) => s.trim()).filter(Boolean)
     : [];
 
-  userRepo.create({
-    id: userId,
-    role: 'patient',
-    name: req.body.name.trim(),
-    email: null,
-    phone: `+91 ${cleanPhone.slice(0, 5)} ${cleanPhone.slice(5)}`,
-    password_hash: null,
-    must_change_password: 0,
-    hospital_id: null,
-    status: 'active',
+  const createTx = db.transaction(() => {
+    if (userRepo.findByPhone(cleanPhone)) {
+      const err: any = new Error(DUPLICATE_PATIENT_ERROR);
+      err.code = 'DUPLICATE_PATIENT';
+      throw err;
+    }
+
+    let healthId = providedAbha;
+    if (healthId) {
+      if (patientRepo.findByUniversalHealthId(healthId)) {
+        const err: any = new Error(DUPLICATE_PATIENT_ERROR);
+        err.code = 'DUPLICATE_PATIENT';
+        throw err;
+      }
+    } else {
+      for (let i = 0; i < 20; i++) {
+        const candidate = `ABHA-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}-${Math.floor(1000 + Math.random() * 9000)}`;
+        if (!patientRepo.findByUniversalHealthId(candidate)) {
+          healthId = candidate;
+          break;
+        }
+      }
+      if (!healthId) {
+        healthId = `ABHA-${new Date().getFullYear()}-${Date.now().toString().slice(-4)}-${Math.floor(1000 + Math.random() * 9000)}`;
+      }
+    }
+
+    userRepo.create({
+      id: userId,
+      role: 'patient',
+      name: req.body.name.trim(),
+      email: null,
+      phone: `+91 ${cleanPhone.slice(0, 5)} ${cleanPhone.slice(5)}`,
+      password_hash: null,
+      must_change_password: 0,
+      hospital_id: null,
+      status: 'active',
+    });
+
+    patientRepo.create({
+      user_id: userId,
+      universal_health_id: healthId,
+      age: req.body.age,
+      gender: req.body.gender,
+      blood_group: req.body.bloodGroup,
+      allergies: JSON.stringify(allergiesArray),
+      chronic_conditions: JSON.stringify(chronicArray),
+      implanted_devices: JSON.stringify([]),
+      emergency_contact_name: req.body.emergencyContactName.trim(),
+      emergency_contact_phone: req.body.emergencyContactPhone.trim(),
+      emergency_contact_relation: req.body.emergencyContactRelation.trim(),
+    });
+
+    return healthId;
   });
 
-  patientRepo.create({
-    user_id: userId,
-    universal_health_id: healthId,
-    age: req.body.age,
-    gender: req.body.gender,
-    blood_group: req.body.bloodGroup,
-    allergies: JSON.stringify(allergiesArray),
-    chronic_conditions: JSON.stringify(chronicArray),
-    implanted_devices: JSON.stringify([]),
-    emergency_contact_name: req.body.emergencyContactName.trim(),
-    emergency_contact_phone: req.body.emergencyContactPhone.trim(),
-    emergency_contact_relation: req.body.emergencyContactRelation.trim(),
-  });
+  try {
+    createTx();
+  } catch (err: any) {
+    const code = String(err?.code || '');
+    if (code === 'DUPLICATE_PATIENT' || code.startsWith('SQLITE_CONSTRAINT')) {
+      return res.status(409).json({
+        error: { code: 'DUPLICATE_PATIENT', message: DUPLICATE_PATIENT_ERROR },
+      });
+    }
+    throw err;
+  }
 
   const sessionId = generateSessionId();
   sessionRepo.create(sessionId, userId, 'patient');
@@ -246,7 +301,7 @@ authRouter.post('/patient/register', validateBody(patientRegisterSchema), (req, 
     user: {
       id: userId,
       name: req.body.name.trim(),
-      phone: `+91 ${cleanPhone}`,
+      phone: `+91 ${cleanPhone.slice(0, 5)} ${cleanPhone.slice(5)}`,
       role: 'patient',
       hospitalId: null,
       mustChangePassword: false,
