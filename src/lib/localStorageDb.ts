@@ -769,9 +769,23 @@ class LocalStorageDatabase {
 
   public addConsultation(c: any) {
     const list = this.getConsultations();
-    list.unshift(c);
+    const idx = list.findIndex((item) => item.id === c.id);
+    if (idx >= 0) {
+      list[idx] = { ...list[idx], ...c };
+    } else {
+      list.unshift(c);
+    }
     this.setItem('consultations', list);
     return c;
+  }
+
+  public updateConsultation(id: string, patch: Record<string, any>) {
+    const list = this.getConsultations();
+    const idx = list.findIndex((item) => item.id === id);
+    if (idx >= 0) {
+      list[idx] = { ...list[idx], ...patch };
+      this.setItem('consultations', list);
+    }
   }
 
   public getMessages(consultationId: string): any[] {

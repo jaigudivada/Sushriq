@@ -50,17 +50,24 @@ export default function DoctorDashboard() {
       user.id,
       (calls) => {
         setWaitingCalls(calls);
-        const latestWaiting = calls.find(
-          (c) => c.status === 'requested' || c.status === 'in_queue'
+        const pendingCalls = calls.filter(
+          (c) =>
+            (c.status === 'requested' || c.status === 'in_queue') &&
+            (!activeConsultation || activeConsultation.id !== c.id)
         );
-        if (latestWaiting && (!activeConsultation || activeConsultation.id !== latestWaiting.id)) {
-          setIncomingCall((prev: any) => prev || latestWaiting);
-        }
+        const latestWaiting = pendingCalls[0] || null;
+        setIncomingCall((prev: any) => {
+          if (prev && pendingCalls.some((c) => c.id === prev.id)) {
+            return pendingCalls.find((c) => c.id === prev.id) || prev;
+          }
+          return latestWaiting;
+        });
       },
-      user.email
+      user.email,
+      profile?.id
     );
     return () => unsubscribe();
-  }, [user?.id, user?.email, activeConsultation?.id]);
+  }, [user?.id, user?.email, profile?.id, activeConsultation?.id]);
 
   // 3. Toggle Availability
   const handleToggleAvailability = async () => {
@@ -245,7 +252,7 @@ export default function DoctorDashboard() {
                       {call.patient_name || call.patientName || 'Patient'}
                     </div>
                     <div className="text-[12px] text-[#1E293B]">
-                      {call.patient_age || '—'} yrs &middot; {call.patient_gender || '—'} &middot; Blood {call.patient_blood_group || '—'} &middot; Status: {call.status === 'requested' ? 'Waiting for doctor' : 'In progress'}
+                      {call.patient_age || '—'} yrs &middot; {call.patient_gender || '—'} &middot; Blood {call.patient_blood_group || '—'} &middot; Status: {call.status === 'requested' ? 'Waiting for doctor' : call.status === 'in_queue' ? 'Waiting in queue' : 'In progress'}
                     </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">

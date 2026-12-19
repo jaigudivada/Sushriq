@@ -11,10 +11,12 @@ import { TeleConsultationModal } from '../../components/teleconsult/TeleConsulta
 import { doctorApi, consultationApi, createWebSocket } from '../../lib/api';
 import { cloudDb } from '../../lib/firestoreDb';
 import { useAuth } from '../../context/AuthContext';
-import { Shield, Clock, AlertCircle } from 'lucide-react';
+import { Shield, Clock, PhoneOff } from 'lucide-react';
 
 interface DoctorDirectoryItem {
   id: string;
+  userId?: string;
+  email?: string;
   name: string;
   specialty: string;
   qualifications: string;
@@ -67,6 +69,9 @@ export default function TeleSpecialistPage() {
   const [consentDialogOpen, setConsentDialogOpen] = useState(false);
   const [isRequestingCall, setIsRequestingCall] = useState(false);
   const [activeConsultation, setActiveConsultation] = useState<any | null>(null);
+  const [busyQueueConsultation, setBusyQueueConsultation] = useState<any | null>(null);
+  const [isDisconnectingQueued, setIsDisconnectingQueued] = useState(false);
+  const [activeQueuedAck, setActiveQueuedAck] = useState(false);
 
   // 1. Fetch real doctors from local DB
   const loadDoctors = async () => {
@@ -115,7 +120,7 @@ export default function TeleSpecialistPage() {
         const { doctorId, isOnline, isAvailable } = msg;
         setDoctors((prev) =>
           prev.map((doc) => {
-            if (doc.id === doctorId) {
+            if (doc.id === doctorId || doc.userId === doctorId) {
               const updatedOnline = isOnline !== undefined ? isOnline : doc.isOnline;
               const updatedAvailable = isAvailable !== undefined ? isAvailable : doc.isAvailable;
               return {
@@ -175,20 +180,61 @@ export default function TeleSpecialistPage() {
     try {
       const consultation = await consultationApi.request(
         selectedDoctorForCall.id,
-        'summary_and_prescriptions'
+        'summary_and_prescriptions',
+        {
+          id: selectedDoctorForCall.id,
+          userId: selectedDoctorForCall.userId,
+          name: selectedDoctorForCall.name,
+          specialty: selectedDoctorForCall.specialty,
+          email: selectedDoctorForCall.email,
+        }
       );
       setConsentDialogOpen(false);
+      if (consultation.status === 'in_queue') {
+        setBusyQueueConsultation(consultation);
+        return;
+      }
       const isMobile =
         typeof window !== 'undefined' &&
         (window.innerWidth < 768 || /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent));
       const newTab = isMobile ? null : window.open(`/teleconsult/${consultation.id}?role=patient`, '_blank');
       if (!newTab) {
+        setActiveQueuedAck(false);
         setActiveConsultation(consultation);
       }
     } catch (err: any) {
       alert(err.message || 'Unable to connect to specialist. The doctor may be offline.');
     } finally {
       setIsRequestingCall(false);
+    }
+  };
+
+  const handleWaitInQueue = () => {
+    if (!busyQueueConsultation) return;
+    const consultation = busyQueueConsultation;
+    setBusyQueueConsultation(null);
+    const isMobile =
+      typeof window !== 'undefined' &&
+      (window.innerWidth < 768 || /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent));
+    const newTab = isMobile
+      ? null
+      : window.open(`/teleconsult/${consultation.id}?role=patient&queuedAck=1`, '_blank');
+    if (!newTab) {
+      setActiveQueuedAck(true);
+      setActiveConsultation(consultation);
+    }
+  };
+
+  const handleDisconnectFromBusyQueue = async () => {
+    if (!busyQueueConsultation) return;
+    setIsDisconnectingQueued(true);
+    try {
+      await consultationApi.end(busyQueueConsultation.id, 'ended_early');
+    } catch {
+      // ignore
+    } finally {
+      setIsDisconnectingQueued(false);
+      setBusyQueueConsultation(null);
     }
   };
 
@@ -458,13 +504,65 @@ export default function TeleSpecialistPage() {
           </Dialog>
         )}
 
+        {/* Patient Notification: Doctor Busy / Queue Pop-Up */}
+        {busyQueueConsultation && (
+          <Dialog
+            isOpen={!!busyQueueConsultation}
+            onClose={handleDisconnectFromBusyQueue}
+            title="Doctor Currently Busy"
+          >
+            <div className="space-y-4 text-left text-[13px]">
+              <div className="p-3.5 bg-red-50 border border-red-200 rounded-lg text-red-950 flex items-start gap-3">
+                <div className="p-2 rounded-full bg-red-600 text-white shrink-0">
+                  <Clock className="w-4 h-4" />
+                </div>
+                <div className="space-y-1">
+                  <p className="font-semibold text-[14px]">
+                    {busyQueueConsultation.doctorName || selectedDoctorForCall?.name || 'The doctor'} is currently busy
+                  </p>
+                  <p className="text-[12.5px] text-red-900 leading-relaxed">
+                    The doctor is attending another live consultation right now. Would you like to wait in the queue or disconnect the call?
+                  </p>
+                </div>
+              </div>
+
+              <div className="pt-2 flex flex-wrap items-center justify-end gap-3">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleDisconnectFromBusyQueue}
+                  disabled={isDisconnectingQueued}
+                  className="text-red-600 border-red-200 hover:bg-red-50 hover:text-red-700"
+                >
+                  <PhoneOff className="w-3.5 h-3.5 mr-1" />
+                  {isDisconnectingQueued ? 'Disconnecting...' : 'Disconnect Call'}
+                </Button>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={handleWaitInQueue}
+                  disabled={isDisconnectingQueued}
+                  className="bg-[#FF5C00] hover:bg-[#E04F00] text-white"
+                >
+                  <Clock className="w-3.5 h-3.5 mr-1" />
+                  Wait in Queue
+                </Button>
+              </div>
+            </div>
+          </Dialog>
+        )}
+
         {/* Full WebRTC Live Virtual Clinic Modal */}
         {activeConsultation && (
           <TeleConsultationModal
             consultationId={activeConsultation.id}
             role="patient"
             consultationData={activeConsultation}
-            onClose={() => setActiveConsultation(null)}
+            initialQueuedAcknowledged={activeQueuedAck}
+            onClose={() => {
+              setActiveConsultation(null);
+              setActiveQueuedAck(false);
+            }}
           />
         )}
       </div>

@@ -807,11 +807,18 @@ export const doctorApi = {
     const session = localDb.getSession();
     if (!session?.user) return null;
     const all = await cloudDb.getConsultations();
-    const match = all.find(
-      (c: any) =>
-        c.status === 'requested' &&
-        (c.doctorId === session.user.id || c.doctorUserId === session.user.id)
-    );
+    const normEmail = session.user.email?.trim().toLowerCase() || '';
+    const match = all.find((c: any) => {
+      if (c.status !== 'requested' && c.status !== 'in_queue') return false;
+      const matchId =
+        c.doctorId === session.user.id ||
+        c.doctorUserId === session.user.id ||
+        c.doctorMetaId === session.user.id;
+      const matchEmail = Boolean(
+        normEmail && c.doctorEmail?.trim().toLowerCase() === normEmail
+      );
+      return matchId || matchEmail;
+    });
     return match || null;
   },
 };
@@ -1039,7 +1046,17 @@ export const recordsApi = {
 // CONSULTATION API (Tele-Clinic - Cloud Firestore)
 // -------------------------------------------------------------
 export const consultationApi = {
-  async request(doctorId: string, consentScope = 'summary_and_prescriptions') {
+  async request(
+    doctorId: string,
+    consentScope = 'summary_and_prescriptions',
+    selectedDoctorInfo?: {
+      id?: string;
+      userId?: string;
+      name?: string;
+      specialty?: string;
+      email?: string;
+    }
+  ) {
     if (!firebaseAuth.currentUser) {
       await signInWithEmailAndPassword(firebaseAuth, 'rahul.mehra@demo.in', 'Patient#Rahul2026!').catch(() => {});
     }
@@ -1051,44 +1068,61 @@ export const consultationApi = {
       cloudDb.getPatients().catch(() => []),
       cloudDb.getConsultations().catch(() => []),
     ]);
-    const docMeta = docs.find((d) => d.id === doctorId || d.userId === doctorId);
+
+    const fallbackEmail = (selectedDoctorInfo?.email || '').trim().toLowerCase();
+    const docMeta = docs.find(
+      (d) =>
+        d.id === doctorId ||
+        d.userId === doctorId ||
+        (selectedDoctorInfo?.userId && d.userId === selectedDoctorInfo.userId) ||
+        (selectedDoctorInfo?.id && d.id === selectedDoctorInfo.id) ||
+        (fallbackEmail && d.email?.trim().toLowerCase() === fallbackEmail)
+    );
     const pat =
       (session?.patient && patients.find((p) => p.id === session.patient.id)) ||
       session?.patient ||
       patients[0];
 
-    const targetDocUserId = docMeta?.userId || doctorId;
-    const targetDocEmail = (docMeta?.email || '').toLowerCase();
+    const targetDocUserId = docMeta?.userId || selectedDoctorInfo?.userId || doctorId;
+    const targetDocMetaId = docMeta?.id || selectedDoctorInfo?.id || doctorId;
+    const targetDocEmail = (docMeta?.email || selectedDoctorInfo?.email || '').trim().toLowerCase();
+    const targetDocName = docMeta?.name || selectedDoctorInfo?.name || 'Selected Specialist';
+    const targetDocSpecialty = docMeta?.specialty || selectedDoctorInfo?.specialty || 'Specialist';
+
     const tenMinutesAgo = Date.now() - 10 * 60 * 1000;
     const doctorIsBusy = existingConsults.some((item: any) => {
       const sameDoctor =
-        item.doctorId === targetDocUserId ||
-        item.doctorUserId === targetDocUserId ||
-        item.doctorMetaId === doctorId ||
-        (targetDocEmail && item.doctorEmail?.toLowerCase() === targetDocEmail);
+        (targetDocUserId && (item.doctorId === targetDocUserId || item.doctorUserId === targetDocUserId)) ||
+        (targetDocMetaId && (item.doctorMetaId === targetDocMetaId || item.doctorId === targetDocMetaId)) ||
+        (targetDocEmail && item.doctorEmail?.trim().toLowerCase() === targetDocEmail);
       const createdMs = Date.parse(item.createdAt || '');
       const isRecent = Number.isFinite(createdMs) ? createdMs >= tenMinutesAgo : true;
       return sameDoctor && isRecent && (item.status === 'in_progress' || item.status === 'accepted');
     });
 
+    const now = new Date().toISOString();
     const c = {
       id,
       doctorId: targetDocUserId,
-      doctorMetaId: docMeta?.id || doctorId,
+      doctorMetaId: targetDocMetaId,
       doctorUserId: targetDocUserId,
-      doctorEmail: docMeta?.email || '',
-      doctorName: docMeta?.name || 'Dr. Vikramaditya Reddy',
-      doctorSpecialty: docMeta?.specialty || 'Specialist',
+      doctorEmail: docMeta?.email || selectedDoctorInfo?.email || '',
+      doctorName: targetDocName,
+      doctor_name: targetDocName,
+      doctorSpecialty: targetDocSpecialty,
+      doctor_specialty: targetDocSpecialty,
       patientId: pat?.id || session?.user?.id || 'pat-rahul',
-      patientName: pat?.name || session?.user?.name || 'Rahul Mehra',
-      patient_name: pat?.name || session?.user?.name || 'Rahul Mehra',
+      patientName: pat?.name || session?.user?.name || 'Patient',
+      patient_name: pat?.name || session?.user?.name || 'Patient',
       patient_age: pat?.age ?? 34,
       patient_gender: pat?.gender || 'Male',
       patient_blood_group: pat?.bloodGroup || 'O+',
       universal_health_id: pat?.universalHealthId || 'ABHA-2026-9021-4412',
       status: doctorIsBusy ? 'in_queue' : 'requested',
+      doctorBusy: doctorIsBusy,
+      ...(doctorIsBusy ? { queuedAt: now } : {}),
       consentScope,
-      createdAt: new Date().toISOString(),
+      createdAt: now,
     };
     await cloudDb.addConsultation(c);
     await cloudDb.upsertCallHistory({
@@ -1109,19 +1143,25 @@ export const consultationApi = {
   },
 
   async get(id: string) {
-    const all = await cloudDb.getConsultations();
-    const c = all.find((item) => item.id === id);
-    if (c) return c;
-    return {
-      id,
-      doctorId: 'doc-vikram',
-      doctorName: 'Dr. Vikramaditya Reddy',
-      patientId: 'pat-rahul',
-      patientName: 'Rahul Mehra',
-      patient_name: 'Rahul Mehra',
-      status: 'requested',
-      createdAt: new Date().toISOString(),
-    };
+    const c = await cloudDb.getConsultationById(id);
+    if (c) {
+      return {
+        ...c,
+        doctorName: c.doctorName || c.doctor_name || '',
+        doctor_name: c.doctor_name || c.doctorName || '',
+        doctorSpecialty: c.doctorSpecialty || c.doctor_specialty || 'Specialist',
+        doctor_specialty: c.doctor_specialty || c.doctorSpecialty || 'Specialist',
+        patientName: c.patientName || c.patient_name || 'Patient',
+        patient_name: c.patient_name || c.patientName || 'Patient',
+      };
+    }
+    return null;
+  },
+
+  async moveToQueue(id: string) {
+    const queuedAt = new Date().toISOString();
+    await cloudDb.updateConsultationStatus(id, 'in_queue', { queuedAt, doctorBusy: true }).catch(() => {});
+    return { message: 'Moved to queue', queuedAt };
   },
 
   async accept(id: string) {
@@ -1210,7 +1250,7 @@ export const consultationApi = {
       consultationId: id,
       patientId: c?.patientId || prevCall?.patientId || 'pat-rahul',
       patientName: c?.patientName || c?.patient_name || prevCall?.patientName || 'Patient',
-      doctorId: c?.doctorId || prevCall?.doctorId || 'doc-vikram',
+      doctorId: c?.doctorId || prevCall?.doctorId || '',
       doctorName: c?.doctorName || prevCall?.doctorName || 'Doctor',
       startedAt: c?.createdAt || prevCall?.startedAt || (Number.isFinite(startMs) ? new Date(startMs).toISOString() : endedAt),
       acceptedAt: c?.acceptedAt || prevCall?.acceptedAt || null,
@@ -1257,7 +1297,7 @@ export const consultationApi = {
     const session = localDb.getSession();
 
     const patientId = consult?.patientId || 'pat-rahul';
-    const doctorId = consult?.doctorId || session?.user?.id || 'doc-vikram';
+    const doctorId = consult?.doctorId || session?.user?.id || '';
     const doctorName = consult?.doctorName || session?.user?.name || 'Attending Physician';
     const now = new Date().toISOString();
     const rxNumber = `RX-2026-${Math.floor(1000 + Math.random() * 9000)}`;

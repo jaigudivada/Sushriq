@@ -17,6 +17,8 @@ import {
   Activity,
   Wifi,
   Gauge,
+  PhoneCall,
+  X,
 } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { consultationApi } from '../../lib/api';
@@ -43,6 +45,7 @@ interface TeleConsultationModalProps {
   role: 'patient' | 'doctor';
   consultationData?: any;
   isFullPage?: boolean;
+  initialQueuedAcknowledged?: boolean;
   onClose: () => void;
   onPrescriptionCreated?: (rx: any) => void;
 }
@@ -52,6 +55,7 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
   role,
   consultationData,
   isFullPage = false,
+  initialQueuedAcknowledged = false,
   onClose,
   onPrescriptionCreated,
 }) => {
@@ -74,6 +78,11 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
   const [endRequestedByPatient, setEndRequestedByPatient] = useState(false);
   const [callDuration, setCallDuration] = useState(0);
   const [queuedCallers, setQueuedCallers] = useState<any[]>([]);
+  const [dismissedQueueIds, setDismissedQueueIds] = useState<string[]>([]);
+  const [queuePopupForcedOpen, setQueuePopupForcedOpen] = useState(false);
+  const [processingQueueId, setProcessingQueueId] = useState<string | null>(null);
+  const [patientQueueAck, setPatientQueueAck] = useState<boolean>(initialQueuedAcknowledged);
+  const [isDisconnectingQueue, setIsDisconnectingQueue] = useState(false);
 
   // Chat state
   const [chatMessages, setChatMessages] = useState<Array<{
@@ -120,11 +129,67 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
             (c.status === 'in_queue' || c.status === 'requested')
         );
         setQueuedCallers(others);
+        setDismissedQueueIds((prev) => prev.filter((id) => others.some((c) => c.id === id)));
       },
-      user.email
+      user.email,
+      consultation?.doctorMetaId
     );
     return () => unsub();
-  }, [role, user?.id, user?.email, consultationId, callEnded]);
+  }, [role, user?.id, user?.email, consultation?.doctorMetaId, consultationId, callEnded]);
+
+  // Derived active popup caller for the doctor
+  const activePopupCaller =
+    role === 'doctor' && !callEnded && queuedCallers.length > 0
+      ? queuePopupForcedOpen
+        ? queuedCallers[0]
+        : queuedCallers.find((c) => !dismissedQueueIds.includes(c.id)) || null
+      : null;
+
+  const handleDismissQueuePopup = (callerId?: string) => {
+    setQueuePopupForcedOpen(false);
+    if (callerId) {
+      setDismissedQueueIds((prev) => (prev.includes(callerId) ? prev : [...prev, callerId]));
+    } else {
+      setDismissedQueueIds(queuedCallers.map((c) => c.id));
+    }
+  };
+
+  const handleDeclineQueuedCaller = async (caller: any) => {
+    if (!caller?.id) return;
+    setProcessingQueueId(caller.id);
+    try {
+      await consultationApi.decline(caller.id);
+      setQueuedCallers((prev) => prev.filter((c) => c.id !== caller.id));
+      setDismissedQueueIds((prev) => prev.filter((id) => id !== caller.id));
+      setQueuePopupForcedOpen(false);
+    } catch (err: any) {
+      alert(err.message || 'Failed to decline queued caller.');
+    } finally {
+      setProcessingQueueId(null);
+    }
+  };
+
+  const handleMoveCallerToQueue = async (caller: any) => {
+    if (!caller?.id) return;
+    setProcessingQueueId(caller.id);
+    try {
+      await consultationApi.moveToQueue(caller.id);
+      setQueuedCallers((prev) =>
+        prev.map((c) => (c.id === caller.id ? { ...c, status: 'in_queue', doctorBusy: true } : c))
+      );
+      handleDismissQueuePopup(caller.id);
+    } catch (err: any) {
+      alert(err.message || 'Failed to move caller into queue.');
+    } finally {
+      setProcessingQueueId(null);
+    }
+  };
+
+  const handlePatientDisconnectFromQueue = async () => {
+    setIsDisconnectingQueue(true);
+    await handleForceQuit();
+    setIsDisconnectingQueue(false);
+  };
 
   // 1. Body Scroll Lock, Hide AI Assistant During Call, & Esc Key
   useEffect(() => {
@@ -613,7 +678,24 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
     const unsubConsultation = cloudDb.subscribeConsultation(consultationId, async (data) => {
       if (!isMounted || pc.signalingState === 'closed') return;
 
+      setConsultation((prev: any) => ({
+        ...(prev || {}),
+        ...data,
+        doctorName: data.doctorName || data.doctor_name || prev?.doctorName || prev?.doctor_name || '',
+        doctor_name: data.doctor_name || data.doctorName || prev?.doctor_name || prev?.doctorName || '',
+        doctorSpecialty:
+          data.doctorSpecialty || data.doctor_specialty || prev?.doctorSpecialty || prev?.doctor_specialty || '',
+        doctor_specialty:
+          data.doctor_specialty || data.doctorSpecialty || prev?.doctor_specialty || prev?.doctorSpecialty || '',
+        patientName: data.patientName || data.patient_name || prev?.patientName || prev?.patient_name || '',
+        patient_name: data.patient_name || data.patientName || prev?.patient_name || prev?.patientName || '',
+      }));
+
       setEndRequestedByPatient(Boolean(data.endRequestedByPatient));
+
+      if (data.status === 'in_progress' || data.status === 'accepted') {
+        setPatientQueueAck(false);
+      }
 
       if (data.status === 'ended' || data.status === 'declined' || data.status === 'missed') {
         setCallEnded(true);
@@ -871,10 +953,10 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
     }
   };
 
-  const patientName = consultation?.patient_name || 'Rahul Mehra';
+  const patientName = consultation?.patientName || consultation?.patient_name || 'Patient';
   const patientDetails = `${consultation?.patient_age || 34} yrs • ${consultation?.patient_gender || 'Male'} • Blood group ${consultation?.patient_blood_group || 'O+'}`;
-  const doctorName = consultation?.doctor_name || 'Dr. Vikramaditya Reddy';
-  const doctorSpecialty = consultation?.doctor_specialty || 'Interventional Cardiology';
+  const doctorName = consultation?.doctorName || consultation?.doctor_name || 'Attending Specialist';
+  const doctorSpecialty = consultation?.doctorSpecialty || consultation?.doctor_specialty || 'Specialist';
 
   const toggleBrowserFullscreen = () => {
     if (!document.fullscreenElement) {
@@ -952,15 +1034,50 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
           </div>
         </div>
 
-        {/* Queued Patient Alert Banner for Doctor During Active Call */}
+        {/* Red Top Banner for Doctor when another patient is waiting in queue */}
         {role === 'doctor' && !callEnded && queuedCallers.length > 0 && (
-          <div className="px-4 py-2 bg-sky-50 border-b border-sky-200 text-sky-900 text-[12px] flex items-center gap-2">
-            <Clock className="w-4 h-4 shrink-0 text-sky-600" />
-            <span>
-              <strong>{queuedCallers.length}</strong>{' '}
-              {queuedCallers.length === 1 ? 'patient is' : 'patients are'} waiting in queue:{' '}
-              {queuedCallers.map((c) => c.patientName || c.patient_name || 'Patient').join(', ')}
-            </span>
+          <div
+            role="alert"
+            className="px-4 py-2.5 bg-red-600 text-white text-[12px] sm:text-[13px] flex flex-wrap items-center justify-between gap-2 shrink-0 shadow-sm"
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="w-2 h-2 rounded-full bg-white animate-ping shrink-0" />
+              <PhoneCall className="w-4 h-4 shrink-0 text-white" />
+              <span className="truncate">
+                <strong>{queuedCallers.length}</strong>{' '}
+                {queuedCallers.length === 1 ? 'patient is' : 'patients are'} waiting in queue:{' '}
+                <strong className="font-semibold">
+                  {queuedCallers.map((c) => c.patientName || c.patient_name || 'Patient').join(', ')}
+                </strong>
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setQueuePopupForcedOpen(true)}
+              className="px-2.5 py-1 rounded-md bg-white/15 hover:bg-white/25 border border-white/40 text-white text-[11px] sm:text-[12px] font-semibold cursor-pointer shrink-0 transition-colors"
+            >
+              Manage queue
+            </button>
+          </div>
+        )}
+
+        {/* Waiting-in-Queue Banner for Patient after acknowledging busy popup */}
+        {role === 'patient' && !callEnded && consultation?.status === 'in_queue' && patientQueueAck && (
+          <div className="px-4 py-2 bg-amber-50 border-b border-amber-200 text-amber-900 text-[12px] flex flex-wrap items-center justify-between gap-2 shrink-0">
+            <div className="flex items-center gap-2">
+              <Clock className="w-4 h-4 shrink-0 text-amber-600" />
+              <span>
+                {doctorName} is currently in another consultation. You are waiting in the queue and will connect automatically when available.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={handlePatientDisconnectFromQueue}
+              disabled={isDisconnectingQueue}
+              className="px-2.5 py-1 rounded-md bg-red-600 hover:bg-red-700 text-white text-[11px] font-semibold cursor-pointer border-0 shrink-0 disabled:opacity-50"
+            >
+              {isDisconnectingQueue ? 'Disconnecting...' : 'Disconnect'}
+            </button>
           </div>
         )}
 
@@ -1463,6 +1580,130 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Doctor Incoming / Queued Caller Pop-Up Notification */}
+      {activePopupCaller && (
+        <div
+          role="dialog"
+          aria-modal="false"
+          aria-label="Patient waiting in queue notification"
+          className="fixed top-4 right-4 left-4 sm:left-auto sm:w-[400px] z-[70] bg-white rounded-xl shadow-2xl border border-red-200 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200 text-left"
+        >
+          {/* Red Top Banner inside notification */}
+          <div className="px-4 py-2.5 bg-red-600 text-white flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="w-2 h-2 rounded-full bg-white animate-pulse shrink-0" />
+              <span className="text-[12px] font-bold uppercase tracking-wide truncate">
+                {activePopupCaller.status === 'in_queue'
+                  ? 'Patient Waiting in Queue'
+                  : 'Incoming Call — Line Busy'}
+              </span>
+            </div>
+            <button
+              type="button"
+              aria-label="Close queue notification"
+              onClick={() => handleDismissQueuePopup(activePopupCaller.id)}
+              className="p-1 rounded-md text-white/90 hover:text-white hover:bg-red-700 transition-colors cursor-pointer border-0 bg-transparent shrink-0"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="p-4 space-y-3">
+            <div className="flex items-start gap-3">
+              <div className="p-2.5 rounded-full bg-red-50 text-red-600 border border-red-100 shrink-0">
+                <PhoneCall className="w-5 h-5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="text-[14px] font-semibold text-[#0F172A] truncate">
+                  {activePopupCaller.patientName || activePopupCaller.patient_name || 'Patient'}
+                </div>
+                <p className="text-[12px] text-[#334155] mt-0.5">
+                  {activePopupCaller.patient_age || '—'} yrs &middot; {activePopupCaller.patient_gender || '—'} &middot; Blood {activePopupCaller.patient_blood_group || '—'}
+                </p>
+                <p className="text-[12px] text-[#64748B] mt-1">
+                  Another patient is waiting to consult you while you are in a live consultation.
+                </p>
+                {queuedCallers.length > 1 && (
+                  <p className="text-[11px] font-medium text-red-700 mt-1">
+                    +{queuedCallers.length - 1} more patient{queuedCallers.length - 1 === 1 ? '' : 's'} waiting in queue
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => handleDeclineQueuedCaller(activePopupCaller)}
+                disabled={processingQueueId === activePopupCaller.id}
+                className="text-red-600 border-red-200 hover:bg-red-50 hover:text-red-700"
+              >
+                <X className="w-3.5 h-3.5 mr-1" />
+                {processingQueueId === activePopupCaller.id ? 'Updating...' : 'Decline'}
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => handleMoveCallerToQueue(activePopupCaller)}
+                disabled={processingQueueId === activePopupCaller.id}
+                className="bg-amber-600 hover:bg-amber-700 text-white"
+              >
+                <Clock className="w-3.5 h-3.5 mr-1" />
+                {activePopupCaller.status === 'in_queue' ? 'Keep in Queue' : 'Move to Queue'}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Patient Doctor-Busy / Queue Pop-Up Notification */}
+      {role === 'patient' && !callEnded && consultation?.status === 'in_queue' && !patientQueueAck && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Doctor is currently busy"
+          className="fixed inset-0 z-[70] bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div className="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden text-left animate-in fade-in duration-150">
+            <div className="px-5 py-3 bg-red-600 text-white flex items-center gap-2">
+              <Clock className="w-4 h-4 shrink-0" />
+              <h3 className="text-[14px] font-bold">Doctor Currently Busy</h3>
+            </div>
+            <div className="p-5 space-y-4">
+              <p className="text-[13.5px] text-[#0F172A] leading-relaxed">
+                <strong>{doctorName}</strong> is currently busy attending another live consultation.
+              </p>
+              <p className="text-[12.5px] text-[#475569] leading-relaxed">
+                Would you like to wait in the queue until the doctor becomes available, or disconnect this call?
+              </p>
+              <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handlePatientDisconnectFromQueue}
+                  disabled={isDisconnectingQueue}
+                  className="text-red-600 border-red-200 hover:bg-red-50 hover:text-red-700"
+                >
+                  <PhoneOff className="w-3.5 h-3.5 mr-1" />
+                  {isDisconnectingQueue ? 'Disconnecting...' : 'Disconnect Call'}
+                </Button>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => setPatientQueueAck(true)}
+                  disabled={isDisconnectingQueue}
+                  className="bg-[#FF5C00] hover:bg-[#E04F00] text-white"
+                >
+                  <Clock className="w-3.5 h-3.5 mr-1" />
+                  Wait in Queue
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -26,11 +26,14 @@ export default function TeleConsultationPage() {
     navigate(role === 'doctor' ? '/doctor' : '/live-consulting', { replace: true });
   };
 
+  const queuedAcknowledged = searchParams.get('queuedAck') === '1';
+
   return (
     <TeleConsultationModal
       consultationId={consultationId}
       role={role}
       isFullPage
+      initialQueuedAcknowledged={queuedAcknowledged}
       onClose={handleClose}
     />
   );

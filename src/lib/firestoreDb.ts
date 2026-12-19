@@ -494,6 +494,23 @@ export const cloudDb = {
     }
   },
 
+  async getConsultationById(id: string): Promise<any | null> {
+    await ensureFirebaseAuth();
+    if (hasFirebaseAuth()) {
+      try {
+        const snap = await getDoc(doc(firestoreDb, 'consultations', sanitizeId(id)));
+        if (snap.exists()) {
+          const data = snap.data();
+          localDb.addConsultation(data);
+          return data;
+        }
+      } catch {
+        // fall through to localDb
+      }
+    }
+    return localDb.getConsultations().find((item) => item.id === id) || null;
+  },
+
   async addConsultation(c: any): Promise<any> {
     localDb.addConsultation(c);
     if (hasFirebaseAuth()) {
@@ -503,8 +520,11 @@ export const cloudDb = {
   },
 
   async updateConsultationStatus(id: string, status: string, extra?: Record<string, any>): Promise<void> {
+    const patch = { status, ...(extra || {}) };
+    localDb.updateConsultation(id, patch);
+    await ensureFirebaseAuth();
     if (!hasFirebaseAuth()) return;
-    await updateDoc(doc(firestoreDb, 'consultations', sanitizeId(id)), { status, ...(extra || {}) });
+    await updateDoc(doc(firestoreDb, 'consultations', sanitizeId(id)), patch);
   },
 
   async getMessages(consultationId: string): Promise<any[]> {
@@ -533,10 +553,12 @@ export const cloudDb = {
   subscribeDoctorWaitingCalls(
     doctorId: string,
     onUpdate: (calls: any[]) => void,
-    doctorEmail?: string | null
+    doctorEmail?: string | null,
+    doctorMetaId?: string | null
   ): () => void {
     let unsubSnapshot: (() => void) | null = null;
-    const normEmail = doctorEmail?.trim().toLowerCase();
+    const normEmail = doctorEmail?.trim().toLowerCase() || '';
+    const normMetaId = doctorMetaId?.trim() || '';
 
     const unsubAuth = firebaseAuth.onAuthStateChanged((fbUser) => {
       if (unsubSnapshot) {
@@ -550,7 +572,7 @@ export const cloudDb = {
 
       const q = query(
         collection(firestoreDb, 'consultations'),
-        where('status', 'in', ['requested', 'in_queue', 'in_progress'])
+        where('status', 'in', ['requested', 'in_queue', 'in_progress', 'accepted'])
       );
       unsubSnapshot = onSnapshot(
         q,
@@ -561,10 +583,21 @@ export const cloudDb = {
             .filter((c: any) => {
               const createdMs = Date.parse(c.createdAt || '');
               if (!Number.isFinite(createdMs) || createdMs < tenMinutesAgo) return false;
-              if (!doctorId && !normEmail) return true;
-              const matchId = c.doctorId === doctorId || c.doctorUserId === doctorId;
-              const matchEmail = normEmail && c.doctorEmail?.toLowerCase() === normEmail;
-              return matchId || matchEmail;
+              if (!doctorId && !normEmail && !normMetaId) return false;
+              const matchId = Boolean(
+                doctorId &&
+                  (c.doctorId === doctorId ||
+                    c.doctorUserId === doctorId ||
+                    c.doctorMetaId === doctorId)
+              );
+              const matchMetaId = Boolean(
+                normMetaId &&
+                  (c.doctorMetaId === normMetaId || c.doctorId === normMetaId)
+              );
+              const matchEmail = Boolean(
+                normEmail && c.doctorEmail?.trim().toLowerCase() === normEmail
+              );
+              return matchId || matchMetaId || matchEmail;
             })
             .sort((a: any, b: any) => (b.createdAt || '').localeCompare(a.createdAt || ''));
           onUpdate(all);
