@@ -77,6 +77,35 @@ export interface PrescriptionAnalysisResult {
 export const BRAND_MATCH_THRESHOLD = 0.82;
 
 /**
+ * Safely compares a user/OCR-supplied strength hint against the verified
+ * reference strength. Allows unitless exact numeric matches (e.g. "400" vs
+ * "400mg", "75" vs "75mg") while strictly blocking ANY conflicting unit
+ * ("400mcg" vs "400mg") or numeric mismatch ("1000" vs "500mg").
+ */
+export function strengthHintsMatch(
+  userStrengthRaw: string,
+  verifiedStrengthRaw: string
+): boolean {
+  const userParts = splitStrengthComponents(userStrengthRaw).slice().sort();
+  const refParts = splitStrengthComponents(verifiedStrengthRaw).slice().sort();
+  if (userParts.length === 0) return true;
+  if (userParts.length !== refParts.length) return false;
+
+  return userParts.every((up, i) => {
+    const rp = refParts[i];
+    if (up === rp) return true;
+    // Allow unitless exact number match (e.g. "400" == "400mg", "75" == "75mg", "50" == "50mcg")
+    if (/^\d+(?:\.\d+)?$/.test(up)) {
+      const refNumMatch = rp.match(/^(\d+(?:\.\d+)?)[a-z%/%]+$/i);
+      if (refNumMatch) {
+        return Number(up) === Number(refNumMatch[1]);
+      }
+    }
+    return false;
+  });
+}
+
+/**
  * Exact, then fuzzy (threshold >= 0.82) mapping from prescribed brand to salt composition.
  * Unknown brands ALWAYS return status: 'not_in_database' (never guessed).
  */
@@ -268,14 +297,10 @@ export function analyzePrescription(
     const brandUnitPrice = computeUnitPrice(brand.mrp, brand.pack_size);
 
     // Safety validation: if user explicitly typed a strength or dosage form, ensure it matches the brand record
-    const userStrengthNorm = med.strength?.trim()
-      ? splitStrengthComponents(med.strength).slice().sort().join('+')
-      : '';
-    const brandStrengthNorm = splitStrengthComponents(brand.strength).slice().sort().join('+');
     const userFormNorm = med.form?.trim() ? normalizeDosageForm(med.form) : '';
     const brandFormNorm = normalizeDosageForm(brand.dosage_form);
 
-    if (userStrengthNorm && userStrengthNorm !== brandStrengthNorm) {
+    if (med.strength?.trim() && !strengthHintsMatch(med.strength, brand.strength)) {
       brandTotalInr += brand.mrp * qtyPacks;
       genericTotalInr += brand.mrp * qtyPacks;
       return {

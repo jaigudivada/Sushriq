@@ -5,11 +5,11 @@ import {
   normalizeDosageForm,
   normalizeSingleSalt,
   splitSaltComponents,
-  splitStrengthComponents,
 } from './referenceCsv.js';
 import {
   analyzePrescription,
   makeInteractionPairKey,
+  strengthHintsMatch,
   type GenericSubstitutionItem,
   type InteractionPairResult,
   type PrescribedMedicineInput,
@@ -530,14 +530,10 @@ export async function analyzePrescriptionWithWebAi(
       const brandUnitPrice = computeUnitPrice(brand.mrp, brand.pack_size);
 
       // 2. Enforce strict user-entered strength / dosage form safety validation
-      const userStrengthNorm = med.strength?.trim()
-        ? splitStrengthComponents(med.strength).slice().sort().join('+')
-        : '';
-      const brandStrengthNorm = splitStrengthComponents(brand.strength).slice().sort().join('+');
       const userFormNorm = med.form?.trim() ? normalizeDosageForm(med.form) : '';
       const brandFormNorm = normalizeDosageForm(brand.dosage_form);
 
-      if (userStrengthNorm && userStrengthNorm !== brandStrengthNorm) {
+      if (med.strength?.trim() && !strengthHintsMatch(med.strength, brand.strength)) {
         return {
           prescribedName: med.name,
           dosage: med.dosage,
