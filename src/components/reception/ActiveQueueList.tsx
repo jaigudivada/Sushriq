@@ -12,6 +12,8 @@ interface ActiveQueueListProps {
 export const ActiveQueueList: React.FC<ActiveQueueListProps> = ({ hospitalId }) => {
   const [sessions, setSessions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const fetchQueue = async () => {
     if (!hospitalId) return;
@@ -32,16 +34,23 @@ export const ActiveQueueList: React.FC<ActiveQueueListProps> = ({ hospitalId }) 
   }, [hospitalId]);
 
   const handleStatusChange = async (sessionId: string, newStatus: string) => {
+    setUpdatingId(sessionId);
+    setActionError(null);
     try {
       await queueApi.updateStatus(sessionId, newStatus);
       await fetchQueue();
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to update session status:', err);
+      setActionError(err?.message || 'Failed to update visit status.');
+    } finally {
+      setUpdatingId(null);
     }
   };
 
   const getStatusBadge = (status: string) => {
     switch (status) {
+      case 'waiting':
+        return <Badge variant="secondary" className="bg-blue-50 text-blue-700 border-blue-200">Waiting</Badge>;
       case 'registered':
         return <Badge variant="outline" className="border-slate-300 text-slate-700">Registered</Badge>;
       case 'checked_in':
@@ -74,7 +83,12 @@ export const ActiveQueueList: React.FC<ActiveQueueListProps> = ({ hospitalId }) 
         </CardDescription>
       </CardHeader>
 
-      <CardContent>
+      <CardContent className="space-y-3">
+        {actionError && (
+          <div className="bg-red-50 border border-red-200 text-red-700 rounded-lg p-2.5 text-xs">
+            {actionError}
+          </div>
+        )}
         {loading ? (
           <div className="text-center py-6 text-xs text-[#1E293B]">Loading active queue...</div>
         ) : sessions.length === 0 ? (
@@ -106,26 +120,39 @@ export const ActiveQueueList: React.FC<ActiveQueueListProps> = ({ hospitalId }) 
                 </div>
 
                 {/* Status Advancement Action Buttons */}
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
                   {s.status === 'consulted' && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="text-amber-700 border-amber-300 hover:bg-amber-50 gap-1 text-[11px]"
-                      onClick={() => handleStatusChange(s.id, 'admitted')}
-                    >
-                      <Bed className="w-3.5 h-3.5" /> Admit
-                    </Button>
+                    <>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={updatingId === s.id}
+                        className="text-amber-700 border-amber-300 hover:bg-amber-50 gap-1 text-[11px]"
+                        onClick={() => handleStatusChange(s.id, 'admitted')}
+                      >
+                        <Bed className="w-3.5 h-3.5" /> Admit
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={updatingId === s.id}
+                        className="text-slate-700 border-slate-300 hover:bg-slate-100 gap-1 text-[11px]"
+                        onClick={() => handleStatusChange(s.id, 'completed')}
+                      >
+                        Complete Visit
+                      </Button>
+                    </>
                   )}
 
-                  {(s.status === 'checked_in' || s.status === 'registered') && (
+                  {(s.status === 'waiting' || s.status === 'checked_in' || s.status === 'registered') && (
                     <Button
                       size="sm"
                       variant="outline"
+                      disabled={updatingId === s.id}
                       className="text-emerald-700 border-emerald-300 hover:bg-emerald-50 gap-1 text-[11px]"
                       onClick={() => handleStatusChange(s.id, 'consulted')}
                     >
-                      <CheckCircle2 className="w-3.5 h-3.5" /> Mark Consulted
+                      <CheckCircle2 className="w-3.5 h-3.5" /> {updatingId === s.id ? 'Updating...' : 'Mark Consulted'}
                     </Button>
                   )}
 
@@ -133,6 +160,7 @@ export const ActiveQueueList: React.FC<ActiveQueueListProps> = ({ hospitalId }) 
                     <Button
                       size="sm"
                       variant="outline"
+                      disabled={updatingId === s.id}
                       className="text-slate-700 border-slate-300 hover:bg-slate-100 gap-1 text-[11px]"
                       onClick={() => handleStatusChange(s.id, 'completed')}
                     >

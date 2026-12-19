@@ -4,7 +4,7 @@ import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { Dialog } from '../ui/Dialog';
 import { queueApi, recordsApi, patientApi } from '../../lib/api';
-import { Phone, FileText, Eye, ArrowLeft, Building2, AlertTriangle } from 'lucide-react';
+import { Phone, FileText, Eye, ArrowLeft, Building2, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { EmbeddedDocumentViewer } from '../patient/EmbeddedDocumentViewer';
 
 interface PatientRecordViewerProps {
@@ -18,6 +18,25 @@ export const PatientRecordViewer: React.FC<PatientRecordViewerProps> = ({ opNumb
   const [summary, setSummary] = useState<any | null>(null);
   const [records, setRecords] = useState<any[]>([]);
   const [viewingRecord, setViewingRecord] = useState<any | null>(null);
+  const [updatingStatus, setUpdatingStatus] = useState(false);
+  const [statusError, setStatusError] = useState<string | null>(null);
+
+  const handleStatusUpdate = async (nextStatus: 'consulted' | 'completed') => {
+    if (!session?.id) return;
+    setUpdatingStatus(true);
+    setStatusError(null);
+    try {
+      await queueApi.updateStatus(session.id, nextStatus);
+      setSession((prev: any) => (prev ? { ...prev, status: nextStatus } : prev));
+      if (nextStatus === 'completed') {
+        onBack();
+      }
+    } catch (err: any) {
+      setStatusError(err?.message || 'Failed to update visit status.');
+    } finally {
+      setUpdatingStatus(false);
+    }
+  };
 
   useEffect(() => {
     async function loadData() {
@@ -80,8 +99,52 @@ export const PatientRecordViewer: React.FC<PatientRecordViewerProps> = ({ opNumb
         <Button variant="secondary" size="sm" onClick={onBack}>
           <ArrowLeft className="w-4 h-4 mr-1.5" /> Back to OPD Queue
         </Button>
-        <span className="text-12 text-muted">Transactional visit view</span>
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge
+            variant="outline"
+            className={`capitalize ${
+              session.status === 'consulted'
+                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                : session.status === 'completed'
+                ? 'bg-slate-100 text-slate-700 border-slate-300'
+                : 'bg-blue-50 text-blue-700 border-blue-200'
+            }`}
+          >
+            {(session.status || 'waiting').replace('_', ' ')}
+          </Badge>
+          {(session.status === 'waiting' ||
+            session.status === 'checked_in' ||
+            session.status === 'registered') && (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={updatingStatus}
+              className="text-emerald-700 border-emerald-300 hover:bg-emerald-50 gap-1"
+              onClick={() => handleStatusUpdate('consulted')}
+            >
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              {updatingStatus ? 'Updating...' : 'Mark Consulted'}
+            </Button>
+          )}
+          {session.status === 'consulted' && (
+            <Button
+              size="sm"
+              variant="primary"
+              disabled={updatingStatus}
+              onClick={() => handleStatusUpdate('completed')}
+            >
+              {updatingStatus ? 'Closing...' : 'Complete Visit'}
+            </Button>
+          )}
+        </div>
       </div>
+
+      {statusError && (
+        <div className="bg-red-50 border border-red-200 text-red-700 rounded-lg p-3 text-xs flex items-center gap-2">
+          <AlertTriangle className="w-4 h-4 shrink-0" />
+          <span>{statusError}</span>
+        </div>
+      )}
 
       {/* Patient Demographic Card */}
       <Card className="p-5">

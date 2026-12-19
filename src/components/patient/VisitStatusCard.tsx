@@ -24,6 +24,8 @@ export const VisitStatusCard: React.FC<VisitStatusCardProps> = ({ session }) => 
 
   const getStatusBadge = (status: string) => {
     switch (status) {
+      case 'waiting':
+        return <Badge variant="secondary" className="bg-blue-50 text-blue-700 border-blue-200">Waiting in Queue</Badge>;
       case 'registered':
         return <Badge variant="outline" className="border-slate-300 text-slate-700">Registered</Badge>;
       case 'checked_in':
@@ -36,6 +38,12 @@ export const VisitStatusCard: React.FC<VisitStatusCardProps> = ({ session }) => 
         );
       case 'admitted':
         return <Badge variant="secondary" className="bg-amber-50 text-amber-700 border-amber-200">Admitted</Badge>;
+      case 'completed':
+        return (
+          <Badge variant="outline" className="border-emerald-300 text-emerald-800 flex items-center gap-1">
+            <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Completed
+          </Badge>
+        );
       default:
         return <Badge variant="outline">{status}</Badge>;
     }
