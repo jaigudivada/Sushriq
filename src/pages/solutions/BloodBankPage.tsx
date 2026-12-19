@@ -8,18 +8,38 @@ import { Chip } from '../../components/ui/Chip';
 import { Dialog } from '../../components/ui/Dialog';
 import { Input } from '../../components/ui/Input';
 import GlideSelect from '../../components/ui/GlideSelect';
+import { LocationPinMap } from '../../components/ambulance/LocationPinMap';
+import {
+  findNearbyBloodBanks,
+  reverseGeocode,
+  searchPlaces,
+  type GeoCoords,
+  type NearbyHospital,
+  type PlaceSuggestion,
+} from '../../lib/locationSearch';
 import { useAuth } from '../../context/AuthContext';
 import { cloudDb } from '../../lib/firestoreDb';
 import {
   BLOOD_GROUPS,
-  BLOOD_BANK_CITIES,
   INITIAL_BLOOD_BANKS,
   BloodGroup,
   BloodBankCenter,
   BloodDonorProfile,
   BloodRequestRecord,
 } from '../../lib/bloodBankData';
-import { MapPin, Droplets, Phone, Building2, UserCheck, AlertCircle, CheckCircle2 } from 'lucide-react';
+import {
+  MapPin,
+  Droplets,
+  Phone,
+  Building2,
+  UserCheck,
+  AlertCircle,
+  CheckCircle2,
+  Navigation,
+  Crosshair,
+  Search,
+  Loader2,
+} from 'lucide-react';
 
 export default function BloodBankPage() {
   const { t } = useTranslation();
@@ -28,6 +48,15 @@ export default function BloodBankPage() {
 
   // Location & Blood Group Search State
   const [selectedCity, setSelectedCity] = useState<string>('Bengaluru');
+  const [locationText, setLocationText] = useState<string>('Bengaluru');
+  const [locationCoords, setLocationCoords] = useState<GeoCoords | null>({ lat: 12.9716, lng: 77.5946 });
+  const [locationSuggestions, setLocationSuggestions] = useState<PlaceSuggestion[]>([]);
+  const [nearbyBloodBanks, setNearbyBloodBanks] = useState<NearbyHospital[]>([]);
+  const [loadingNearby, setLoadingNearby] = useState<boolean>(false);
+  const [selectedNearbyId, setSelectedNearbyId] = useState<string | null>(null);
+  const [detectingGps, setDetectingGps] = useState<boolean>(false);
+  const [gpsStatus, setGpsStatus] = useState<string | null>(null);
+  const [showMap, setShowMap] = useState<boolean>(true);
   const [selectedBloodGroup, setSelectedBloodGroup] = useState<BloodGroup>('O-');
 
   // Live Firestore / Local Data
@@ -88,10 +117,104 @@ export default function BloodBankPage() {
     loadBloodBankData();
   }, [user?.id]);
 
-  // Filter blood banks by selected city
+  // Filter blood banks by selected city (fuzzy match for any town/area)
   const cityBloodBanks: BloodBankCenter[] = useMemo(() => {
-    return INITIAL_BLOOD_BANKS.filter((b) => b.city === selectedCity);
+    const q = selectedCity.trim().toLowerCase();
+    if (!q) return [];
+    return INITIAL_BLOOD_BANKS.filter(
+      (b) => b.city.toLowerCase() === q || b.city.toLowerCase().includes(q) || q.includes(b.city.toLowerCase())
+    );
   }, [selectedCity]);
+
+  const loadBloodBanksAround = async (coords: GeoCoords) => {
+    setLoadingNearby(true);
+    try {
+      const list = await findNearbyBloodBanks(coords, 25000);
+      setNearbyBloodBanks(list);
+      if (list.length > 0) setSelectedNearbyId(list[0].id);
+    } catch {
+      setNearbyBloodBanks([]);
+    } finally {
+      setLoadingNearby(false);
+    }
+  };
+
+  const handleDropPin = async (_mode: 'pickup' | 'destination', coords: GeoCoords) => {
+    const coordsText = `${coords.lat.toFixed(6)}, ${coords.lng.toFixed(6)}`;
+    setLocationCoords(coords);
+    setLocationSuggestions([]);
+    try {
+      const res = await reverseGeocode(coords.lat, coords.lng);
+      const label = res.displayName || `GPS ${coordsText}`;
+      const cityLabel = res.city || label.split(',')[0] || coordsText;
+      setLocationText(label);
+      setSelectedCity(cityLabel);
+      setGpsStatus(`Location pinned: ${label} (${coordsText}) — finding nearby blood banks...`);
+    } catch {
+      setLocationText(`GPS ${coordsText}`);
+      setSelectedCity(coordsText);
+      setGpsStatus(`Location pinned at ${coordsText} — finding nearby blood banks...`);
+    }
+    await loadBloodBanksAround(coords);
+  };
+
+  const handleDetectLocation = () => {
+    if (!navigator.geolocation) {
+      setGpsStatus('Geolocation is not supported in this browser. Type your location or drop a pin on the map.');
+      return;
+    }
+    setDetectingGps(true);
+    setGpsStatus(null);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const { latitude, longitude, accuracy } = pos.coords;
+        const coords = { lat: latitude, lng: longitude };
+        setLocationCoords(coords);
+        const coordsText = `${latitude.toFixed(6)}, ${longitude.toFixed(6)}`;
+        const accuracyText = Number.isFinite(accuracy) ? ` (±${Math.round(accuracy)} m)` : '';
+        try {
+          const res = await reverseGeocode(latitude, longitude);
+          const label = res.displayName || `GPS ${coordsText}`;
+          const cityLabel = res.city || label.split(',')[0] || coordsText;
+          setLocationText(label);
+          setSelectedCity(cityLabel);
+          setDonorCity((prev) => prev || cityLabel);
+          setGpsStatus(`Detected location: ${label} (${coordsText}${accuracyText})`);
+        } catch {
+          setLocationText(`GPS ${coordsText}`);
+          setSelectedCity(coordsText);
+          setGpsStatus(`Detected GPS: ${coordsText}${accuracyText}`);
+        }
+        await loadBloodBanksAround(coords);
+        setDetectingGps(false);
+      },
+      () => {
+        setGpsStatus('Location permission denied or unavailable. Type your area or drop a pin on the map.');
+        setDetectingGps(false);
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+    );
+  };
+
+  const handleSearchLocation = async () => {
+    if (!locationText.trim()) return;
+    const hits = await searchPlaces(locationText);
+    setLocationSuggestions(hits);
+    if (hits.length === 1) {
+      await handleSelectLocationPlace(hits[0]);
+    }
+  };
+
+  const handleSelectLocationPlace = async (place: PlaceSuggestion) => {
+    const coords = { lat: place.lat, lng: place.lng };
+    const cityLabel = place.city || place.displayName.split(',')[0] || place.displayName;
+    setLocationCoords(coords);
+    setLocationText(place.displayName);
+    setSelectedCity(cityLabel);
+    setLocationSuggestions([]);
+    setGpsStatus(`Showing blood banks near ${place.displayName}`);
+    await loadBloodBanksAround(coords);
+  };
 
   const hasStockInSelectedCity = useMemo(() => {
     return cityBloodBanks.some((b) => (b.inventory[selectedBloodGroup] || 0) > 0);
@@ -292,19 +415,67 @@ export default function BloodBankPage() {
             {/* Location & Required Blood Group Filter Card */}
             <Card className="p-5 space-y-5">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                <div className="space-y-2">
-                  <label className="text-[13px] font-medium text-[#0F172A] flex items-center gap-1.5">
-                    <MapPin className="w-4 h-4 text-[#1E293B]" />
-                    1. Select location (city)
-                  </label>
-                  <GlideSelect
-                    value={selectedCity}
-                    onChange={(val) => setSelectedCity(val)}
-                    options={BLOOD_BANK_CITIES.map((city) => ({ value: city, label: city }))}
-                    ariaLabel="Select location"
-                    size="lg"
-                    menuWidth={240}
-                  />
+                <div className="space-y-2 relative">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="text-[13px] font-medium text-[#0F172A] flex items-center gap-1.5">
+                      <MapPin className="w-4 h-4 text-[#1E293B]" />
+                      1. Search location, use GPS, or drop pin
+                    </label>
+                    <div className="flex items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setShowMap(true)}
+                        className="text-[12px] font-medium text-red-600 hover:underline flex items-center gap-1 bg-transparent border-0 cursor-pointer"
+                      >
+                        <Crosshair className="w-3 h-3" />
+                        Drop pin
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleDetectLocation}
+                        disabled={detectingGps}
+                        className="text-[12px] font-medium text-[#2563EB] hover:text-[#1D4ED8] flex items-center gap-1 bg-transparent border-0 cursor-pointer"
+                      >
+                        <Navigation className="w-3 h-3" />
+                        {detectingGps ? 'Detecting...' : 'Use GPS'}
+                      </button>
+                    </div>
+                  </div>
+                  <div className="flex gap-2">
+                    <Input
+                      type="text"
+                      placeholder="Type any town, city, or area (e.g. Nuzvid)"
+                      value={locationText}
+                      onChange={(e) => {
+                        setLocationText(e.target.value);
+                        setSelectedCity(e.target.value);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleSearchLocation();
+                        }
+                      }}
+                      className="text-[13px]"
+                    />
+                    <Button type="button" variant="outline" size="sm" onClick={handleSearchLocation}>
+                      <Search className="w-4 h-4" />
+                    </Button>
+                  </div>
+                  {locationSuggestions.length > 0 && (
+                    <div className="absolute z-20 left-0 right-0 mt-1 bg-white border border-[#E2E8F0] rounded-lg shadow-lg max-h-48 overflow-y-auto divide-y divide-[#F1F5F9]">
+                      {locationSuggestions.map((s, idx) => (
+                        <button
+                          key={`${s.lat}-${s.lng}-${idx}`}
+                          type="button"
+                          onClick={() => handleSelectLocationPlace(s)}
+                          className="w-full text-left px-3 py-2 text-[12px] text-[#0F172A] hover:bg-red-50 bg-white border-0 cursor-pointer"
+                        >
+                          {s.displayName}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 <div className="space-y-2">
@@ -325,7 +496,102 @@ export default function BloodBankPage() {
                   </div>
                 </div>
               </div>
+
+              {showMap && (
+                <div className="space-y-2">
+                  <div className="text-[12px] text-[#64748B]">
+                    Click anywhere on the map (or drag the pin) to find blood banks around that exact location.
+                  </div>
+                  <LocationPinMap
+                    pickupCoords={null}
+                    destinationCoords={locationCoords}
+                    nearbyHospitals={nearbyBloodBanks}
+                    selectedHospitalId={selectedNearbyId}
+                    pinMode="destination"
+                    onDropPin={handleDropPin}
+                    onSelectHospital={(bb) => {
+                      setSelectedNearbyId(bb.id);
+                      openRequestDialog({
+                        type: 'blood_bank',
+                        id: bb.id,
+                        name: bb.name,
+                        city: selectedCity,
+                      });
+                    }}
+                  />
+                </div>
+              )}
+
+              {gpsStatus && (
+                <div className="text-[12px] text-[#1E293B] bg-[#F8FAFC] border border-[#E8ECF3] px-3 py-2 rounded-lg">
+                  {gpsStatus}
+                </div>
+              )}
             </Card>
+
+            {/* Live Nearby Blood Banks around pinned / searched location */}
+            {(loadingNearby || nearbyBloodBanks.length > 0) && (
+              <div className="space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                  <h2 className="text-[18px] font-semibold text-[#0F172A] flex items-center gap-2">
+                    Nearby blood banks around {selectedCity}
+                    {loadingNearby && <Loader2 className="w-4 h-4 animate-spin text-[#64748B]" />}
+                  </h2>
+                  <span className="text-[13px] text-[#334155] whitespace-nowrap shrink-0">
+                    {nearbyBloodBanks.length} found nearby (OpenStreetMap)
+                  </span>
+                </div>
+
+                {nearbyBloodBanks.length > 0 && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {nearbyBloodBanks.map((bb) => (
+                      <Card
+                        key={bb.id}
+                        className={`p-5 flex flex-col justify-between gap-4 ${
+                          bb.id === selectedNearbyId ? 'border-[#FF5C00]' : ''
+                        }`}
+                      >
+                        <div className="space-y-1.5">
+                          <div className="flex items-start justify-between gap-2">
+                            <h3 className="text-[15px] font-semibold text-[#0F172A] flex items-center gap-1.5">
+                              <Building2 className="w-4 h-4 text-emerald-700 shrink-0" />
+                              {bb.name}
+                            </h3>
+                            <span className="text-[12px] font-mono text-emerald-700 shrink-0">
+                              {bb.distanceKm} km
+                            </span>
+                          </div>
+                          <p className="text-[12px] text-[#1E293B]">{bb.address}</p>
+                          {bb.phone && (
+                            <div className="text-[12px] text-[#1E293B] flex items-center gap-1 pt-0.5">
+                              <Phone className="w-3 h-3" /> {bb.phone}
+                            </div>
+                          )}
+                        </div>
+                        <div className="pt-2 border-t border-[#E8ECF3] flex items-center justify-between">
+                          <span className="text-[12px] text-[#1E293B]">
+                            Required: <strong className="text-[#0F172A]">{selectedBloodGroup}</strong>
+                          </span>
+                          <Button
+                            size="sm"
+                            onClick={() =>
+                              openRequestDialog({
+                                type: 'blood_bank',
+                                id: bb.id,
+                                name: bb.name,
+                                city: selectedCity,
+                              })
+                            }
+                          >
+                            Request blood units
+                          </Button>
+                        </div>
+                      </Card>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Step 1 Results: Blood Banks in Selected Location */}
             <div className="space-y-3">
@@ -528,14 +794,24 @@ export default function BloodBankPage() {
                 <form onSubmit={handleSaveDonorProfile} className="space-y-3">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-[13px] font-medium text-[#0F172A] mb-1">Your city</label>
-                      <GlideSelect
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="block text-[13px] font-medium text-[#0F172A]">Your city / town</label>
+                        <button
+                          type="button"
+                          onClick={handleDetectLocation}
+                          disabled={detectingGps}
+                          className="text-[11px] font-medium text-[#2563EB] hover:underline flex items-center gap-1 bg-transparent border-0 cursor-pointer"
+                        >
+                          <Navigation className="w-3 h-3" />
+                          {detectingGps ? 'Detecting...' : 'Use GPS'}
+                        </button>
+                      </div>
+                      <Input
+                        type="text"
+                        placeholder="e.g. Nuzvid, Vijayawada, Hyderabad"
                         value={donorCity}
-                        onChange={(val) => setDonorCity(val)}
-                        options={BLOOD_BANK_CITIES.map((c) => ({ value: c, label: c }))}
-                        ariaLabel="Your city"
-                        size="lg"
-                        menuWidth={200}
+                        onChange={(e) => setDonorCity(e.target.value)}
+                        required
                       />
                     </div>
                     <div>

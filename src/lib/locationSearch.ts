@@ -186,3 +186,113 @@ export async function findNearbyHospitals(
     return [];
   }
 }
+
+export async function findNearbyBloodBanks(
+  center: GeoCoords,
+  radiusMeters = 25000
+): Promise<NearbyHospital[]> {
+  const delta = Math.max(0.1, Math.min(0.32, radiusMeters / 111000));
+  const viewbox = `${center.lng - delta},${center.lat + delta},${center.lng + delta},${center.lat - delta}`;
+
+  const runNominatimQuery = async (q: string): Promise<NearbyHospital[]> => {
+    const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=20&q=${encodeURIComponent(
+      q
+    )}&bounded=1&viewbox=${encodeURIComponent(viewbox)}`;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    try {
+      const res = await fetch(url, {
+        headers: { Accept: 'application/json' },
+        signal: controller.signal,
+      });
+      if (!res.ok) return [];
+      const rows: any[] = await res.json().catch(() => []);
+      const seen = new Set<string>();
+      const list: NearbyHospital[] = [];
+
+      for (const r of rows) {
+        const lat = Number(r.lat);
+        const lng = Number(r.lon);
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+        const rawName = String(r.name || r.display_name?.split(',')[0] || '').trim();
+        if (!rawName) continue;
+        const key = rawName.toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+
+        list.push({
+          id: `bb-nom-${r.place_id}`,
+          name: rawName,
+          address: String(r.display_name || `${lat.toFixed(4)}, ${lng.toFixed(4)}`),
+          lat,
+          lng,
+          distanceKm: haversineKm(center, { lat, lng }),
+        });
+      }
+      return list.sort((a, b) => a.distanceKm - b.distanceKm).slice(0, 20);
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
+  try {
+    const bloodBanks = await runNominatimQuery('blood bank');
+    if (bloodBanks.length > 0) return bloodBanks;
+  } catch {
+    // Fall through to Overpass / hospital fallback
+  }
+
+  // Fallback: Overpass API for blood banks
+  const query = `[out:json][timeout:12];(node["healthcare"="blood_bank"](around:${radiusMeters},${center.lat},${center.lng});way["healthcare"="blood_bank"](around:${radiusMeters},${center.lat},${center.lng});node["amenity"="blood_bank"](around:${radiusMeters},${center.lat},${center.lng}););out center 25;`;
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12000);
+    const res = await fetch('https://overpass-api.de/api/interpreter', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: `data=${encodeURIComponent(query)}`,
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+    if (res.ok) {
+      const data: any = await res.json();
+      const elements: any[] = data?.elements || [];
+      const seen = new Set<string>();
+      const list: NearbyHospital[] = [];
+      for (const el of elements) {
+        const lat = Number(el.lat ?? el.center?.lat);
+        const lng = Number(el.lon ?? el.center?.lon);
+        const tags = el.tags || {};
+        const name = (tags.name || tags['name:en'] || '').trim();
+        if (!name || !Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+        const key = name.toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const address = [
+          tags['addr:street'],
+          tags['addr:suburb'] || tags['addr:locality'],
+          tags['addr:city'] || tags['addr:town'] || tags['addr:village'],
+          tags['addr:postcode'],
+        ]
+          .filter(Boolean)
+          .join(', ');
+        list.push({
+          id: `bb-osm-${el.type}-${el.id}`,
+          name,
+          address: address || `${lat.toFixed(4)}, ${lng.toFixed(4)}`,
+          lat,
+          lng,
+          distanceKm: haversineKm(center, { lat, lng }),
+          phone: tags.phone || tags['contact:phone'] || undefined,
+        });
+      }
+      if (list.length > 0) {
+        return list.sort((a, b) => a.distanceKm - b.distanceKm).slice(0, 20);
+      }
+    }
+  } catch {
+    // Final fallback: nearby hospitals (most major hospitals maintain blood centres)
+  }
+
+  return findNearbyHospitals(center, radiusMeters);
+}
