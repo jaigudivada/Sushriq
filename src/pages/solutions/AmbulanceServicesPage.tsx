@@ -41,6 +41,7 @@ export default function AmbulanceServicesPage() {
   const [customHospital, setCustomHospital] = useState<string>('');
   const [detectingGps, setDetectingGps] = useState(false);
   const [gpsStatus, setGpsStatus] = useState<string | null>(null);
+  const [detectedAddress, setDetectedAddress] = useState<string>('');
 
   // Bookings & Live Fleet State
   const [bookings, setBookings] = useState<AmbulanceBookingRecord[]>([]);
@@ -117,17 +118,61 @@ export default function AmbulanceServicesPage() {
     setDetectingGps(true);
     setGpsStatus(null);
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const nearest = findNearestCity(pos.coords.latitude, pos.coords.longitude);
+      async (pos) => {
+        const { latitude, longitude, accuracy } = pos.coords;
+        const nearest = findNearestCity(latitude, longitude);
         setPickupCity(nearest);
-        setGpsStatus(`Detected nearest service hub: ${nearest}`);
+
+        const coordsText = `${latitude.toFixed(6)}, ${longitude.toFixed(6)}`;
+        const accuracyText = Number.isFinite(accuracy) ? ` (±${Math.round(accuracy)} m)` : '';
+        let preciseAddress = '';
+
+        try {
+          const res = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(
+              latitude
+            )}&lon=${encodeURIComponent(longitude)}&zoom=18&addressdetails=1`,
+            { headers: { Accept: 'application/json' } }
+          );
+          if (res.ok) {
+            const data: any = await res.json();
+            if (data?.display_name) {
+              preciseAddress = String(data.display_name);
+            } else if (data?.address) {
+              const a = data.address;
+              preciseAddress = [
+                a.house_number,
+                a.road,
+                a.neighbourhood || a.suburb || a.locality,
+                a.city || a.town || a.village,
+                a.state,
+                a.postcode,
+              ]
+                .filter(Boolean)
+                .join(', ');
+            }
+          }
+        } catch {
+          // Reverse geocoding unavailable; fall back to exact GPS coordinates
+        }
+
+        const resolved = preciseAddress
+          ? `${preciseAddress} [${coordsText}]`
+          : `GPS ${coordsText}`;
+        setDetectedAddress(resolved);
+        setPickupAddress(resolved);
+        setGpsStatus(
+          preciseAddress
+            ? `Location: ${preciseAddress} (${coordsText}${accuracyText}) · Service hub: ${nearest}`
+            : `Exact GPS: ${coordsText}${accuracyText} · Service hub: ${nearest}`
+        );
         setDetectingGps(false);
       },
       () => {
         setGpsStatus('Location permission denied or unavailable. Please choose your present city below.');
         setDetectingGps(false);
       },
-      { timeout: 8000 }
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
     );
   };
 
@@ -143,7 +188,7 @@ export default function AmbulanceServicesPage() {
       return;
     }
     setSelectedUnit(unit);
-    setPickupAddress('');
+    setPickupAddress(detectedAddress || '');
     setContactPhone(user.phone || patient?.phone || '');
     setPatientCondition('');
     setBookingModalOpen(true);

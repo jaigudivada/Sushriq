@@ -7,7 +7,7 @@
 import { localDb, LocalUser, LocalPatient, LocalQueueEntry } from './localStorageDb';
 import { cloudDb } from './firestoreDb';
 import { PROCEDURE_PRICING_DATABASE, MEDICINE_PRICE_DATABASE } from './healthcareSolutionsData';
-import { uploadFileToCloudinary } from './cloudinary';
+import { uploadFileToCloudinary, isAllowedMedicalFile } from './cloudinary';
 import { blobStore } from './blobStore';
 import { firebaseAuth } from './firebaseAuth';
 import {
@@ -837,16 +837,25 @@ export const patientApi = {
   },
 
   async search(queryText: string) {
-    const q = queryText.toLowerCase();
+    const raw = queryText.trim();
+    const q = raw.toLowerCase();
+    const qCompact = raw.replace(/[\s-]/g, '').toLowerCase();
     const all = await cloudDb.getPatients();
     return all
-      .filter(
-        (p) =>
-          p.name.toLowerCase().includes(q) ||
-          p.phone.includes(q) ||
-          p.opNumber.toLowerCase().includes(q) ||
-          p.universalHealthId.toLowerCase().includes(q)
-      )
+      .filter((p) => {
+        const uhid = (p.universalHealthId || (p as any).universal_health_id || '').toString();
+        const opNum = (p.opNumber || (p as any).op_number || '').toString();
+        const phoneStr = (p.phone || '').toString();
+        return (
+          (p.name || '').toLowerCase().includes(q) ||
+          phoneStr.includes(raw) ||
+          (qCompact.length >= 6 && phoneStr.replace(/\D/g, '').includes(qCompact.replace(/\D/g, ''))) ||
+          opNum.toLowerCase().includes(q) ||
+          (qCompact.length > 0 && opNum.replace(/[\s-]/g, '').toLowerCase().includes(qCompact)) ||
+          uhid.toLowerCase().includes(q) ||
+          (qCompact.length > 0 && uhid.replace(/[\s-]/g, '').toLowerCase().includes(qCompact))
+        );
+      })
       .map(normalizePatient);
   },
 
@@ -993,12 +1002,10 @@ export const recordsApi = {
 
     let fileUrl: string | null = null;
     if (file && file instanceof File) {
-      fileUrl = await uploadFileToCloudinary(file, `sushriq_records/${patientId}`);
-      // Firestore documents have a 1MB limit; offload oversized Data URLs to IndexedDB
-      if (fileUrl && fileUrl.startsWith('data:') && fileUrl.length > 700000) {
-        await blobStore.save(id, fileUrl);
-        fileUrl = `idb://${id}`;
+      if (!isAllowedMedicalFile(file)) {
+        throw new Error(`Unsupported format for "${file.name}". Only JPEG/JPG and PDF files are allowed.`);
       }
+      fileUrl = await uploadFileToCloudinary(file, `sushriq_records/${patientId}`);
     }
 
     const rec = {
@@ -1012,6 +1019,7 @@ export const recordsApi = {
       fileUrl,
       filePath: fileUrl,
       fileName: file?.name || null,
+      mimeType: file?.type || (file?.name?.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'image/jpeg'),
       createdAt: new Date().toISOString(),
     };
     await cloudDb.addRecord(rec);
@@ -1034,9 +1042,10 @@ export const consultationApi = {
 
     const id = `tele-${Date.now()}`;
     const session = localDb.getSession();
-    const [docs, patients] = await Promise.all([
+    const [docs, patients, existingConsults] = await Promise.all([
       cloudDb.getDoctors().catch(() => []),
       cloudDb.getPatients().catch(() => []),
+      cloudDb.getConsultations().catch(() => []),
     ]);
     const docMeta = docs.find((d) => d.id === doctorId || d.userId === doctorId);
     const pat =
@@ -1044,11 +1053,25 @@ export const consultationApi = {
       session?.patient ||
       patients[0];
 
+    const targetDocUserId = docMeta?.userId || doctorId;
+    const targetDocEmail = (docMeta?.email || '').toLowerCase();
+    const tenMinutesAgo = Date.now() - 10 * 60 * 1000;
+    const doctorIsBusy = existingConsults.some((item: any) => {
+      const sameDoctor =
+        item.doctorId === targetDocUserId ||
+        item.doctorUserId === targetDocUserId ||
+        item.doctorMetaId === doctorId ||
+        (targetDocEmail && item.doctorEmail?.toLowerCase() === targetDocEmail);
+      const createdMs = Date.parse(item.createdAt || '');
+      const isRecent = Number.isFinite(createdMs) ? createdMs >= tenMinutesAgo : true;
+      return sameDoctor && isRecent && (item.status === 'in_progress' || item.status === 'accepted');
+    });
+
     const c = {
       id,
-      doctorId: docMeta?.userId || doctorId,
+      doctorId: targetDocUserId,
       doctorMetaId: docMeta?.id || doctorId,
-      doctorUserId: docMeta?.userId || doctorId,
+      doctorUserId: targetDocUserId,
       doctorEmail: docMeta?.email || '',
       doctorName: docMeta?.name || 'Dr. Vikramaditya Reddy',
       doctorSpecialty: docMeta?.specialty || 'Specialist',
@@ -1059,7 +1082,7 @@ export const consultationApi = {
       patient_gender: pat?.gender || 'Male',
       patient_blood_group: pat?.bloodGroup || 'O+',
       universal_health_id: pat?.universalHealthId || 'ABHA-2026-9021-4412',
-      status: 'requested',
+      status: doctorIsBusy ? 'in_queue' : 'requested',
       consentScope,
       createdAt: new Date().toISOString(),
     };

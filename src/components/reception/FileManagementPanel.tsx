@@ -16,7 +16,7 @@ interface FileManagementPanelProps {
   staffId: string;
 }
 
-const ALLOWED_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'application/pdf'];
+const ALLOWED_TYPES = ['image/jpeg', 'image/jpg', 'application/pdf'];
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10MB
 
 export const FileManagementPanel: React.FC<FileManagementPanelProps> = ({
@@ -67,8 +67,10 @@ export const FileManagementPanel: React.FC<FileManagementPanelProps> = ({
       let sizeOrTypeErr: string | null = null;
 
       filesArray.forEach((f) => {
-        if (!ALLOWED_TYPES.includes(f.type) && !f.name.endsWith('.pdf')) {
-          sizeOrTypeErr = `File format not supported for ${f.name}. Please select JPG, PNG, or PDF files.`;
+        const lowerName = f.name.toLowerCase();
+        const isAllowedExt = lowerName.endsWith('.jpg') || lowerName.endsWith('.jpeg') || lowerName.endsWith('.pdf');
+        if (!ALLOWED_TYPES.includes(f.type) && !(!f.type && isAllowedExt)) {
+          sizeOrTypeErr = `File format not supported for ${f.name}. Only JPEG/JPG and PDF files are allowed.`;
         } else if (f.size > MAX_FILE_SIZE_BYTES) {
           sizeOrTypeErr = `File ${f.name} exceeds maximum allowed size of 10MB.`;
         } else {
@@ -228,7 +230,7 @@ export const FileManagementPanel: React.FC<FileManagementPanelProps> = ({
             <input
               type="file"
               multiple
-              accept="image/jpeg,image/png,application/pdf"
+              accept=".jpg,.jpeg,.pdf,image/jpeg,application/pdf"
               onChange={handleFileChange}
               disabled={isWorking}
               className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
@@ -239,7 +241,7 @@ export const FileManagementPanel: React.FC<FileManagementPanelProps> = ({
                 Click or drag files here to upload
               </div>
               <p className="text-[11px] text-[#1E293B]">
-                Supports JPG, PNG, and PDF files up to 10MB each
+                Supports JPEG/JPG and PDF files up to 10MB each
               </p>
             </div>
           </div>

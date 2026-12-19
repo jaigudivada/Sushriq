@@ -16,7 +16,7 @@ interface PatientUploadModalProps {
   onUploadSuccess: () => void;
 }
 
-const ALLOWED_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'application/pdf'];
+const ALLOWED_TYPES = ['image/jpeg', 'image/jpg', 'application/pdf'];
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10MB
 
 export const PatientUploadModal: React.FC<PatientUploadModalProps> = ({
@@ -59,8 +59,10 @@ export const PatientUploadModal: React.FC<PatientUploadModalProps> = ({
       let validationErr: string | null = null;
 
       filesArray.forEach((f) => {
-        if (!ALLOWED_TYPES.includes(f.type) && !f.name.endsWith('.pdf')) {
-          validationErr = `Unsupported file format for ${f.name}. Please select JPG, PNG, or PDF files.`;
+        const lowerName = f.name.toLowerCase();
+        const isAllowedExt = lowerName.endsWith('.jpg') || lowerName.endsWith('.jpeg') || lowerName.endsWith('.pdf');
+        if (!ALLOWED_TYPES.includes(f.type) && !(!f.type && isAllowedExt)) {
+          validationErr = `Unsupported file format for ${f.name}. Only JPEG/JPG and PDF files are allowed.`;
         } else if (f.size > MAX_FILE_SIZE_BYTES) {
           validationErr = `File ${f.name} exceeds maximum allowed size of 10MB.`;
         } else {
@@ -185,7 +187,7 @@ export const PatientUploadModal: React.FC<PatientUploadModalProps> = ({
           <input
             type="file"
             id="patient-file-upload-input"
-            accept="image/*,.pdf"
+            accept=".jpg,.jpeg,.pdf,image/jpeg,application/pdf"
             multiple
             disabled={isWorking}
             onChange={handleFileChange}
@@ -196,7 +198,7 @@ export const PatientUploadModal: React.FC<PatientUploadModalProps> = ({
               <Upload className="w-5 h-5" />
             </div>
             <div className="text-xs font-semibold text-slate-800">
-              Click to browse files (PDF, JPG, PNG)
+              Click to browse files (JPEG/JPG, PDF only)
             </div>
             <p className="text-[11px] text-slate-500">Select single or multiple records up to 10MB each</p>
           </label>

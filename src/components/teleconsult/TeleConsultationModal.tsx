@@ -73,6 +73,7 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
   const [lowDataMode, setLowDataMode] = useState(false);
   const [endRequestedByPatient, setEndRequestedByPatient] = useState(false);
   const [callDuration, setCallDuration] = useState(0);
+  const [queuedCallers, setQueuedCallers] = useState<any[]>([]);
 
   // Chat state
   const [chatMessages, setChatMessages] = useState<Array<{
@@ -103,6 +104,27 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
   const chatBottomRef = useRef<HTMLDivElement>(null);
   const wsRef = useRef<WebSocket | null>(null);
   const lowDataModeRef = useRef(false);
+
+  // Track incoming/queued callers for the doctor while in an active call
+  useEffect(() => {
+    if (role !== 'doctor' || !user?.id || callEnded) {
+      setQueuedCallers([]);
+      return;
+    }
+    const unsub = cloudDb.subscribeDoctorWaitingCalls(
+      user.id,
+      (calls) => {
+        const others = calls.filter(
+          (c) =>
+            c.id !== consultationId &&
+            (c.status === 'in_queue' || c.status === 'requested')
+        );
+        setQueuedCallers(others);
+      },
+      user.email
+    );
+    return () => unsub();
+  }, [role, user?.id, user?.email, consultationId, callEnded]);
 
   // 1. Body Scroll Lock, Hide AI Assistant During Call, & Esc Key
   useEffect(() => {
@@ -891,7 +913,7 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
                 </h2>
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap shrink-0">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse" />
-                  {callEnded ? 'Ended' : 'Live'}
+                  {callEnded ? 'Ended' : role === 'patient' && consultation?.status === 'in_queue' ? 'In Queue' : 'Live'}
                 </span>
               </div>
               <p className="text-[11px] sm:text-[12px] text-[#64748B] truncate">
@@ -929,6 +951,18 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
             </div>
           </div>
         </div>
+
+        {/* Queued Patient Alert Banner for Doctor During Active Call */}
+        {role === 'doctor' && !callEnded && queuedCallers.length > 0 && (
+          <div className="px-4 py-2 bg-sky-50 border-b border-sky-200 text-sky-900 text-[12px] flex items-center gap-2">
+            <Clock className="w-4 h-4 shrink-0 text-sky-600" />
+            <span>
+              <strong>{queuedCallers.length}</strong>{' '}
+              {queuedCallers.length === 1 ? 'patient is' : 'patients are'} waiting in queue:{' '}
+              {queuedCallers.map((c) => c.patientName || c.patient_name || 'Patient').join(', ')}
+            </span>
+          </div>
+        )}
 
         {/* Media Warning Banner if camera/mic blocked */}
         {mediaError && (
@@ -1025,7 +1059,9 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
                     {role === 'doctor' ? patientDetails : doctorSpecialty}
                   </div>
                   <div className="mt-3 text-[11px] text-slate-300 bg-black/40 px-3 py-1 rounded-full border border-white/10">
-                    {(iceState === 'connected' || iceState === 'completed') && remoteAudioActive
+                    {role === 'patient' && consultation?.status === 'in_queue'
+                      ? 'In Queue — Doctor is currently on another call. You will connect when available.'
+                      : (iceState === 'connected' || iceState === 'completed') && remoteAudioActive
                       ? 'Audio connected — video paused or buffering on slow network'
                       : iceState === 'connected' || iceState === 'completed'
                       ? 'Audio/Video connected — waiting for camera frames...'

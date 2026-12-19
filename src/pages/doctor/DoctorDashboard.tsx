@@ -50,9 +50,11 @@ export default function DoctorDashboard() {
       user.id,
       (calls) => {
         setWaitingCalls(calls);
-        const latestRequested = calls.find((c) => c.status === 'requested');
-        if (latestRequested && (!activeConsultation || activeConsultation.id !== latestRequested.id)) {
-          setIncomingCall((prev: any) => prev || latestRequested);
+        const latestWaiting = calls.find(
+          (c) => c.status === 'requested' || c.status === 'in_queue'
+        );
+        if (latestWaiting && (!activeConsultation || activeConsultation.id !== latestWaiting.id)) {
+          setIncomingCall((prev: any) => prev || latestWaiting);
         }
       },
       user.email

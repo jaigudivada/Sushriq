@@ -83,8 +83,23 @@ export const CheckInFlow: React.FC<CheckInFlowProps> = ({
     setSessionSuccess(null);
 
     try {
-      const results = await patientApi.search(phone.trim());
-      const matched = results.find((p) => p.phone?.includes(phone.trim()) || p.id === phone.trim());
+      const rawQuery = phone.trim();
+      const normQuery = rawQuery.replace(/[\s-]/g, '').toLowerCase();
+      const results = await patientApi.search(rawQuery);
+      const matched = results.find((p) => {
+        const phoneVal = (p.phone || '').toString();
+        const uhidVal = (p.universalHealthId || p.universal_health_id || '').toString();
+        const opVal = (p.opNumber || p.op_number || '').toString();
+        const idVal = (p.id || '').toString();
+        return (
+          phoneVal.includes(rawQuery) ||
+          (normQuery.length >= 6 && phoneVal.replace(/\D/g, '').includes(normQuery.replace(/\D/g, ''))) ||
+          idVal === rawQuery ||
+          (uhidVal && uhidVal.replace(/[\s-]/g, '').toLowerCase() === normQuery) ||
+          (uhidVal && uhidVal.toLowerCase().includes(rawQuery.toLowerCase())) ||
+          (opVal && opVal.replace(/[\s-]/g, '').toLowerCase() === normQuery)
+        );
+      });
 
       if (!matched) {
         // Patient doesn't exist -> Prompt register first
@@ -96,7 +111,7 @@ export const CheckInFlow: React.FC<CheckInFlowProps> = ({
       setCurrentPatient(matched);
 
       // Trigger OTP
-      await triggerOtpSend(matched.phone || phone.trim());
+      await triggerOtpSend(matched.phone || rawQuery);
     } catch (err: any) {
       console.error('Check phone error:', err);
       setError(err.message || 'Failed to check phone number.');

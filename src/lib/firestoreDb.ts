@@ -453,12 +453,10 @@ export const cloudDb = {
   async addRecord(record: LocalRecord): Promise<void> {
     localDb.addRecord(record);
     const authed = await ensureFirebaseAuth();
-    if (!authed) return;
-    try {
-      await setDoc(doc(firestoreDb, 'records', sanitizeId(record.id)), record);
-    } catch (err) {
-      console.warn('[Firestore] addRecord failed (kept in local storage):', err);
+    if (!authed) {
+      throw new Error('Not authenticated with database. Please sign in and try uploading again.');
     }
+    await setDoc(doc(firestoreDb, 'records', sanitizeId(record.id)), record);
   },
 
   // Prescriptions
@@ -550,7 +548,7 @@ export const cloudDb = {
 
       const q = query(
         collection(firestoreDb, 'consultations'),
-        where('status', 'in', ['requested', 'in_progress'])
+        where('status', 'in', ['requested', 'in_queue', 'in_progress'])
       );
       unsubSnapshot = onSnapshot(
         q,

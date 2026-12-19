@@ -3,15 +3,31 @@ export const CLOUDINARY_CONFIG = {
   uploadPreset: import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET || 'ml_default',
 };
 
+const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/jpg', 'application/pdf']);
+
+export function isAllowedMedicalFile(file: File): boolean {
+  const mime = (file.type || '').toLowerCase();
+  const name = (file.name || '').toLowerCase();
+  if (ALLOWED_MIME_TYPES.has(mime)) return true;
+  if (!mime && (name.endsWith('.jpg') || name.endsWith('.jpeg') || name.endsWith('.pdf'))) {
+    return true;
+  }
+  return false;
+}
+
 /**
- * Uploads a file directly to Cloudinary using an unsigned upload preset.
- * Falls back to a browser Data URL if offline or if the preset is unavailable.
+ * Uploads a JPEG/JPG or PDF medical record directly to Cloudinary using the
+ * configured unsigned upload preset and returns its permanent secure_url.
  */
 export async function uploadFileToCloudinary(
   file: File,
   folder: string = 'sushriq_records',
   onProgress?: (bytesTransferred: number, totalBytes: number, percent: number) => void
 ): Promise<string> {
+  if (!isAllowedMedicalFile(file)) {
+    throw new Error(`Unsupported format for "${file.name}". Only JPEG/JPG and PDF files are allowed.`);
+  }
+
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     const formData = new FormData();
@@ -27,22 +43,27 @@ export async function uploadFileToCloudinary(
     };
 
     xhr.onload = () => {
-      if (xhr.status >= 200 && xhr.status < 300) {
-        try {
-          const res = JSON.parse(xhr.responseText);
-          if (res.secure_url) {
-            resolve(res.secure_url);
-            return;
-          }
-        } catch {
-          // Fall through to Data URL fallback
-        }
+      let parsed: any = null;
+      try {
+        parsed = JSON.parse(xhr.responseText);
+      } catch {
+        parsed = null;
       }
-      readAsDataUrlFallback(file, resolve, reject);
+
+      if (xhr.status >= 200 && xhr.status < 300 && parsed?.secure_url) {
+        resolve(String(parsed.secure_url));
+        return;
+      }
+
+      const apiMsg = parsed?.error?.message || `Cloudinary upload failed (HTTP ${xhr.status}).`;
+      console.error('[Cloudinary] Upload failed:', xhr.status, apiMsg);
+      reject(new Error(apiMsg));
     };
 
     xhr.onerror = () => {
-      readAsDataUrlFallback(file, resolve, reject);
+      const msg = 'Network error while uploading record to Cloudinary. Please check your connection and try again.';
+      console.error('[Cloudinary]', msg);
+      reject(new Error(msg));
     };
 
     xhr.open(
@@ -52,48 +73,4 @@ export async function uploadFileToCloudinary(
     );
     xhr.send(formData);
   });
-}
-
-function readAsDataUrlFallback(
-  file: File,
-  resolve: (url: string) => void,
-  reject: (err: Error) => void
-) {
-  const reader = new FileReader();
-  reader.onload = () => {
-    const rawDataUrl = reader.result as string;
-    // Compress oversized images so they fit comfortably in Firestore (< 1MB)
-    if (file.type.startsWith('image/') && rawDataUrl.length > 600000 && typeof document !== 'undefined') {
-      const img = new Image();
-      img.onload = () => {
-        try {
-          const maxDim = 1400;
-          let { width, height } = img;
-          if (width > maxDim || height > maxDim) {
-            const ratio = Math.min(maxDim / width, maxDim / height);
-            width = Math.round(width * ratio);
-            height = Math.round(height * ratio);
-          }
-          const canvas = document.createElement('canvas');
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext('2d');
-          if (ctx) {
-            ctx.drawImage(img, 0, 0, width, height);
-            resolve(canvas.toDataURL('image/jpeg', 0.78));
-            return;
-          }
-        } catch {
-          // fall through to raw Data URL
-        }
-        resolve(rawDataUrl);
-      };
-      img.onerror = () => resolve(rawDataUrl);
-      img.src = rawDataUrl;
-      return;
-    }
-    resolve(rawDataUrl);
-  };
-  reader.onerror = () => reject(new Error(`Could not read file ${file.name}`));
-  reader.readAsDataURL(file);
 }
