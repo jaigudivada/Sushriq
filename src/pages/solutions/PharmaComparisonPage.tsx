@@ -308,11 +308,13 @@ export default function PharmaComparisonPage() {
                 <Card className="p-4 space-y-2.5 border-sky-200 bg-sky-50/40">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-[13px] font-semibold text-[#0F172A]">
-                      Live web-found store prices ({liveRows.length})
+                      Live store prices ({liveRows.length})
                     </span>
-                    <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-sky-100 text-sky-900 border border-sky-200">
-                      {getStatusLabel('web_found')} &middot; {(collectedPrices as { source?: string }).source}
-                    </span>
+                    {(collectedPrices as { updatedAt?: string }).updatedAt && (
+                      <span className="text-[11px] text-[#475569]">
+                        Updated {(collectedPrices as { updatedAt?: string }).updatedAt?.slice(0, 10)}
+                      </span>
+                    )}
                   </div>
                   <div className="divide-y divide-sky-100">
                     {liveRows.map((row, idx) => {

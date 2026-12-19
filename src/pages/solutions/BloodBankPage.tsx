@@ -538,7 +538,7 @@ export default function BloodBankPage() {
                     {loadingNearby && <Loader2 className="w-4 h-4 animate-spin text-[#64748B]" />}
                   </h2>
                   <span className="text-[13px] text-[#334155] whitespace-nowrap shrink-0">
-                    {nearbyBloodBanks.length} found nearby (OpenStreetMap)
+                    {nearbyBloodBanks.length} found nearby
                   </span>
                 </div>
 

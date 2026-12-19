@@ -228,11 +228,13 @@ export default function ProcedurePricingPage() {
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-[14px] font-medium text-[#0F172A] flex items-center gap-1.5">
                         <Building2 className="w-4 h-4 text-emerald-700" />
-                        Live web-found hospital prices ({webRows.length})
+                        Hospital prices ({webRows.length})
                       </span>
-                      <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200">
-                        {getStatusLabel('web_found')} &middot; Updated {(collectedPrices as { updatedAt?: string }).updatedAt?.slice(0, 10)}
-                      </span>
+                      {(collectedPrices as { updatedAt?: string }).updatedAt && (
+                        <span className="text-[11px] text-[#475569]">
+                          Updated {(collectedPrices as { updatedAt?: string }).updatedAt?.slice(0, 10)}
+                        </span>
+                      )}
                     </div>
                     <div className="border border-[#E8ECF3] rounded-lg divide-y divide-[#E8ECF3] overflow-hidden">
                       {webRows.map((row, idx) => {
@@ -250,9 +252,6 @@ export default function ProcedurePricingPage() {
                                 <span className="text-[#334155] ml-2">({row.city})</span>
                               </div>
                               <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#64748B]">
-                                <span className="px-1.5 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200">
-                                  {getStatusLabel(row.status)}
-                                </span>
                                 <span>Checked {row.checkedAt.slice(0, 10)}</span>
                                 {row.sourceUrl.startsWith('https://') && (
                                   <a
