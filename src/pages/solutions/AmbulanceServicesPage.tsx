@@ -7,6 +7,16 @@ import { Button } from '../../components/ui/Button';
 import { Dialog } from '../../components/ui/Dialog';
 import { Input } from '../../components/ui/Input';
 import GlideSelect from '../../components/ui/GlideSelect';
+import { LocationPinMap } from '../../components/ambulance/LocationPinMap';
+import {
+  findNearbyHospitals,
+  haversineKm,
+  reverseGeocode,
+  searchPlaces,
+  type GeoCoords,
+  type NearbyHospital,
+  type PlaceSuggestion,
+} from '../../lib/locationSearch';
 import { useAuth } from '../../context/AuthContext';
 import { cloudDb } from '../../lib/firestoreDb';
 import {
@@ -26,6 +36,9 @@ import {
   AlertCircle,
   CheckCircle2,
   Clock,
+  Crosshair,
+  Search,
+  Loader2,
 } from 'lucide-react';
 
 export default function AmbulanceServicesPage() {
@@ -42,6 +55,19 @@ export default function AmbulanceServicesPage() {
   const [detectingGps, setDetectingGps] = useState(false);
   const [gpsStatus, setGpsStatus] = useState<string | null>(null);
   const [detectedAddress, setDetectedAddress] = useState<string>('');
+
+  // Interactive editable pickup/destination + drop-pin state
+  const [pickupText, setPickupText] = useState<string>('');
+  const [destinationText, setDestinationText] = useState<string>('');
+  const [pickupCoords, setPickupCoords] = useState<GeoCoords | null>(null);
+  const [destinationCoords, setDestinationCoords] = useState<GeoCoords | null>(null);
+  const [pinMode, setPinMode] = useState<'pickup' | 'destination'>('destination');
+  const [showMap, setShowMap] = useState<boolean>(true);
+  const [pickupSuggestions, setPickupSuggestions] = useState<PlaceSuggestion[]>([]);
+  const [destSuggestions, setDestSuggestions] = useState<PlaceSuggestion[]>([]);
+  const [nearbyHospitals, setNearbyHospitals] = useState<NearbyHospital[]>([]);
+  const [loadingHospitals, setLoadingHospitals] = useState<boolean>(false);
+  const [selectedHospitalId, setSelectedHospitalId] = useState<string | null>(null);
 
   // Bookings & Live Fleet State
   const [bookings, setBookings] = useState<AmbulanceBookingRecord[]>([]);
@@ -83,10 +109,109 @@ export default function AmbulanceServicesPage() {
   }, [destCityMeta]);
 
   const isInterCity = pickupCity !== destinationCity;
-  const approxDistanceKm = useMemo(
-    () => calculateApproxDistanceKm(pickupCity, destinationCity),
-    [pickupCity, destinationCity]
-  );
+  const approxDistanceKm = useMemo(() => {
+    if (pickupCoords && destinationCoords) {
+      return Math.max(1, Math.round(haversineKm(pickupCoords, destinationCoords)));
+    }
+    return calculateApproxDistanceKm(pickupCity, destinationCity);
+  }, [pickupCoords, destinationCoords, pickupCity, destinationCity]);
+
+  const loadHospitalsAround = async (coords: GeoCoords) => {
+    setLoadingHospitals(true);
+    try {
+      const list = await findNearbyHospitals(coords, 20000);
+      setNearbyHospitals(list);
+      if (list.length > 0) {
+        setSelectedHospitalId(list[0].id);
+        setDestinationHospital(list[0].name);
+      }
+    } catch {
+      setNearbyHospitals([]);
+    } finally {
+      setLoadingHospitals(false);
+    }
+  };
+
+  const handleDropPin = async (mode: 'pickup' | 'destination', coords: GeoCoords) => {
+    const coordsText = `${coords.lat.toFixed(6)}, ${coords.lng.toFixed(6)}`;
+    const nearest = findNearestCity(coords.lat, coords.lng);
+
+    if (mode === 'pickup') {
+      setPickupCoords(coords);
+      setPickupCity(nearest);
+      setPickupSuggestions([]);
+      try {
+        const res = await reverseGeocode(coords.lat, coords.lng);
+        const label = res.displayName || `GPS ${coordsText}`;
+        setPickupText(label);
+        setDetectedAddress(`${label} [${coordsText}]`);
+        setPickupAddress(`${label} [${coordsText}]`);
+        setGpsStatus(`Pickup pinned: ${label} (${coordsText}) · Service hub: ${nearest}`);
+      } catch {
+        setPickupText(`GPS ${coordsText}`);
+        setDetectedAddress(`GPS ${coordsText}`);
+        setPickupAddress(`GPS ${coordsText}`);
+        setGpsStatus(`Pickup pinned at ${coordsText} · Service hub: ${nearest}`);
+      }
+    } else {
+      setDestinationCoords(coords);
+      setDestinationCity(nearest);
+      setDestSuggestions([]);
+      try {
+        const res = await reverseGeocode(coords.lat, coords.lng);
+        const label = res.displayName || `GPS ${coordsText}`;
+        setDestinationText(label);
+        setGpsStatus(`Destination pinned: ${label} (${coordsText}) — finding nearby hospitals...`);
+      } catch {
+        setDestinationText(`GPS ${coordsText}`);
+        setGpsStatus(`Destination pinned at ${coordsText} — finding nearby hospitals...`);
+      }
+      await loadHospitalsAround(coords);
+    }
+  };
+
+  const handleSearchPickup = async () => {
+    if (!pickupText.trim()) return;
+    const hits = await searchPlaces(pickupText);
+    setPickupSuggestions(hits);
+  };
+
+  const handleSearchDestination = async () => {
+    if (!destinationText.trim()) return;
+    const hits = await searchPlaces(destinationText);
+    setDestSuggestions(hits);
+    if (hits.length === 1) {
+      await handleSelectDestinationPlace(hits[0]);
+    }
+  };
+
+  const handleSelectPickupPlace = (place: PlaceSuggestion) => {
+    const coords = { lat: place.lat, lng: place.lng };
+    const nearest = findNearestCity(place.lat, place.lng);
+    setPickupCoords(coords);
+    setPickupCity(nearest);
+    setPickupText(place.displayName);
+    setDetectedAddress(`${place.displayName} [${place.lat.toFixed(6)}, ${place.lng.toFixed(6)}]`);
+    setPickupAddress(`${place.displayName} [${place.lat.toFixed(6)}, ${place.lng.toFixed(6)}]`);
+    setPickupSuggestions([]);
+  };
+
+  const handleSelectDestinationPlace = async (place: PlaceSuggestion) => {
+    const coords = { lat: place.lat, lng: place.lng };
+    const nearest = findNearestCity(place.lat, place.lng);
+    setDestinationCoords(coords);
+    setDestinationCity(nearest);
+    setDestinationText(place.displayName);
+    setDestSuggestions([]);
+    await loadHospitalsAround(coords);
+  };
+
+  const handleSelectNearbyHospital = (hosp: NearbyHospital) => {
+    setSelectedHospitalId(hosp.id);
+    setDestinationHospital(hosp.name);
+    setCustomHospital('');
+    setDestinationCoords({ lat: hosp.lat, lng: hosp.lng });
+  };
 
   const cityFleet = useMemo(() => {
     const inPickupCity = liveFleet.filter((u) => u.baseCity === pickupCity && u.available !== false);
@@ -159,6 +284,8 @@ export default function AmbulanceServicesPage() {
         const resolved = preciseAddress
           ? `${preciseAddress} [${coordsText}]`
           : `GPS ${coordsText}`;
+        setPickupCoords({ lat: latitude, lng: longitude });
+        setPickupText(preciseAddress || `GPS ${coordsText}`);
         setDetectedAddress(resolved);
         setPickupAddress(resolved);
         setGpsStatus(
@@ -281,27 +408,245 @@ export default function AmbulanceServicesPage() {
 
         {/* Location & Destination Selector Card */}
         <Card className="p-5 space-y-5">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {/* Present Location */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Editable Pickup Location */}
+            <div className="space-y-2 relative">
+              <div className="flex items-center justify-between gap-2">
                 <label className="text-[13px] font-medium text-[#0F172A] flex items-center gap-1.5">
                   <MapPin className="w-4 h-4 text-[#2563EB]" />
                   {t('ambulancePage.pickupLocation')}
                 </label>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPinMode('pickup');
+                      setShowMap(true);
+                    }}
+                    className={`text-[12px] font-medium flex items-center gap-1 bg-transparent border-0 cursor-pointer ${
+                      pinMode === 'pickup' && showMap ? 'text-[#2563EB] underline' : 'text-[#475569] hover:text-[#2563EB]'
+                    }`}
+                  >
+                    <Crosshair className="w-3 h-3" />
+                    Drop pin
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDetectLocation}
+                    disabled={detectingGps}
+                    className="text-[12px] font-medium text-[#2563EB] hover:text-[#1D4ED8] flex items-center gap-1 bg-transparent border-0 cursor-pointer"
+                  >
+                    <Navigation className="w-3 h-3" />
+                    {detectingGps ? 'Detecting...' : 'Use GPS'}
+                  </button>
+                </div>
+              </div>
+              <div className="flex gap-2">
+                <Input
+                  type="text"
+                  placeholder="Type pickup area, street, or use GPS / drop pin"
+                  value={pickupText}
+                  onChange={(e) => {
+                    setPickupText(e.target.value);
+                    setDetectedAddress(e.target.value);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleSearchPickup();
+                    }
+                  }}
+                  className="text-[13px]"
+                />
+                <Button type="button" variant="outline" size="sm" onClick={handleSearchPickup}>
+                  <Search className="w-4 h-4" />
+                </Button>
+              </div>
+              {pickupSuggestions.length > 0 && (
+                <div className="absolute z-20 left-0 right-0 mt-1 bg-white border border-[#E2E8F0] rounded-lg shadow-lg max-h-48 overflow-y-auto divide-y divide-[#F1F5F9]">
+                  {pickupSuggestions.map((s, idx) => (
+                    <button
+                      key={`${s.lat}-${s.lng}-${idx}`}
+                      type="button"
+                      onClick={() => handleSelectPickupPlace(s)}
+                      className="w-full text-left px-3 py-2 text-[12px] text-[#0F172A] hover:bg-[#EFF6FF] bg-white border-0 cursor-pointer"
+                    >
+                      {s.displayName}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div className="text-[11px] text-[#64748B]">
+                Nearest ambulance hub: <strong className="text-[#0F172A]">{pickupCity}</strong>
+              </div>
+            </div>
+
+            {/* Editable Destination Location */}
+            <div className="space-y-2 relative">
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-[13px] font-medium text-[#0F172A] flex items-center gap-1.5">
+                  <MapPin className="w-4 h-4 text-red-600" />
+                  Destination location
+                </label>
                 <button
                   type="button"
-                  onClick={handleDetectLocation}
-                  disabled={detectingGps}
-                  className="text-[12px] font-medium text-[#2563EB] hover:text-[#1D4ED8] flex items-center gap-1 bg-transparent border-0 cursor-pointer"
+                  onClick={() => {
+                    setPinMode('destination');
+                    setShowMap(true);
+                  }}
+                  className={`text-[12px] font-medium flex items-center gap-1 bg-transparent border-0 cursor-pointer ${
+                    pinMode === 'destination' && showMap ? 'text-red-600 underline' : 'text-[#475569] hover:text-red-600'
+                  }`}
                 >
-                  <Navigation className="w-3 h-3" />
-                  {detectingGps ? 'Detecting...' : 'Use GPS'}
+                  <Crosshair className="w-3 h-3" />
+                  Drop pin
                 </button>
               </div>
+              <div className="flex gap-2">
+                <Input
+                  type="text"
+                  placeholder="Type destination town/area (e.g. Nuzvid) or drop pin"
+                  value={destinationText}
+                  onChange={(e) => setDestinationText(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleSearchDestination();
+                    }
+                  }}
+                  className="text-[13px]"
+                />
+                <Button type="button" variant="outline" size="sm" onClick={handleSearchDestination}>
+                  <Search className="w-4 h-4" />
+                </Button>
+              </div>
+              {destSuggestions.length > 0 && (
+                <div className="absolute z-20 left-0 right-0 mt-1 bg-white border border-[#E2E8F0] rounded-lg shadow-lg max-h-48 overflow-y-auto divide-y divide-[#F1F5F9]">
+                  {destSuggestions.map((s, idx) => (
+                    <button
+                      key={`${s.lat}-${s.lng}-${idx}`}
+                      type="button"
+                      onClick={() => handleSelectDestinationPlace(s)}
+                      className="w-full text-left px-3 py-2 text-[12px] text-[#0F172A] hover:bg-red-50 bg-white border-0 cursor-pointer"
+                    >
+                      {s.displayName}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div className="text-[11px] text-[#64748B]">
+                Selected hospital: <strong className="text-[#0F172A]">{destinationHospital === '__custom__' ? (customHospital || 'Custom hospital') : destinationHospital}</strong>
+              </div>
+            </div>
+          </div>
+
+          {/* Interactive Drop-Pin Map */}
+          {showMap && (
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[12px]">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPinMode('pickup')}
+                    className={`px-2.5 py-1 rounded-md font-medium border cursor-pointer ${
+                      pinMode === 'pickup'
+                        ? 'bg-[#2563EB] text-white border-[#2563EB]'
+                        : 'bg-white text-[#334155] border-[#E2E8F0] hover:bg-[#F8FAFC]'
+                    }`}
+                  >
+                    Pin Pickup
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPinMode('destination')}
+                    className={`px-2.5 py-1 rounded-md font-medium border cursor-pointer ${
+                      pinMode === 'destination'
+                        ? 'bg-red-600 text-white border-red-600'
+                        : 'bg-white text-[#334155] border-[#E2E8F0] hover:bg-[#F8FAFC]'
+                    }`}
+                  >
+                    Pin Destination
+                  </button>
+                </div>
+                <span className="text-[#64748B]">
+                  Click anywhere on the map to drop the {pinMode === 'pickup' ? 'pickup' : 'destination'} pin (drag pins to adjust).
+                </span>
+              </div>
+
+              <LocationPinMap
+                pickupCoords={pickupCoords}
+                destinationCoords={destinationCoords}
+                nearbyHospitals={nearbyHospitals}
+                selectedHospitalId={selectedHospitalId}
+                pinMode={pinMode}
+                onDropPin={handleDropPin}
+                onSelectHospital={handleSelectNearbyHospital}
+              />
+            </div>
+          )}
+
+          {/* Surrounding Hospitals discovered around pinned / searched destination */}
+          {(loadingHospitals || nearbyHospitals.length > 0) && (
+            <div className="space-y-2 pt-1">
+              <div className="flex items-center justify-between text-[13px]">
+                <span className="font-semibold text-[#0F172A] flex items-center gap-1.5">
+                  <Building2 className="w-4 h-4 text-emerald-700" />
+                  Hospitals around selected destination ({nearbyHospitals.length})
+                </span>
+                {loadingHospitals && (
+                  <span className="text-[12px] text-[#64748B] flex items-center gap-1">
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    Finding nearby hospitals...
+                  </span>
+                )}
+              </div>
+
+              {nearbyHospitals.length > 0 && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-56 overflow-y-auto pr-1">
+                  {nearbyHospitals.map((h) => {
+                    const isSelected = h.id === selectedHospitalId;
+                    return (
+                      <button
+                        key={h.id}
+                        type="button"
+                        onClick={() => handleSelectNearbyHospital(h)}
+                        className={`text-left p-2.5 rounded-lg border transition-colors cursor-pointer ${
+                          isSelected
+                            ? 'border-[#FF5C00] bg-[#FFF7F2]'
+                            : 'border-[#E2E8F0] bg-white hover:bg-[#F8FAFC]'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <span className="text-[12px] font-semibold text-[#0F172A] leading-snug">
+                            {h.name}
+                          </span>
+                          <span className="text-[11px] font-mono text-emerald-700 shrink-0">
+                            {h.distanceKm} km
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-[#64748B] truncate mt-0.5">{h.address}</div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Optional Quick Hub Selectors & Custom Hospital Override */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-[#E8ECF3]">
+            <div className="space-y-1.5">
+              <label className="text-[12px] font-medium text-[#475569]">Quick pickup city hub</label>
               <GlideSelect
                 value={pickupCity}
-                onChange={(val) => setPickupCity(val)}
+                onChange={(val) => {
+                  setPickupCity(val);
+                  const meta = AMBULANCE_CITIES.find((c) => c.name === val);
+                  if (meta) {
+                    setPickupCoords({ lat: meta.lat, lng: meta.lng });
+                    if (!pickupText.trim()) setPickupText(meta.name);
+                  }
+                }}
                 options={AMBULANCE_CITIES.map((c) => ({ value: c.name, label: c.name }))}
                 ariaLabel="Pickup city"
                 size="lg"
@@ -309,15 +654,20 @@ export default function AmbulanceServicesPage() {
               />
             </div>
 
-            {/* Destination City */}
-            <div className="space-y-2">
-              <label className="text-[13px] font-medium text-[#0F172A] flex items-center gap-1.5">
-                <MapPin className="w-4 h-4 text-red-600" />
-                Destination city
-              </label>
+            <div className="space-y-1.5">
+              <label className="text-[12px] font-medium text-[#475569]">Quick destination city</label>
               <GlideSelect
                 value={destinationCity}
-                onChange={(val) => setDestinationCity(val)}
+                onChange={(val) => {
+                  setDestinationCity(val);
+                  const meta = AMBULANCE_CITIES.find((c) => c.name === val);
+                  if (meta) {
+                    const coords = { lat: meta.lat, lng: meta.lng };
+                    setDestinationCoords(coords);
+                    setDestinationText(meta.name);
+                    loadHospitalsAround(coords);
+                  }
+                }}
                 options={AMBULANCE_CITIES.map((c) => ({ value: c.name, label: c.name }))}
                 ariaLabel="Destination city"
                 size="lg"
@@ -325,17 +675,16 @@ export default function AmbulanceServicesPage() {
               />
             </div>
 
-            {/* Destination Hospital */}
-            <div className="space-y-2">
-              <label className="text-[13px] font-medium text-[#0F172A] flex items-center gap-1.5">
-                <Building2 className="w-4 h-4 text-[#1E293B]" />
-                Destination hospital
-              </label>
+            <div className="space-y-1.5">
+              <label className="text-[12px] font-medium text-[#475569]">Destination hospital</label>
               <GlideSelect
                 value={destinationHospital}
                 onChange={(val) => setDestinationHospital(val)}
                 options={[
-                  ...destCityMeta.hospitals.map((hosp) => ({ value: hosp, label: hosp })),
+                  ...nearbyHospitals.map((h) => ({ value: h.name, label: `${h.name} (${h.distanceKm} km)` })),
+                  ...destCityMeta.hospitals
+                    .filter((hosp) => !nearbyHospitals.some((n) => n.name === hosp))
+                    .map((hosp) => ({ value: hosp, label: hosp })),
                   { value: '__custom__', label: `Other hospital in ${destinationCity}...` },
                 ]}
                 ariaLabel="Destination hospital"
