@@ -46,11 +46,9 @@ export default function AmbulanceServicesPage() {
   const { user, patient, isAuthenticated } = useAuth();
 
   // Location & Destination State
-  const [pickupCity, setPickupCity] = useState<string>('Rajahmundry (RJY)');
-  const [destinationCity, setDestinationCity] = useState<string>('Hyderabad');
-  const [destinationHospital, setDestinationHospital] = useState<string>(
-    'AIG Hospitals, Gachibowli, Hyderabad'
-  );
+  const [pickupCity, setPickupCity] = useState<string>('');
+  const [destinationCity, setDestinationCity] = useState<string>('');
+  const [destinationHospital, setDestinationHospital] = useState<string>('');
   const [customHospital, setCustomHospital] = useState<string>('');
   const [detectingGps, setDetectingGps] = useState(false);
   const [gpsStatus, setGpsStatus] = useState<string | null>(null);
@@ -67,6 +65,7 @@ export default function AmbulanceServicesPage() {
   const [destSuggestions, setDestSuggestions] = useState<PlaceSuggestion[]>([]);
   const [nearbyHospitals, setNearbyHospitals] = useState<NearbyHospital[]>([]);
   const [loadingHospitals, setLoadingHospitals] = useState<boolean>(false);
+  const [hospitalsSearched, setHospitalsSearched] = useState<boolean>(false);
   const [selectedHospitalId, setSelectedHospitalId] = useState<string | null>(null);
 
   // Bookings & Live Fleet State
@@ -95,38 +94,38 @@ export default function AmbulanceServicesPage() {
     loadBookings();
   }, [user?.id]);
 
-  // Keep destination hospital synced when destination city changes
+  // Lookup selected destination city metadata (null until user chooses a destination)
   const destCityMeta = useMemo(
-    () => AMBULANCE_CITIES.find((c) => c.name === destinationCity) || AMBULANCE_CITIES[0],
+    () => (destinationCity ? AMBULANCE_CITIES.find((c) => c.name === destinationCity) || null : null),
     [destinationCity]
   );
 
-  useEffect(() => {
-    if (destCityMeta.hospitals.length > 0) {
-      setDestinationHospital(destCityMeta.hospitals[0]);
-      setCustomHospital('');
-    }
-  }, [destCityMeta]);
-
-  const isInterCity = pickupCity !== destinationCity;
+  const isInterCity = Boolean(pickupCity && destinationCity && pickupCity !== destinationCity);
   const approxDistanceKm = useMemo(() => {
     if (pickupCoords && destinationCoords) {
       return Math.max(1, Math.round(haversineKm(pickupCoords, destinationCoords)));
     }
-    return calculateApproxDistanceKm(pickupCity, destinationCity);
+    if (pickupCity && destinationCity) {
+      return calculateApproxDistanceKm(pickupCity, destinationCity);
+    }
+    return 0;
   }, [pickupCoords, destinationCoords, pickupCity, destinationCity]);
 
   const loadHospitalsAround = async (coords: GeoCoords) => {
     setLoadingHospitals(true);
+    setHospitalsSearched(true);
     try {
-      const list = await findNearbyHospitals(coords, 20000);
+      const list = await findNearbyHospitals(coords, 25000);
       setNearbyHospitals(list);
       if (list.length > 0) {
         setSelectedHospitalId(list[0].id);
         setDestinationHospital(list[0].name);
+      } else {
+        setSelectedHospitalId(null);
       }
     } catch {
       setNearbyHospitals([]);
+      setSelectedHospitalId(null);
     } finally {
       setLoadingHospitals(false);
     }
@@ -253,30 +252,8 @@ export default function AmbulanceServicesPage() {
         let preciseAddress = '';
 
         try {
-          const res = await fetch(
-            `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(
-              latitude
-            )}&lon=${encodeURIComponent(longitude)}&zoom=18&addressdetails=1`,
-            { headers: { Accept: 'application/json' } }
-          );
-          if (res.ok) {
-            const data: any = await res.json();
-            if (data?.display_name) {
-              preciseAddress = String(data.display_name);
-            } else if (data?.address) {
-              const a = data.address;
-              preciseAddress = [
-                a.house_number,
-                a.road,
-                a.neighbourhood || a.suburb || a.locality,
-                a.city || a.town || a.village,
-                a.state,
-                a.postcode,
-              ]
-                .filter(Boolean)
-                .join(', ');
-            }
-          }
+          const res = await reverseGeocode(latitude, longitude);
+          preciseAddress = res.displayName || '';
         } catch {
           // Reverse geocoding unavailable; fall back to exact GPS coordinates
         }
@@ -329,10 +306,16 @@ export default function AmbulanceServicesPage() {
       return;
     }
 
+    if (!destinationHospital && !customHospital.trim()) {
+      alert('Please select or enter a destination hospital.');
+      return;
+    }
+
+    const finalDestCity = destinationCity || pickupCity;
     const finalDestHospital =
       destinationHospital === '__custom__'
-        ? customHospital.trim() || `${destinationCity} Hospital`
-        : destinationHospital;
+        ? customHospital.trim() || `${finalDestCity} Hospital`
+        : destinationHospital || customHospital.trim();
 
     const estFare = selectedUnit.baseFare + approxDistanceKm * selectedUnit.perKmRate;
 
@@ -350,7 +333,7 @@ export default function AmbulanceServicesPage() {
         vehicleType: selectedUnit.vehicleType,
         pickupCity,
         pickupAddress: pickupAddress.trim(),
-        destinationCity,
+        destinationCity: finalDestCity,
         destinationHospital: finalDestHospital,
         isInterCity,
         estimatedKm: approxDistanceKm,
@@ -476,9 +459,11 @@ export default function AmbulanceServicesPage() {
                   ))}
                 </div>
               )}
-              <div className="text-[11px] text-[#64748B]">
-                Nearest ambulance hub: <strong className="text-[#0F172A]">{pickupCity}</strong>
-              </div>
+              {pickupCity && (
+                <div className="text-[11px] text-[#64748B]">
+                  Nearest ambulance hub: <strong className="text-[#0F172A]">{pickupCity}</strong>
+                </div>
+              )}
             </div>
 
             {/* Editable Destination Location */}
@@ -534,9 +519,14 @@ export default function AmbulanceServicesPage() {
                   ))}
                 </div>
               )}
-              <div className="text-[11px] text-[#64748B]">
-                Selected hospital: <strong className="text-[#0F172A]">{destinationHospital === '__custom__' ? (customHospital || 'Custom hospital') : destinationHospital}</strong>
-              </div>
+              {(destinationHospital || customHospital.trim()) && (
+                <div className="text-[11px] text-[#64748B]">
+                  Selected hospital:{' '}
+                  <strong className="text-[#0F172A]">
+                    {destinationHospital === '__custom__' ? customHospital : destinationHospital}
+                  </strong>
+                </div>
+              )}
             </div>
           </div>
 
@@ -586,7 +576,7 @@ export default function AmbulanceServicesPage() {
           )}
 
           {/* Surrounding Hospitals discovered around pinned / searched destination */}
-          {(loadingHospitals || nearbyHospitals.length > 0) && (
+          {(loadingHospitals || hospitalsSearched || nearbyHospitals.length > 0) && (
             <div className="space-y-2 pt-1">
               <div className="flex items-center justify-between text-[13px]">
                 <span className="font-semibold text-[#0F172A] flex items-center gap-1.5">
@@ -600,6 +590,24 @@ export default function AmbulanceServicesPage() {
                   </span>
                 )}
               </div>
+
+              {!loadingHospitals && nearbyHospitals.length === 0 && (
+                <div className="p-3 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[12px] text-[#334155]">
+                  <span>
+                    Could not load nearby hospitals right now (map lookup service may be busy). You can retry or pick a destination hospital below.
+                  </span>
+                  {destinationCoords && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => loadHospitalsAround(destinationCoords)}
+                    >
+                      Retry search
+                    </Button>
+                  )}
+                </div>
+              )}
 
               {nearbyHospitals.length > 0 && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-56 overflow-y-auto pr-1">
@@ -639,6 +647,7 @@ export default function AmbulanceServicesPage() {
               <label className="text-[12px] font-medium text-[#475569]">Quick pickup city hub</label>
               <GlideSelect
                 value={pickupCity}
+                placeholder="Select pickup city hub"
                 onChange={(val) => {
                   setPickupCity(val);
                   const meta = AMBULANCE_CITIES.find((c) => c.name === val);
@@ -658,6 +667,7 @@ export default function AmbulanceServicesPage() {
               <label className="text-[12px] font-medium text-[#475569]">Quick destination city</label>
               <GlideSelect
                 value={destinationCity}
+                placeholder="Select destination city"
                 onChange={(val) => {
                   setDestinationCity(val);
                   const meta = AMBULANCE_CITIES.find((c) => c.name === val);
@@ -665,6 +675,10 @@ export default function AmbulanceServicesPage() {
                     const coords = { lat: meta.lat, lng: meta.lng };
                     setDestinationCoords(coords);
                     setDestinationText(meta.name);
+                    if (meta.hospitals.length > 0) {
+                      setDestinationHospital(meta.hospitals[0]);
+                      setCustomHospital('');
+                    }
                     loadHospitalsAround(coords);
                   }
                 }}
@@ -679,13 +693,17 @@ export default function AmbulanceServicesPage() {
               <label className="text-[12px] font-medium text-[#475569]">Destination hospital</label>
               <GlideSelect
                 value={destinationHospital}
+                placeholder="Select destination hospital"
                 onChange={(val) => setDestinationHospital(val)}
                 options={[
                   ...nearbyHospitals.map((h) => ({ value: h.name, label: `${h.name} (${h.distanceKm} km)` })),
-                  ...destCityMeta.hospitals
+                  ...(destCityMeta?.hospitals || [])
                     .filter((hosp) => !nearbyHospitals.some((n) => n.name === hosp))
                     .map((hosp) => ({ value: hosp, label: hosp })),
-                  { value: '__custom__', label: `Other hospital in ${destinationCity}...` },
+                  {
+                    value: '__custom__',
+                    label: destinationCity ? `Other hospital in ${destinationCity}...` : 'Other hospital...',
+                  },
                 ]}
                 ariaLabel="Destination hospital"
                 size="lg"
@@ -698,7 +716,7 @@ export default function AmbulanceServicesPage() {
             <Input
               label="Enter custom destination hospital name"
               type="text"
-              placeholder={`Hospital name in ${destinationCity}`}
+              placeholder={destinationCity ? `Hospital name in ${destinationCity}` : 'Enter hospital name'}
               value={customHospital}
               onChange={(e) => setCustomHospital(e.target.value)}
             />
@@ -711,7 +729,21 @@ export default function AmbulanceServicesPage() {
           )}
 
           {/* Transfer Scope Banner */}
-          {isInterCity ? (
+          {!pickupCity ? (
+            <div className="p-3.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] flex items-center gap-2.5 text-[13px] text-[#334155]">
+              <MapPin className="w-4 h-4 text-[#2563EB] shrink-0" />
+              <span>
+                Enter your pickup location, use GPS, drop a pin on the map, or choose a pickup city hub above to see available ambulances.
+              </span>
+            </div>
+          ) : !destinationCity ? (
+            <div className="p-3.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] flex items-center gap-2.5 text-[13px] text-[#334155]">
+              <MapPin className="w-4 h-4 text-red-600 shrink-0" />
+              <span>
+                Showing ambulances near <strong>{pickupCity}</strong>. Select or pin a destination location to estimate distance and check inter-city eligibility.
+              </span>
+            </div>
+          ) : isInterCity ? (
             <div className="p-4 rounded-xl border border-amber-200 bg-amber-50/70 flex items-start gap-3">
               <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
               <div className="space-y-1">
@@ -734,7 +766,7 @@ export default function AmbulanceServicesPage() {
         </Card>
 
         {/* Available Ambulances Section */}
-        {isInterCity ? (
+        {!pickupCity ? null : isInterCity ? (
           <div className="space-y-8">
             {/* Private Inter-City Ambulances (Active for Long Distance) */}
             <div className="space-y-3">

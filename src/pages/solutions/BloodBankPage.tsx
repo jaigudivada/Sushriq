@@ -47,12 +47,13 @@ export default function BloodBankPage() {
   const [activeTab, setActiveTab] = useState<'request' | 'donate'>('request');
 
   // Location & Blood Group Search State
-  const [selectedCity, setSelectedCity] = useState<string>('Bengaluru');
-  const [locationText, setLocationText] = useState<string>('Bengaluru');
-  const [locationCoords, setLocationCoords] = useState<GeoCoords | null>({ lat: 12.9716, lng: 77.5946 });
+  const [selectedCity, setSelectedCity] = useState<string>('');
+  const [locationText, setLocationText] = useState<string>('');
+  const [locationCoords, setLocationCoords] = useState<GeoCoords | null>(null);
   const [locationSuggestions, setLocationSuggestions] = useState<PlaceSuggestion[]>([]);
   const [nearbyBloodBanks, setNearbyBloodBanks] = useState<NearbyHospital[]>([]);
   const [loadingNearby, setLoadingNearby] = useState<boolean>(false);
+  const [nearbySearched, setNearbySearched] = useState<boolean>(false);
   const [selectedNearbyId, setSelectedNearbyId] = useState<string | null>(null);
   const [detectingGps, setDetectingGps] = useState<boolean>(false);
   const [gpsStatus, setGpsStatus] = useState<string | null>(null);
@@ -80,7 +81,7 @@ export default function BloodBankPage() {
   const [submittingRequest, setSubmittingRequest] = useState(false);
 
   // Donor Registration / Availability State
-  const [donorCity, setDonorCity] = useState<string>('Bengaluru');
+  const [donorCity, setDonorCity] = useState<string>('');
   const [donorBloodGroup, setDonorBloodGroup] = useState<BloodGroup>(
     (patient?.bloodGroup as BloodGroup) || 'O+'
   );
@@ -128,12 +129,15 @@ export default function BloodBankPage() {
 
   const loadBloodBanksAround = async (coords: GeoCoords) => {
     setLoadingNearby(true);
+    setNearbySearched(true);
     try {
-      const list = await findNearbyBloodBanks(coords, 25000);
+      const list = await findNearbyBloodBanks(coords, 35000);
       setNearbyBloodBanks(list);
       if (list.length > 0) setSelectedNearbyId(list[0].id);
+      else setSelectedNearbyId(null);
     } catch {
       setNearbyBloodBanks([]);
+      setSelectedNearbyId(null);
     } finally {
       setLoadingNearby(false);
     }
@@ -183,10 +187,11 @@ export default function BloodBankPage() {
         } catch {
           setLocationText(`GPS ${coordsText}`);
           setSelectedCity(coordsText);
-          setGpsStatus(`Detected GPS: ${coordsText}${accuracyText}`);
+          setGpsStatus(`Detected GPS: ${coordsText}${accuracyText} — could not resolve street name right now.`);
+        } finally {
+          setDetectingGps(false);
         }
         await loadBloodBanksAround(coords);
-        setDetectingGps(false);
       },
       () => {
         setGpsStatus('Location permission denied or unavailable. Type your area or drop a pin on the map.');
@@ -508,6 +513,7 @@ export default function BloodBankPage() {
                     nearbyHospitals={nearbyBloodBanks}
                     selectedHospitalId={selectedNearbyId}
                     pinMode="destination"
+                    destinationLabel="Selected location"
                     onDropPin={handleDropPin}
                     onSelectHospital={(bb) => {
                       setSelectedNearbyId(bb.id);
@@ -530,7 +536,7 @@ export default function BloodBankPage() {
             </Card>
 
             {/* Live Nearby Blood Banks around pinned / searched location */}
-            {(loadingNearby || nearbyBloodBanks.length > 0) && (
+            {(loadingNearby || nearbySearched || nearbyBloodBanks.length > 0) && (
               <div className="space-y-3">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
                   <h2 className="text-[18px] font-semibold text-[#0F172A] flex items-center gap-2">
@@ -541,6 +547,24 @@ export default function BloodBankPage() {
                     {nearbyBloodBanks.length} found nearby
                   </span>
                 </div>
+
+                {!loadingNearby && nearbyBloodBanks.length === 0 && (
+                  <Card className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[13px] text-[#334155] bg-[#F8FAFC]">
+                    <span>
+                      Could not fetch nearby blood banks for this location right now (map lookup service may be busy). Please try again or search a nearby city.
+                    </span>
+                    {locationCoords && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => loadBloodBanksAround(locationCoords)}
+                      >
+                        Retry search
+                      </Button>
+                    )}
+                  </Card>
+                )}
 
                 {nearbyBloodBanks.length > 0 && (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -594,6 +618,11 @@ export default function BloodBankPage() {
             )}
 
             {/* Step 1 Results: Blood Banks in Selected Location */}
+            {!selectedCity.trim() ? (
+              <Card className="p-6 text-center text-[13px] text-[#334155] bg-[#F8FAFC]">
+                Enter a town or city, use GPS, or drop a pin on the map above to find nearby blood banks and available donors.
+              </Card>
+            ) : (
             <div className="space-y-3">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
                 <h2 className="text-[18px] font-semibold text-[#0F172A]">
@@ -662,9 +691,10 @@ export default function BloodBankPage() {
                 })}
               </div>
             </div>
+            )}
 
             {/* Step 2 Fallback: Registered Sushriq Users List when Blood Group is Not Available in City Blood Banks */}
-            {!hasStockInSelectedCity && (
+            {selectedCity.trim() && !hasStockInSelectedCity && (
               <div className="space-y-4 pt-2 border-t border-[#E8ECF3]">
                 <div className="p-4 rounded-xl border border-amber-200 bg-amber-50/70 flex items-start gap-3">
                   <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
@@ -914,12 +944,13 @@ export default function BloodBankPage() {
             </div>
 
             {/* Walk-in Donation Centres in Donor's City */}
+            {donorCity.trim() && (
             <div className="space-y-3">
               <h2 className="text-[18px] font-semibold text-[#0F172A]">
                 Blood donation centres in {donorCity}
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {INITIAL_BLOOD_BANKS.filter((b) => b.city === donorCity && b.acceptsDonations).map((bank) => (
+                {INITIAL_BLOOD_BANKS.filter((b) => b.city.toLowerCase() === donorCity.trim().toLowerCase() && b.acceptsDonations).map((bank) => (
                   <Card key={bank.id} className="p-4 space-y-2">
                     <div className="flex items-start justify-between gap-2">
                       <div>
@@ -938,6 +969,7 @@ export default function BloodBankPage() {
                 ))}
               </div>
             </div>
+            )}
           </div>
         )}
       </div>

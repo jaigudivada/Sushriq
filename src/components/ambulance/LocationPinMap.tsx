@@ -9,6 +9,7 @@ interface LocationPinMapProps {
   nearbyHospitals: NearbyHospital[];
   selectedHospitalId?: string | null;
   pinMode: 'pickup' | 'destination';
+  destinationLabel?: string;
   onDropPin: (mode: 'pickup' | 'destination', coords: GeoCoords) => void;
   onSelectHospital: (hospital: NearbyHospital) => void;
 }
@@ -42,6 +43,7 @@ export const LocationPinMap: React.FC<LocationPinMapProps> = ({
   nearbyHospitals,
   selectedHospitalId,
   pinMode,
+  destinationLabel = 'Destination',
   onDropPin,
   onSelectHospital,
 }) => {
@@ -136,7 +138,7 @@ export const LocationPinMap: React.FC<LocationPinMapProps> = ({
     if (destinationCoords) {
       if (!destMarkerRef.current) {
         const m = L.marker([destinationCoords.lat, destinationCoords.lng], {
-          icon: makePinIcon('#DC2626', 'Destination'),
+          icon: makePinIcon('#DC2626', destinationLabel),
           draggable: true,
         }).addTo(map);
         m.on('dragend', () => {
@@ -151,7 +153,7 @@ export const LocationPinMap: React.FC<LocationPinMapProps> = ({
       destMarkerRef.current.remove();
       destMarkerRef.current = null;
     }
-  }, [destinationCoords]);
+  }, [destinationCoords, destinationLabel]);
 
   // Fit bounds & route line
   useEffect(() => {
