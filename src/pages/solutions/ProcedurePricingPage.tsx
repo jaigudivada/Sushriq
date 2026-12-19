@@ -29,6 +29,7 @@ import {
   FileCheck2,
   BedDouble,
   ArrowUpDown,
+  ShieldCheck,
 } from 'lucide-react';
 
 type ProcedureSortOption = 'default' | 'price_asc' | 'price_desc' | 'stay_asc';
@@ -183,7 +184,7 @@ export default function ProcedurePricingPage() {
               aria-label="Sort procedures"
               value={procedureSort}
               onChange={(e) => setProcedureSort(e.target.value as ProcedureSortOption)}
-              className="h-11 px-3 text-[13px] rounded-lg border border-[#E8ECF3] bg-white text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#FF5C00]/20"
+              className="h-11 px-3 text-[13px] font-medium rounded-lg border border-[#E8ECF3] bg-white text-[#0F172A] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#FF5C00]/20 focus:border-[#FF5C00]"
             >
               <option value="default">Sort: Featured order</option>
               <option value="price_asc">Lowest benchmark first</option>
@@ -214,15 +215,15 @@ export default function ProcedurePricingPage() {
           })}
         </div>
 
-        {/* 2-Column Layout: Left Procedure List, Right Detail Panel */}
+        {/* 2-Column Layout: Left Procedure List + Package Rules, Right Detail Panel */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 text-left items-start">
-          {/* Left Column: Procedure List */}
-          <div className="lg:col-span-5">
+          {/* Left Column: Procedure List & Statutory Package Rules */}
+          <div className="lg:col-span-5 lg:sticky lg:top-24 space-y-5">
             <Card className="overflow-hidden divide-y divide-[#E8ECF3]">
               <div className="p-3.5 bg-white/40 text-[13px] font-medium text-[#0F172A]">
                 Available procedures ({filteredProcedures.length})
               </div>
-              <div className="max-h-[680px] overflow-y-auto divide-y divide-[#E8ECF3]">
+              <div className="max-h-[460px] overflow-y-auto divide-y divide-[#E8ECF3]">
                 {filteredProcedures.map((proc) => {
                   const isSelected = selectedProcedure.id === proc.id;
                   return (
@@ -259,6 +260,26 @@ export default function ProcedurePricingPage() {
                 )}
               </div>
             </Card>
+
+            {/* Statutory Package Rules & Patient Rights (fills left column meaningfully) */}
+            {selectedProcedure.statutoryCaps.length > 0 && (
+              <Card className="p-4 sm:p-5 space-y-3">
+                <div className="flex items-center gap-2 text-[14px] font-semibold text-[#0F172A]">
+                  <ShieldCheck className="w-4 h-4 text-[#FF5C00] shrink-0" />
+                  <span>Package rules &amp; statutory caps</span>
+                </div>
+                <div className="divide-y divide-[#E8ECF3]">
+                  {selectedProcedure.statutoryCaps.map((cap, idx) => (
+                    <div key={idx} className="py-2.5 first:pt-0 last:pb-0 space-y-1">
+                      <div className="text-[13px] font-medium text-[#0F172A]">{cap.rule}</div>
+                      <p className="text-[12px] text-[#64748B] leading-relaxed">
+                        {cap.description}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </Card>
+            )}
           </div>
 
           {/* Right Column: Detail Panel */}
@@ -424,7 +445,7 @@ export default function ProcedurePricingPage() {
                     aria-label="Sort itemized breakdown"
                     value={breakdownSort}
                     onChange={(e) => setBreakdownSort(e.target.value as BreakdownSortOption)}
-                    className="h-8 px-2.5 text-[12px] rounded-md border border-[#E2E8F0] bg-white text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#FF5C00]/20"
+                    className="h-9 px-3 text-[12px] font-medium rounded-lg border border-[#E2E8F0] bg-white text-[#0F172A] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#FF5C00]/20 focus:border-[#FF5C00]"
                   >
                     <option value="default">Sort: Standard order</option>
                     <option value="amount_asc">Amount: Low → High (₹)</option>
@@ -499,7 +520,7 @@ export default function ProcedurePricingPage() {
                     aria-label="Filter hospitals by city"
                     value={activeCityFilter}
                     onChange={(e) => setHospitalCityFilter(e.target.value)}
-                    className="h-8 px-2.5 text-[12px] rounded-md border border-[#E2E8F0] bg-white text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#FF5C00]/20"
+                    className="h-9 px-3 text-[12px] font-medium rounded-lg border border-[#E2E8F0] bg-white text-[#0F172A] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#FF5C00]/20 focus:border-[#FF5C00]"
                   >
                     {availableCities.map((city) => (
                       <option key={city} value={city}>
@@ -511,7 +532,7 @@ export default function ProcedurePricingPage() {
                     aria-label="Sort hospitals"
                     value={hospitalSort}
                     onChange={(e) => setHospitalSort(e.target.value as HospitalSortOption)}
-                    className="h-8 px-2.5 text-[12px] rounded-md border border-[#E2E8F0] bg-white text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#FF5C00]/20"
+                    className="h-9 px-3 text-[12px] font-medium rounded-lg border border-[#E2E8F0] bg-white text-[#0F172A] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#FF5C00]/20 focus:border-[#FF5C00]"
                   >
                     <option value="price_asc">Price: Low → High</option>
                     <option value="price_desc">Price: High → Low</option>
@@ -684,16 +705,16 @@ export default function ProcedurePricingPage() {
                 </Button>
               </div>
             </Card>
-
-            {/* Manual Bill Auditor with Flowchart & Reference Pricing */}
-            <BillAuditorSection
-              procedure={selectedProcedure}
-              roomTypeMultiplier={roomTypeMultiplier}
-              roomTypeName={selectedRoom.fullName}
-              selectedRoom={selectedRoom}
-            />
           </div>
         </div>
+
+        {/* Full-Width Manual Bill Auditor (no empty left-column void) */}
+        <BillAuditorSection
+          procedure={selectedProcedure}
+          roomTypeMultiplier={roomTypeMultiplier}
+          roomTypeName={selectedRoom.fullName}
+          selectedRoom={selectedRoom}
+        />
 
         {/* Certificate Modal */}
         <Dialog

@@ -1,7 +1,6 @@
 import React, { useRef, useState } from 'react';
 import {
   AlertTriangle,
-  ArrowRight,
   CheckCircle2,
   ClipboardCopy,
   FileWarning,
@@ -36,14 +35,6 @@ interface BillAuditorSectionProps {
   roomTypeName?: string;
   selectedRoom?: RoomTypeOption | null;
 }
-
-const FLOWCHART_STEPS = [
-  { id: 'upload', label: 'Bill upload' },
-  { id: 'extract', label: 'Items extract' },
-  { id: 'compare', label: 'Price comparison' },
-  { id: 'highlight', label: 'Overcharged highlight' },
-  { id: 'report', label: 'Total extra report' },
-] as const;
 
 type AuditFilterStatus = 'all' | 'flagged' | 'ok' | 'no_reference';
 type AuditSortOption = 'default' | 'overcharge_desc' | 'billed_desc' | 'diff_pct_desc';
@@ -255,21 +246,6 @@ export const BillAuditorSection: React.FC<BillAuditorSectionProps> = ({
 
   const busy = stage === 'extracting' || stage === 'auditing';
 
-  const getStepState = (stepId: (typeof FLOWCHART_STEPS)[number]['id']): 'done' | 'active' | 'pending' => {
-    if (stage === 'done') return 'done';
-    if (stage === 'extracting') {
-      if (stepId === 'upload') return 'done';
-      if (stepId === 'extract') return 'active';
-      return 'pending';
-    }
-    if (stage === 'auditing') {
-      if (stepId === 'upload' || stepId === 'extract') return 'done';
-      if (stepId === 'compare') return 'active';
-      return 'pending';
-    }
-    return stepId === 'upload' ? 'active' : 'pending';
-  };
-
   const displayedAuditItems = audit
     ? audit.items
         .filter((it) => itemStatusFilter === 'all' || it.status === itemStatusFilter)
@@ -348,57 +324,8 @@ export const BillAuditorSection: React.FC<BillAuditorSectionProps> = ({
           </div>
         </CardHeader>
 
-        <CardContent className="p-5 space-y-4">
-          {/* 5-Step Audit Flowchart Strip */}
-          <div className="p-3 rounded-lg bg-[#F8FAFC] border border-[#E8ECF3]">
-            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-              {FLOWCHART_STEPS.map((step, idx) => {
-                const st = getStepState(step.id);
-                return (
-                  <React.Fragment key={step.id}>
-                    <div
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[12px] font-medium border transition-colors ${
-                        st === 'done'
-                          ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
-                          : st === 'active'
-                          ? 'bg-[#FFF7ED] border-[#FF5C00]/40 text-[#C2410C]'
-                          : 'bg-white border-[#E2E8F0] text-[#64748B]'
-                      }`}
-                    >
-                      {st === 'done' ? (
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
-                      ) : st === 'active' && busy ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin text-[#FF5C00] shrink-0" />
-                      ) : (
-                        <span
-                          className={`w-4 h-4 rounded-full text-[11px] inline-flex items-center justify-center font-semibold shrink-0 ${
-                            st === 'active'
-                              ? 'bg-[#FF5C00] text-white'
-                              : 'bg-[#E2E8F0] text-[#334155]'
-                          }`}
-                        >
-                          {idx + 1}
-                        </span>
-                      )}
-                      <span className="whitespace-nowrap">{step.label}</span>
-                    </div>
-                    {idx < FLOWCHART_STEPS.length - 1 && (
-                      <ArrowRight className="w-3 h-3 text-[#94A3B8] shrink-0 hidden sm:inline" />
-                    )}
-                  </React.Fragment>
-                );
-              })}
-            </div>
-            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-[#64748B]">
-              <span className="font-medium text-[#334155]">Benchmarks checked:</span>
-              <span>NPPA ceiling prices</span>
-              <span>&middot; CGHS &amp; PM-JAY eligible beneficiary rates</span>
-              <span>&middot; Procedure itemized rates</span>
-              <span>&middot; Online hospital/store prices</span>
-            </div>
-          </div>
-
-          <p className="text-[12px] text-[#64748B] bg-[#F8FAFC] border border-[#E8ECF3] px-3 py-1.5 rounded-md">
+        <CardContent className="p-5 sm:p-6 space-y-4">
+          <p className="text-[12px] text-[#64748B] bg-[#F8FAFC] border border-[#E8ECF3] px-3 py-2 rounded-md">
             Privacy notice: Uploaded bills are not stored unless you save them to your profile. Under free-tier terms, uploaded data may be processed externally — use sample or synthetic bills only for demos.
           </p>
 
@@ -553,7 +480,7 @@ export const BillAuditorSection: React.FC<BillAuditorSectionProps> = ({
                   aria-label="Sort audited bill items"
                   value={itemSortBy}
                   onChange={(e) => setItemSortBy(e.target.value as AuditSortOption)}
-                  className="h-8 px-2.5 text-[12px] rounded-md border border-[#E2E8F0] bg-white text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#FF5C00]/20"
+                  className="h-9 px-3 text-[12px] font-medium rounded-lg border border-[#E2E8F0] bg-white text-[#0F172A] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#FF5C00]/20 focus:border-[#FF5C00]"
                 >
                   <option value="default">Sort: Bill order</option>
                   <option value="overcharge_desc">Sort: Highest overcharge (₹)</option>
