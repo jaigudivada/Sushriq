@@ -5,6 +5,7 @@ import { PageHeader } from '../../components/ui/PageHeader';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Dialog } from '../../components/ui/Dialog';
+import { Select } from '../../components/ui/Select';
 import { BillAuditorSection } from '../../components/solutions/BillAuditorSection';
 import {
   computePercentDiff,
@@ -28,7 +29,6 @@ import {
   Building2,
   FileCheck2,
   BedDouble,
-  ArrowUpDown,
   ShieldCheck,
 } from 'lucide-react';
 
@@ -195,19 +195,19 @@ export default function ProcedurePricingPage() {
               className="w-full h-11 pl-10 pr-4 text-[14px] rounded-lg border border-[#E8ECF3] focus:outline-none focus:ring-2 focus:ring-[#FF5C00]/20 focus:border-[#FF5C00] bg-white transition-colors"
             />
           </div>
-          <div className="relative w-full sm:w-auto shrink-0">
-            <ArrowUpDown className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#64748B] pointer-events-none" />
-            <select
-              aria-label="Sort procedures"
+          <div className="w-full sm:w-[235px] shrink-0">
+            <Select
+              ariaLabel="Sort procedures"
+              size="lg"
               value={procedureSort}
-              onChange={(e) => setProcedureSort(e.target.value as ProcedureSortOption)}
-              className="w-full sm:w-auto pl-9 pr-4 py-2.5 text-[13px] leading-snug font-medium rounded-lg border border-[#E8ECF3] bg-white text-[#0F172A] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#FF5C00]/20 focus:border-[#FF5C00]"
-            >
-              <option value="default">Sort: Featured order</option>
-              <option value="price_asc">Lowest benchmark first</option>
-              <option value="price_desc">Highest benchmark first</option>
-              <option value="stay_asc">Shortest hospital stay</option>
-            </select>
+              onChange={(val) => setProcedureSort(val as ProcedureSortOption)}
+              options={[
+                { value: 'default', label: 'Sort: Featured order' },
+                { value: 'price_asc', label: 'Lowest benchmark first' },
+                { value: 'price_desc', label: 'Highest benchmark first' },
+                { value: 'stay_asc', label: 'Shortest hospital stay' },
+              ]}
+            />
           </div>
         </div>
 
@@ -461,17 +461,20 @@ export default function ProcedurePricingPage() {
                       );
                     })}
                   </div>
-                  <select
-                    aria-label="Sort itemized breakdown"
-                    value={breakdownSort}
-                    onChange={(e) => setBreakdownSort(e.target.value as BreakdownSortOption)}
-                    className="px-3 py-1.5 text-[12px] leading-snug font-medium rounded-lg border border-[#E2E8F0] bg-white text-[#0F172A] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#FF5C00]/20 focus:border-[#FF5C00]"
-                  >
-                    <option value="default">Sort: Standard order</option>
-                    <option value="amount_asc">Amount: Low → High (₹)</option>
-                    <option value="amount_desc">Amount: High → Low (₹)</option>
-                    <option value="name_asc">Name: A → Z</option>
-                  </select>
+                  <div className="w-full sm:w-[225px]">
+                    <Select
+                      ariaLabel="Sort itemized breakdown"
+                      size="md"
+                      value={breakdownSort}
+                      onChange={(val) => setBreakdownSort(val as BreakdownSortOption)}
+                      options={[
+                        { value: 'default', label: 'Sort: Standard order' },
+                        { value: 'amount_asc', label: 'Amount: Low → High (₹)' },
+                        { value: 'amount_desc', label: 'Amount: High → Low (₹)' },
+                        { value: 'name_asc', label: 'Name: A → Z' },
+                      ]}
+                    />
+                  </div>
                 </div>
 
                 <div className="border-t border-[#E8ECF3] divide-y divide-[#E8ECF3]">
@@ -535,29 +538,32 @@ export default function ProcedurePricingPage() {
                   <Building2 className="w-4 h-4 text-[#334155]" />
                   Hospital comparison
                 </span>
-                <div className="flex flex-wrap items-center gap-2">
-                  <select
-                    aria-label="Filter hospitals by city"
-                    value={activeCityFilter}
-                    onChange={(e) => setHospitalCityFilter(e.target.value)}
-                    className="px-3 py-1.5 text-[12px] leading-snug font-medium rounded-lg border border-[#E2E8F0] bg-white text-[#0F172A] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#FF5C00]/20 focus:border-[#FF5C00]"
-                  >
-                    {availableCities.map((city) => (
-                      <option key={city} value={city}>
-                        {city === 'All' ? 'All cities' : city}
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    aria-label="Sort hospitals"
-                    value={hospitalSort}
-                    onChange={(e) => setHospitalSort(e.target.value as HospitalSortOption)}
-                    className="px-3 py-1.5 text-[12px] leading-snug font-medium rounded-lg border border-[#E2E8F0] bg-white text-[#0F172A] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#FF5C00]/20 focus:border-[#FF5C00]"
-                  >
-                    <option value="price_asc">Price: Low → High</option>
-                    <option value="price_desc">Price: High → Low</option>
-                    <option value="name_asc">Hospital: A → Z</option>
-                  </select>
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                  <div className="w-full sm:w-[195px]">
+                    <Select
+                      ariaLabel="Filter hospitals by city"
+                      size="md"
+                      value={activeCityFilter}
+                      onChange={(val) => setHospitalCityFilter(val)}
+                      options={availableCities.map((city) => ({
+                        value: city,
+                        label: city === 'All' ? 'All cities' : city,
+                      }))}
+                    />
+                  </div>
+                  <div className="w-full sm:w-[195px]">
+                    <Select
+                      ariaLabel="Sort hospitals"
+                      size="md"
+                      value={hospitalSort}
+                      onChange={(val) => setHospitalSort(val as HospitalSortOption)}
+                      options={[
+                        { value: 'price_asc', label: 'Price: Low → High' },
+                        { value: 'price_desc', label: 'Price: High → Low' },
+                        { value: 'name_asc', label: 'Hospital: A → Z' },
+                      ]}
+                    />
+                  </div>
                 </div>
 
                 {/* Collected Hospital Prices (Scannable Multi-Line Cards) */}
