@@ -160,6 +160,23 @@ export default function ProcedurePricingPage() {
     setHospitalCityFilter('All');
   };
 
+  const handleSelectCategory = (cat: string) => {
+    setSelectedCategory(cat);
+    const nextMatch = PROCEDURE_PRICING_DATABASE.find((p) => {
+      const matchCat = cat === 'All' || p.category === cat;
+      const q = searchQuery.toLowerCase();
+      const matchSearch =
+        p.name.toLowerCase().includes(q) ||
+        p.category.toLowerCase().includes(q) ||
+        p.description.toLowerCase().includes(q);
+      return matchCat && matchSearch;
+    });
+    if (nextMatch && cat !== 'All' && selectedProcedure.category !== cat) {
+      setSelectedProcedure(nextMatch);
+      setHospitalCityFilter('All');
+    }
+  };
+
   return (
     <PageContainer roleName={t('nav.procedurePricing')}>
       <div className="space-y-8">
@@ -178,13 +195,13 @@ export default function ProcedurePricingPage() {
               className="w-full h-11 pl-10 pr-4 text-[14px] rounded-lg border border-[#E8ECF3] focus:outline-none focus:ring-2 focus:ring-[#FF5C00]/20 focus:border-[#FF5C00] bg-white transition-colors"
             />
           </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <ArrowUpDown className="w-4 h-4 text-[#64748B]" />
+          <div className="relative w-full sm:w-auto shrink-0">
+            <ArrowUpDown className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#64748B] pointer-events-none" />
             <select
               aria-label="Sort procedures"
               value={procedureSort}
               onChange={(e) => setProcedureSort(e.target.value as ProcedureSortOption)}
-              className="h-11 px-3 text-[13px] font-medium rounded-lg border border-[#E8ECF3] bg-white text-[#0F172A] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#FF5C00]/20 focus:border-[#FF5C00]"
+              className="w-full sm:w-auto pl-9 pr-4 py-2.5 text-[13px] leading-snug font-medium rounded-lg border border-[#E8ECF3] bg-white text-[#0F172A] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#FF5C00]/20 focus:border-[#FF5C00]"
             >
               <option value="default">Sort: Featured order</option>
               <option value="price_asc">Lowest benchmark first</option>
@@ -194,16 +211,19 @@ export default function ProcedurePricingPage() {
           </div>
         </div>
 
-        {/* Category filters */}
-        <div className="flex flex-wrap sm:flex-nowrap items-center gap-x-5 gap-y-1 sm:gap-6 border-b border-[#E8ECF3] sm:overflow-x-auto pb-0">
+        {/* Category filters: single scrollable row so underline never floats or clips */}
+        <div
+          className="flex items-center gap-5 sm:gap-6 border-b border-[#E8ECF3] overflow-x-auto pb-0"
+          style={{ scrollbarWidth: 'none' }}
+        >
           {categories.map((cat) => {
             const isActive = selectedCategory === cat;
             return (
               <button
                 key={cat}
                 type="button"
-                onClick={() => setSelectedCategory(cat)}
-                className={`py-2.5 text-[14px] font-medium border-b-2 -mb-[1px] whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
+                onClick={() => handleSelectCategory(cat)}
+                className={`py-2.5 text-[14px] font-medium border-b-2 whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
                   isActive
                     ? 'text-[#FF5C00] border-[#FF5C00] font-semibold'
                     : 'text-[#334155] hover:text-[#0F172A] border-transparent'
@@ -445,7 +465,7 @@ export default function ProcedurePricingPage() {
                     aria-label="Sort itemized breakdown"
                     value={breakdownSort}
                     onChange={(e) => setBreakdownSort(e.target.value as BreakdownSortOption)}
-                    className="h-9 px-3 text-[12px] font-medium rounded-lg border border-[#E2E8F0] bg-white text-[#0F172A] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#FF5C00]/20 focus:border-[#FF5C00]"
+                    className="px-3 py-1.5 text-[12px] leading-snug font-medium rounded-lg border border-[#E2E8F0] bg-white text-[#0F172A] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#FF5C00]/20 focus:border-[#FF5C00]"
                   >
                     <option value="default">Sort: Standard order</option>
                     <option value="amount_asc">Amount: Low → High (₹)</option>
@@ -520,7 +540,7 @@ export default function ProcedurePricingPage() {
                     aria-label="Filter hospitals by city"
                     value={activeCityFilter}
                     onChange={(e) => setHospitalCityFilter(e.target.value)}
-                    className="h-9 px-3 text-[12px] font-medium rounded-lg border border-[#E2E8F0] bg-white text-[#0F172A] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#FF5C00]/20 focus:border-[#FF5C00]"
+                    className="px-3 py-1.5 text-[12px] leading-snug font-medium rounded-lg border border-[#E2E8F0] bg-white text-[#0F172A] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#FF5C00]/20 focus:border-[#FF5C00]"
                   >
                     {availableCities.map((city) => (
                       <option key={city} value={city}>
@@ -532,7 +552,7 @@ export default function ProcedurePricingPage() {
                     aria-label="Sort hospitals"
                     value={hospitalSort}
                     onChange={(e) => setHospitalSort(e.target.value as HospitalSortOption)}
-                    className="h-9 px-3 text-[12px] font-medium rounded-lg border border-[#E2E8F0] bg-white text-[#0F172A] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#FF5C00]/20 focus:border-[#FF5C00]"
+                    className="px-3 py-1.5 text-[12px] leading-snug font-medium rounded-lg border border-[#E2E8F0] bg-white text-[#0F172A] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#FF5C00]/20 focus:border-[#FF5C00]"
                   >
                     <option value="price_asc">Price: Low → High</option>
                     <option value="price_desc">Price: High → Low</option>

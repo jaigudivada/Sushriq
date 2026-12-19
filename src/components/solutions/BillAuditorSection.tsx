@@ -16,7 +16,6 @@ import { Card, CardContent, CardHeader, CardTitle } from '../ui/Card';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
 import { Dialog } from '../ui/Dialog';
-import { Select } from '../ui/Select';
 import { MethodologyPanel } from './MethodologyPanel';
 import {
   auditExtractedBill,
@@ -477,20 +476,17 @@ export const BillAuditorSection: React.FC<BillAuditorSectionProps> = ({
                     );
                   })}
                 </div>
-                <div className="w-full sm:w-[230px]">
-                  <Select
-                    ariaLabel="Sort audited bill items"
-                    size="md"
-                    value={itemSortBy}
-                    onChange={(val) => setItemSortBy(val as AuditSortOption)}
-                    options={[
-                      { value: 'default', label: 'Sort: Bill order' },
-                      { value: 'overcharge_desc', label: 'Sort: Highest overcharge (₹)' },
-                      { value: 'diff_pct_desc', label: 'Sort: Highest % above ref' },
-                      { value: 'billed_desc', label: 'Sort: Highest billed (₹)' },
-                    ]}
-                  />
-                </div>
+                <select
+                  aria-label="Sort audited bill items"
+                  value={itemSortBy}
+                  onChange={(e) => setItemSortBy(e.target.value as AuditSortOption)}
+                  className="px-3 py-1.5 text-[12px] leading-snug font-medium rounded-lg border border-[#E2E8F0] bg-white text-[#0F172A] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#FF5C00]/20 focus:border-[#FF5C00]"
+                >
+                  <option value="default">Sort: Bill order</option>
+                  <option value="overcharge_desc">Sort: Highest overcharge (₹)</option>
+                  <option value="diff_pct_desc">Sort: Highest % above ref</option>
+                  <option value="billed_desc">Sort: Highest billed (₹)</option>
+                </select>
               </div>
 
               {/* Itemized Audit Ledger */}
