@@ -183,9 +183,6 @@ export default function ProcedurePricingPage() {
                   <span className="text-[12px] text-[#334155] block">
                     Statutory cap: ₹{selectedProcedure.nationalUpperLimitCapINR.toLocaleString('en-IN')}
                   </span>
-                  <span className="inline-block mt-1 text-[11px] font-medium px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">
-                    {getStatusLabel('ai_suggested_unverified')}
-                  </span>
                 </div>
               </div>
 
@@ -298,7 +295,7 @@ export default function ProcedurePricingPage() {
                     Hospital tier comparison (sorted low to high)
                   </span>
                   <span className="text-[11px] text-[#475569]">
-                    Estimated range &middot; {getStatusLabel('ai_suggested_unverified')}
+                    Estimated range
                   </span>
                 </div>
 
@@ -312,7 +309,6 @@ export default function ProcedurePricingPage() {
                       );
                       const isHigh = pctDiff > 15;
                       const isLow = pctDiff < -15;
-                      const tierStatus = (tier as { status?: string }).status ?? 'ai_suggested_unverified';
                       const tierSourceUrl = (tier as { sourceUrl?: string }).sourceUrl;
                       const tierCheckedAt = (tier as { checkedAt?: string }).checkedAt;
                       return (
@@ -325,24 +321,23 @@ export default function ProcedurePricingPage() {
                               <span className="font-medium text-[#0F172A]">{tier.hospitalName}</span>
                               <span className="text-[#334155] ml-2">({tier.tierName} &middot; {tier.city})</span>
                             </div>
-                            <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#64748B]">
-                              <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">
-                                Estimated range &middot; {getStatusLabel(tierStatus as Parameters<typeof getStatusLabel>[0])}
-                              </span>
-                              {tierCheckedAt && (
-                                <span>Checked {tierCheckedAt.slice(0, 10)}</span>
-                              )}
-                              {tierSourceUrl && tierSourceUrl.startsWith('https://') && (
-                                <a
-                                  href={tierSourceUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="text-[#2563EB] hover:underline font-medium"
-                                >
-                                  Verify on source
-                                </a>
-                              )}
-                            </div>
+                            {(tierCheckedAt || (tierSourceUrl && tierSourceUrl.startsWith('https://'))) && (
+                              <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#64748B]">
+                                {tierCheckedAt && (
+                                  <span>Checked {tierCheckedAt.slice(0, 10)}</span>
+                                )}
+                                {tierSourceUrl && tierSourceUrl.startsWith('https://') && (
+                                  <a
+                                    href={tierSourceUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-[#2563EB] hover:underline font-medium"
+                                  >
+                                    Verify on source
+                                  </a>
+                                )}
+                              </div>
+                            )}
                           </div>
                           <div className="sm:text-right shrink-0">
                             <span className="font-medium font-mono text-[#0F172A] block sm:inline">
@@ -497,6 +492,10 @@ export default function ProcedurePricingPage() {
             </div>
           </div>
         </Dialog>
+
+        <p className="text-[11px] text-[#64748B] text-center pt-1">
+          Prices shown are estimates and may vary. Please verify directly with the hospital.
+        </p>
 
       </div>
     </PageContainer>

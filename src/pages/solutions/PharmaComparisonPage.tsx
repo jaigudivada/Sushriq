@@ -149,9 +149,6 @@ export default function PharmaComparisonPage() {
           {lastUpdated && (
             <p className="text-[12px] text-muted flex flex-wrap items-center gap-2">
               <span>Updated: {formatDate(lastUpdated, i18n.language)}</span>
-              <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-medium">
-                {getStatusLabel('ai_suggested_unverified')}
-              </span>
               {catalogIsStale && (
                 <span className="px-2 py-0.5 rounded-full bg-red-50 text-red-700 border border-red-200 font-medium">
                   Stale (&gt;7 days)
@@ -511,7 +508,7 @@ export default function PharmaComparisonPage() {
                               )}
                             </div>
                             <span className="text-[12px] text-muted block">
-                              {pharm.deliveryOrPickup} • {pharm.inStock ? 'In stock' : 'Out of stock'} • {getStatusLabel((pharm as any).status || 'ai_suggested_unverified')}
+                              {pharm.deliveryOrPickup} • {pharm.inStock ? 'In stock' : 'Out of stock'}
                               {isValidHttpsUrl((pharm as any).sourceUrl) && (
                                 <>
                                   {' • '}
@@ -602,6 +599,10 @@ export default function PharmaComparisonPage() {
             </Card>
           </div>
         </div>
+
+        <p className="text-[11px] text-[#64748B] text-center pt-1">
+          Prices shown are estimates and may vary. Please verify directly with the pharmacy.
+        </p>
       </div>
     </PageContainer>
   );
