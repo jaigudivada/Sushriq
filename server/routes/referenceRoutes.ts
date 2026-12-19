@@ -3,7 +3,10 @@ import path from 'node:path';
 import { Router } from 'express';
 import { db } from '../db.js';
 import { auditBillItems, validateAndReconcileBill } from '../../src/lib/billAuditEngine.js';
-import { analyzePrescription } from '../../src/lib/substitutionEngine.js';
+import {
+  analyzePrescriptionWithWebAi,
+  type SubstitutionLookupMode,
+} from '../../src/lib/webSubstitutionEngine.js';
 import { computeUnitPrice, normalizeItemName, stringSimilarity } from '../../src/lib/referenceCsv.js';
 import type {
   BrandSaltRow,
@@ -288,10 +291,15 @@ referenceRouter.get('/substitute', (req, res) => {
   });
 });
 
-referenceRouter.post('/substitute', (req, res) => {
+referenceRouter.post('/substitute', async (req, res) => {
   const medicines = Array.isArray(req.body?.medicines) ? req.body.medicines : [];
   if (medicines.length === 0) {
     res.status(400).json({ error: 'Provide at least one prescribed medicine.' });
+    return;
+  }
+  const mode: SubstitutionLookupMode = req.body?.mode === 'database' ? 'database' : 'web_ai';
+  if (mode === 'web_ai' && medicines.length > 10) {
+    res.status(400).json({ error: 'Maximum 10 medicines per check in Web + AI Search mode.' });
     return;
   }
 
@@ -303,16 +311,25 @@ referenceRouter.post('/substitute', (req, res) => {
     generics = db.prepare('SELECT * FROM jan_aushadhi_products').all() as JanAushadhiRow[];
     interactions = db.prepare('SELECT * FROM interactions').all() as InteractionRow[];
   } catch {
-    // Empty reference tables -> honest "Not in database" / "No known interaction in our database"
+    // Empty optional reference tables -> live web search still works independently
   }
 
-  const analysis = analyzePrescription(medicines, brands, generics, interactions);
-  res.json({
-    ...analysis,
-    referenceLoaded: {
-      brands: brands.length,
-      generics: generics.length,
-      interactions: interactions.length,
-    },
-  });
+  try {
+    const analysis = await analyzePrescriptionWithWebAi(medicines, brands, generics, interactions, {
+      mode,
+      tavilyKey: process.env.TAVILY_API_KEY || '',
+      geminiKey: process.env.GEMINI_API_KEY || '',
+      model: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
+    });
+    res.json({
+      ...analysis,
+      referenceLoaded: {
+        brands: brands.length,
+        generics: generics.length,
+        interactions: interactions.length,
+      },
+    });
+  } catch {
+    res.status(502).json({ error: 'Live substitution search failed. Please try again or switch to Database Only mode.' });
+  }
 });

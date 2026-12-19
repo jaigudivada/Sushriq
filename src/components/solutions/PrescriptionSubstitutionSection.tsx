@@ -3,7 +3,8 @@ import { Card } from '../ui/Card';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
 import { MethodologyPanel } from './MethodologyPanel';
-import type { PrescriptionAnalysisResult, PrescribedMedicineInput } from '../../lib/substitutionEngine';
+import type { PrescribedMedicineInput } from '../../lib/substitutionEngine';
+import type { ExtendedSubstitutionResult } from '../../lib/webSubstitutionEngine';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -39,7 +40,7 @@ export const PrescriptionSubstitutionSection: React.FC = () => {
   const [uploading, setUploading] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<PrescriptionAnalysisResult | null>(null);
+  const [result, setResult] = useState<ExtendedSubstitutionResult | null>(null);
   const [interactionFilter, setInteractionFilter] = useState<'all' | 'warnings'>('all');
   const fileRef = useRef<HTMLInputElement | null>(null);
   const suggestTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -123,14 +124,14 @@ export const PrescriptionSubstitutionSection: React.FC = () => {
       const res = await fetch('/api/reference/substitute', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ medicines: clean }),
+        body: JSON.stringify({ medicines: clean, mode: 'web_ai' }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data?.error || 'Unable to check prescription against reference database.');
+        setError(data?.error || 'Unable to check prescription right now.');
         return;
       }
-      setResult(data as PrescriptionAnalysisResult);
+      setResult(data as ExtendedSubstitutionResult);
       setInteractionFilter('all');
     } catch {
       setError('Generic substitution service is temporarily unavailable. Please try again in a moment.');
@@ -217,7 +218,7 @@ export const PrescriptionSubstitutionSection: React.FC = () => {
               Generic Medicine Recommendation &amp; Interaction Check
             </h2>
             <p className="text-[13px] text-[#334155]">
-              Enter prescribed brands or upload a prescription to identify salt compositions, match exact PMBJP Jan Aushadhi equivalents, compare prices, and check drug interactions.
+              Enter any prescribed brand or upload a prescription to identify salt compositions, find equivalent generic alternatives, compare prices, and check drug interactions.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -300,7 +301,7 @@ export const PrescriptionSubstitutionSection: React.FC = () => {
                 <Input
                   type="text"
                   list="sushriq-brand-suggestions"
-                  placeholder="e.g. Augmentin 625 Duo Tablet"
+                  placeholder="e.g. Dolo 650, Pan 40"
                   value={row.name}
                   onChange={(e) => updateRow(idx, 'name', e.target.value)}
                   className="text-[13px]"
@@ -372,13 +373,25 @@ export const PrescriptionSubstitutionSection: React.FC = () => {
             onClick={() => runAnalysis(rows)}
           >
             {analyzing ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : null}
-            {analyzing ? 'Validating...' : 'Check generics & interactions'}
+            {analyzing ? 'Checking medicines...' : 'Check generics & interactions'}
           </Button>
         </div>
 
         {/* Deterministic Analysis Results */}
         {result && (
           <div className="space-y-5 pt-4 border-t border-[#E8ECF3]">
+            {result.webWarning && (
+              <div className="p-2.5 rounded-lg border border-amber-200 bg-amber-50 text-amber-950 text-[12px]">
+                {result.webWarning}
+              </div>
+            )}
+
+            {result.checkedAt && (
+              <div className="text-[12px] text-[#64748B] text-right">
+                Checked {result.checkedAt.slice(0, 10)}
+              </div>
+            )}
+
             {/* Summary KPI Strip */}
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 text-[12px]">
               <div className="p-3 rounded-lg bg-[#F8FAFC] border border-[#E8ECF3]">
@@ -388,7 +401,9 @@ export const PrescriptionSubstitutionSection: React.FC = () => {
                 </span>
               </div>
               <div className="p-3 rounded-lg bg-[#F8FAFC] border border-[#E8ECF3]">
-                <span className="text-[#64748B] block">PMBJP matches</span>
+                <span className="text-[#64748B] block">
+                  {result.mode === 'web_ai' ? 'Generic matches' : 'PMBJP matches'}
+                </span>
                 <span className="font-mono text-[16px] font-bold text-[#0F172A]">
                   {result.totals.equivalentFoundCount}
                 </span>
@@ -483,9 +498,21 @@ export const PrescriptionSubstitutionSection: React.FC = () => {
                             <strong>Strength:</strong> {item.brand.strength} &middot;{' '}
                             <strong>Form:</strong> {item.brand.dosage_form}
                           </div>
-                          <div className="text-[#64748B]">
-                            Branded MRP: ₹{item.brand.mrp.toFixed(2)} / {item.brand.pack_size} &middot;{' '}
-                            Source: {item.brand.source_name} ({item.brand.effective_date})
+                          <div className="text-[#64748B] flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                            <span>
+                              Branded MRP: ₹{item.brand.mrp.toFixed(2)} / {item.brand.pack_size} &middot;{' '}
+                              {item.brand.source_name} ({item.brand.effective_date})
+                            </span>
+                            {item.brand.source_url?.startsWith('https://') && (
+                              <a
+                                href={item.brand.source_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-[#1D4ED8] hover:underline font-medium"
+                              >
+                                Verify on source
+                              </a>
+                            )}
                           </div>
                         </div>
                       )}
@@ -514,16 +541,32 @@ export const PrescriptionSubstitutionSection: React.FC = () => {
                           <div className="text-[13px] text-emerald-800 font-semibold flex items-start gap-1.5">
                             <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
                             <span>
-                              PMBJP Generic: {item.generic.product_name} ({item.generic.product_code})
+                              {item.generic.product_code.startsWith('PMBJP-') ||
+                              item.generic.source_url?.includes('janaushadhi.gov.in')
+                                ? 'PMBJP Generic: '
+                                : 'Generic Alternative: '}
+                              {item.generic.product_name} ({item.generic.product_code})
                             </span>
                           </div>
                           <div className="text-[12px] text-[#334155]">
                             Exact match verified: {item.generic.salt_composition} &middot;{' '}
                             {item.generic.strength} &middot; {item.generic.dosage_form}
                           </div>
-                          <div className="text-[12px] text-[#64748B]">
-                            Jan Aushadhi pack: ₹{item.generic.price_mrp.toFixed(2)} /{' '}
-                            {item.generic.pack_size}
+                          <div className="text-[12px] text-[#64748B] flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                            <span>
+                              Pack: ₹{item.generic.price_mrp.toFixed(2)} / {item.generic.pack_size} &middot;{' '}
+                              {item.generic.source_name}
+                            </span>
+                            {item.generic.source_url?.startsWith('https://') && (
+                              <a
+                                href={item.generic.source_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-[#1D4ED8] hover:underline font-medium"
+                              >
+                                Verify on source
+                              </a>
+                            )}
                           </div>
                         </div>
                       )}
@@ -637,7 +680,19 @@ export const PrescriptionSubstitutionSection: React.FC = () => {
                           <div>
                             <strong>Recommendation:</strong> {ix.recommendation}
                           </div>
-                          <div className="text-[12px] opacity-80">Source: {ix.source}</div>
+                          <div className="text-[12px] opacity-80 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                            <span>Source: {ix.source}</span>
+                            {ix.sourceUrl?.startsWith('https://') && (
+                              <a
+                                href={ix.sourceUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-[#1D4ED8] hover:underline font-medium"
+                              >
+                                Verify source
+                              </a>
+                            )}
+                          </div>
                         </>
                       ) : (
                         <div>No known interaction in our database</div>

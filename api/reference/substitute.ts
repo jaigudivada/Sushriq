@@ -1,8 +1,28 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseCsv } from '../../src/lib/referenceCsv.js';
-import { analyzePrescription, type PrescribedMedicineInput } from '../../src/lib/substitutionEngine.js';
+import type { PrescribedMedicineInput } from '../../src/lib/substitutionEngine.js';
+import {
+  analyzePrescriptionWithWebAi,
+  type SubstitutionLookupMode,
+} from '../../src/lib/webSubstitutionEngine.js';
 import type { BrandSaltRow, InteractionRow, JanAushadhiRow } from '../../src/lib/referenceTypes.js';
+
+const RATE_WINDOW_MS = 60_000;
+const RATE_MAX_WEB_REQUESTS = 15;
+const webBuckets = new Map<string, number[]>();
+
+function isWebRateLimited(ip: string): boolean {
+  const now = Date.now();
+  const prev = (webBuckets.get(ip) || []).filter((t) => now - t < RATE_WINDOW_MS);
+  if (prev.length >= RATE_MAX_WEB_REQUESTS) {
+    webBuckets.set(ip, prev);
+    return true;
+  }
+  prev.push(now);
+  webBuckets.set(ip, prev);
+  return false;
+}
 
 interface ReferenceCache {
   brands: BrandSaltRow[];
@@ -114,8 +134,21 @@ export default async function handler(req: any, res: any) {
     res.status(400).json({ error: 'Provide at least one prescribed medicine.' });
     return;
   }
-  if (rawList.length > 50) {
-    res.status(400).json({ error: 'Maximum 50 medicines per prescription check.' });
+  const mode: SubstitutionLookupMode = req.body?.mode === 'database' ? 'database' : 'web_ai';
+  if (mode === 'web_ai') {
+    const clientIp =
+      (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() ||
+      req.socket?.remoteAddress ||
+      'unknown';
+    if (isWebRateLimited(clientIp)) {
+      res.status(429).json({ error: 'Too many live searches. Wait a minute or switch to Database Only mode.' });
+      return;
+    }
+  }
+
+  const maxMeds = mode === 'web_ai' ? 10 : 50;
+  if (rawList.length > maxMeds) {
+    res.status(400).json({ error: `Maximum ${maxMeds} medicines per check in ${mode === 'web_ai' ? 'Web + AI Search' : 'Database'} mode.` });
     return;
   }
 
@@ -135,7 +168,12 @@ export default async function handler(req: any, res: any) {
     return;
   }
 
-  const analysis = analyzePrescription(medicines, brands, generics, interactions);
+  const analysis = await analyzePrescriptionWithWebAi(medicines, brands, generics, interactions, {
+    mode,
+    tavilyKey: process.env.TAVILY_API_KEY || '',
+    geminiKey: process.env.GEMINI_API_KEY || '',
+    model: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
+  });
   res.status(200).json({
     ...analysis,
     referenceLoaded: {
