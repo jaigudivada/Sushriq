@@ -1,571 +1,699 @@
-import React, { useMemo, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
   ClipboardCopy,
   FileWarning,
+  Loader2,
+  Pencil,
   Plus,
-  ShieldAlert,
+  Printer,
   Sparkles,
   Trash2,
   Upload,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/Card';
 import { Button } from '../ui/Button';
+import { Input } from '../ui/Input';
 import { Dialog } from '../ui/Dialog';
-import GlideSelect from '../ui/GlideSelect';
+import { MethodologyPanel } from './MethodologyPanel';
+import {
+  auditExtractedBill,
+  extractAndAutoAuditBillFile,
+  type EnrichedBillAuditResult,
+} from '../../lib/autoBillAudit';
+import type { ExtractedBillItem, ExtractedBillPayload } from '../../lib/billAuditEngine';
 import type { ProcedureCostItem } from '../../lib/healthcareSolutionsData';
 
-export type BillCategoryKey =
-  | 'surgeonAndAnesthesia'
-  | 'operatingTheater'
-  | 'roomRentPerDay'
-  | 'implantsAndProsthetics'
-  | 'consumablesAndPPE'
-  | 'medsAndDiagnostics'
-  | 'other';
-
-interface AuditLineItem {
-  id: string;
-  category: BillCategoryKey;
-  description: string;
-  billedAmount: number;
-}
-
 interface BillAuditorSectionProps {
-  procedure: ProcedureCostItem;
-  roomTypeMultiplier: number;
-  roomTypeName: string;
-}
-
-const CATEGORY_OPTIONS: { value: BillCategoryKey; label: string; rule: string; maxTolerancePct: number }[] = [
-  {
-    value: 'surgeonAndAnesthesia',
-    label: 'Surgeon & Anesthesia Fees',
-    rule: 'Standardized Package Fee Reference',
-    maxTolerancePct: 15,
-  },
-  {
-    value: 'operatingTheater',
-    label: 'Operating Theater & Technology',
-    rule: 'NABH Tier OT Reference Benchmark',
-    maxTolerancePct: 15,
-  },
-  {
-    value: 'roomRentPerDay',
-    label: 'Room Rent & Nursing',
-    rule: 'Room Category Tariff Cap',
-    maxTolerancePct: 10,
-  },
-  {
-    value: 'implantsAndProsthetics',
-    label: 'Implants / Stents / Prosthetics',
-    rule: 'NPPA Statutory Ceiling Order',
-    maxTolerancePct: 5,
-  },
-  {
-    value: 'consumablesAndPPE',
-    label: 'Consumables & Surgical PPE',
-    rule: '10% Consumable Markup Ceiling',
-    maxTolerancePct: 10,
-  },
-  {
-    value: 'medsAndDiagnostics',
-    label: 'Meds & Diagnostics',
-    rule: 'DPCO MRP & Standard Lab Cap',
-    maxTolerancePct: 15,
-  },
-  {
-    value: 'other',
-    label: 'Other / Unbundled Fee',
-    rule: 'Anti-Unbundling Fair Billing Rule',
-    maxTolerancePct: 0,
-  },
-];
-
-function getReferenceCap(
-  procedure: ProcedureCostItem,
-  category: BillCategoryKey,
-  roomTypeMultiplier: number
-): number {
-  if (category === 'other') return 0;
-  if (category === 'roomRentPerDay') {
-    return Math.round(procedure.breakdown.roomRentPerDay * roomTypeMultiplier);
-  }
-  return procedure.breakdown[category] || 0;
+  procedure?: ProcedureCostItem;
+  roomTypeMultiplier?: number;
+  roomTypeName?: string;
 }
 
 export const BillAuditorSection: React.FC<BillAuditorSectionProps> = ({
   procedure,
-  roomTypeMultiplier,
-  roomTypeName,
+  roomTypeMultiplier = 1,
+  roomTypeName = 'Standard Shared / Twin Sharing',
 }) => {
-  const [category, setCategory] = useState<BillCategoryKey>('consumablesAndPPE');
-  const [description, setDescription] = useState('');
-  const [amountInput, setAmountInput] = useState('');
-  const [items, setItems] = useState<AuditLineItem[]>([]);
+  const [stage, setStage] = useState<'idle' | 'extracting' | 'auditing' | 'done'>('idle');
+  const [error, setError] = useState<string | null>(null);
+  const [bill, setBill] = useState<ExtractedBillPayload | null>(null);
+  const [audit, setAudit] = useState<EnrichedBillAuditResult | null>(null);
+  const [showEditor, setShowEditor] = useState(false);
+  const [showPrintModal, setShowPrintModal] = useState(false);
   const [showDisputeModal, setShowDisputeModal] = useState(false);
   const [copiedNotice, setCopiedNotice] = useState(false);
-  const [extracting, setExtracting] = useState(false);
-  const [extractError, setExtractError] = useState<string | null>(null);
-  const fileInputRef = React.useRef<HTMLInputElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
+  // Automatic 1-click upload -> extract -> audit (NO extra user details required!)
   const handleBillFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
 
-    setExtractError(null);
-    setExtracting(true);
+    setError(null);
+    setStage('extracting');
+    setShowEditor(false);
     try {
-      const base64Data = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => {
-          const result = String(reader.result || '');
-          const comma = result.indexOf(',');
-          resolve(comma >= 0 ? result.slice(comma + 1) : result);
-        };
-        reader.onerror = () => reject(new Error('Failed to read file'));
-        reader.readAsDataURL(file);
+      const { bill: extracted, audit: result } = await extractAndAutoAuditBillFile(file, {
+        procedure,
+        roomTypeMultiplier,
       });
-
-      const res = await fetch('/api/ai/extract-bill', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mimeType: file.type, base64Data }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !Array.isArray(data.items)) {
-        setExtractError(
-          data?.error || 'Could not extract line items automatically. You can type them manually below.'
-        );
-        return;
+      setBill(extracted);
+      setAudit(result);
+      setStage('done');
+    } catch (err: any) {
+      setError(err?.message || 'Could not extract items from this bill. You can enter items manually below.');
+      if (!bill) {
+        setBill({ hospitalName: '', billDate: '', items: [{ name: '', quantity: 1, unitPrice: 0, amount: 0 }], total: null });
       }
-      if (data.items.length === 0) {
-        setExtractError('No billed line items were detected in that file. Please enter them manually below.');
-        return;
-      }
-      setItems((prev) => [
-        ...prev,
-        ...data.items.map((it: any, idx: number) => ({
-          id: `bill-${Date.now()}-${idx}`,
-          category: it.category as BillCategoryKey,
-          description: it.description,
-          billedAmount: Number(it.billedAmount),
-        })),
-      ]);
-    } catch {
-      setExtractError('Bill upload unavailable right now. Please enter line items manually below.');
-    } finally {
-      setExtracting(false);
+      setShowEditor(true);
+      setStage('idle');
     }
   };
 
-  const selectedRefAmount = getReferenceCap(procedure, category, roomTypeMultiplier);
-  const selectedCatMeta = CATEGORY_OPTIONS.find((c) => c.value === category)!;
-
-  const handleAddItem = (e: React.FormEvent) => {
-    e.preventDefault();
-    const billedAmount = parseFloat(amountInput);
-    if (!billedAmount || isNaN(billedAmount) || billedAmount <= 0) return;
-
-    setItems((prev) => [
-      ...prev,
+  // Instant sample bill demo (auto-audits immediately!)
+  const handleLoadSampleBill = async () => {
+    if (!procedure) return;
+    setError(null);
+    setStage('auditing');
+    const sampleItems: ExtractedBillItem[] = [
       {
-        id: `audit-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        category,
-        description: description.trim() || selectedCatMeta.label,
-        billedAmount,
-      },
-    ]);
-    setDescription('');
-    setAmountInput('');
-  };
-
-  const handleLoadSampleBill = () => {
-    const sample: AuditLineItem[] = [
-      {
-        id: `sample-1-${Date.now()}`,
-        category: 'surgeonAndAnesthesia',
-        description: 'Lead Surgeon & Anesthesia Team',
-        billedAmount: Math.round(procedure.breakdown.surgeonAndAnesthesia * 1.12),
+        name: `${procedure.name}`,
+        quantity: 1,
+        unitPrice: Math.round(procedure.fairBenchmarkINR * 1.18),
+        amount: Math.round(procedure.fairBenchmarkINR * 1.18),
       },
       {
-        id: `sample-2-${Date.now()}`,
-        category: 'operatingTheater',
-        description: 'OT Charges & Equipment Rental',
-        billedAmount: Math.round(procedure.breakdown.operatingTheater * 1.28),
+        name: 'Operating Theater Charges',
+        quantity: 1,
+        unitPrice: Math.round(procedure.breakdown.operatingTheater * 1.28),
+        amount: Math.round(procedure.breakdown.operatingTheater * 1.28),
       },
       {
-        id: `sample-3-${Date.now()}`,
-        category: 'consumablesAndPPE',
-        description: 'Surgical PPE, Gloves & Disposables',
-        billedAmount: Math.round(procedure.breakdown.consumablesAndPPE * 1.85),
+        name: 'Surgical PPE & Consumables',
+        quantity: 1,
+        unitPrice: Math.round(procedure.breakdown.consumablesAndPPE * 1.45),
+        amount: Math.round(procedure.breakdown.consumablesAndPPE * 1.45),
       },
-      ...(procedure.breakdown.implantsAndProsthetics > 0
-        ? [
-            {
-              id: `sample-4-${Date.now()}`,
-              category: 'implantsAndProsthetics' as BillCategoryKey,
-              description: 'Stent / Prosthetic Implant Charge',
-              billedAmount: Math.round(procedure.breakdown.implantsAndProsthetics * 1.32),
-            },
-          ]
-        : []),
       {
-        id: `sample-5-${Date.now()}`,
-        category: 'other',
-        description: 'Separate Pulse Oximeter & Linen Fee',
-        billedAmount: 4800,
+        name: `Room Rent (${roomTypeName})`,
+        quantity: 1,
+        unitPrice: Math.round(procedure.breakdown.roomRentPerDay * roomTypeMultiplier * 1.2),
+        amount: Math.round(procedure.breakdown.roomRentPerDay * roomTypeMultiplier * 1.2),
       },
     ];
-    setItems(sample);
+    const subtotal = sampleItems.reduce((s, i) => s + i.amount, 0);
+    const sampleBill: ExtractedBillPayload = {
+      hospitalName: 'Sample Multispeciality Hospital',
+      billDate: new Date().toISOString().slice(0, 10),
+      items: sampleItems,
+      subtotal,
+      cgst: 0,
+      sgst: 0,
+      igst: 0,
+      gstTotal: 0,
+      discount: 0,
+      roundOff: 0,
+      total: subtotal,
+    };
+    const result = await auditExtractedBill(sampleBill, {
+      procedure,
+      roomTypeMultiplier,
+      extractionMethod: 'sample_demo',
+    });
+    setBill(sampleBill);
+    setAudit(result);
+    setShowEditor(false);
+    setStage('done');
   };
 
-  const auditedRows = useMemo(() => {
-    return items.map((item) => {
-      const meta = CATEGORY_OPTIONS.find((c) => c.value === item.category)!;
-      const refCap = getReferenceCap(procedure, item.category, roomTypeMultiplier);
-      const diff = item.billedAmount - refCap;
-      const pct = refCap > 0 ? Math.round((diff / refCap) * 100) : 100;
-
-      let status: 'fair' | 'warning' | 'overcharge' = 'fair';
-      if (item.category === 'other' && item.billedAmount > 0) {
-        status = 'overcharge';
-      } else if (refCap === 0 && item.billedAmount > 0) {
-        status = 'overcharge';
-      } else if (pct > meta.maxTolerancePct + 15) {
-        status = 'overcharge';
-      } else if (pct > meta.maxTolerancePct) {
-        status = 'warning';
-      }
-
-      const overchargeAmount = status === 'fair' ? 0 : Math.max(0, diff);
-
+  const updateItem = (idx: number, field: keyof ExtractedBillItem, val: string) => {
+    setBill((prev) => {
+      if (!prev) return prev;
       return {
-        ...item,
-        meta,
-        refCap,
-        diff,
-        pct,
-        status,
-        overchargeAmount,
+        ...prev,
+        items: prev.items.map((it, i) => {
+          if (i !== idx) return it;
+          if (field === 'name') return { ...it, name: val };
+          const n = Number(val);
+          return { ...it, [field]: Number.isFinite(n) ? n : 0 };
+        }),
       };
     });
-  }, [items, procedure, roomTypeMultiplier]);
+  };
 
-  const summary = useMemo(() => {
-    const totalBilled = auditedRows.reduce((acc, r) => acc + r.billedAmount, 0);
-    const totalRef = auditedRows.reduce((acc, r) => acc + r.refCap, 0);
-    const totalOvercharge = auditedRows.reduce((acc, r) => acc + r.overchargeAmount, 0);
-    const flaggedCount = auditedRows.filter((r) => r.status !== 'fair').length;
-    const fairCount = auditedRows.length - flaggedCount;
-    const compliancePct =
-      auditedRows.length > 0 ? Math.round((fairCount / auditedRows.length) * 100) : 100;
+  const handleManualAudit = async () => {
+    if (!bill) return;
+    const validItems = bill.items.filter((i) => i.name.trim() && i.amount > 0);
+    if (validItems.length === 0) {
+      setError('Add at least one item with a positive amount.');
+      return;
+    }
+    setError(null);
+    setStage('auditing');
+    try {
+      const cleaned = { ...bill, items: validItems };
+      const result = await auditExtractedBill(cleaned, { procedure, roomTypeMultiplier });
+      setBill(cleaned);
+      setAudit(result);
+      setStage('done');
+    } catch {
+      setError('Unable to run reference audit right now.');
+      setStage('idle');
+    }
+  };
 
-    return { totalBilled, totalRef, totalOvercharge, flaggedCount, fairCount, compliancePct };
-  }, [auditedRows]);
-
-  const disputeText = useMemo(() => {
-    const flagged = auditedRows.filter((r) => r.status !== 'fair');
-    const lines = flagged.map(
-      (r, idx) =>
-        `${idx + 1}. ${r.description} (${r.meta.label})\n   - Billed: ₹${r.billedAmount.toLocaleString('en-IN')}\n   - Reference Cap: ₹${r.refCap.toLocaleString('en-IN')}\n   - Excess Claimed: ₹${r.overchargeAmount.toLocaleString('en-IN')} [${r.meta.rule}]`
-    );
-
-    return `SUBJECT: Formal Request for Itemized Bill Audit & Overcharge Review\nDate: ${new Date().toLocaleDateString('en-IN')}\nProcedure: ${procedure.name}\nRoom Tier: ${roomTypeName}\n\nTo the Hospital Billing Grievance / Nodal Officer,\n\nI request a formal review of the following billed line items that exceed standardized reference benchmarks and statutory ceilings:\n\n${lines.join('\n\n')}\n\nTotal Flagged Excess Amount: ₹${summary.totalOvercharge.toLocaleString('en-IN')}\nTotal Billed (Audited Lines): ₹${summary.totalBilled.toLocaleString('en-IN')}\nTotal Reference Benchmark: ₹${summary.totalRef.toLocaleString('en-IN')}\n\nPlease provide the NPPA-mandated manufacturer invoices and an itemized justification within 48 hours, failing which I reserve the right to escalate to the National Consumer Helpline (1915) / IRDAI Bima Bharosa.\n\nGenerated via Sushriq Fair Billing Auditor`;
-  }, [auditedRows, procedure.name, roomTypeName, summary]);
+  const disputeText = audit
+    ? [
+        `FAIR BILLING AUDIT DISPUTE NOTICE`,
+        `Date: ${audit.auditedAt.slice(0, 10)}`,
+        `Hospital: ${audit.hospitalName}`,
+        `Bill Date: ${audit.billDate}`,
+        procedure ? `Reference Procedure: ${procedure.name}` : '',
+        ``,
+        `Total Billed: ₹${audit.totals.totalBilledInr.toLocaleString('en-IN')}`,
+        `Total Identified Overcharge: ₹${audit.totals.totalOverchargeInr.toLocaleString('en-IN')}`,
+        ``,
+        `FLAGGED ITEMS ABOVE REFERENCE BENCHMARK:`,
+        ...audit.items
+          .filter((i) => i.status === 'flagged')
+          .map(
+            (i, idx) =>
+              `${idx + 1}. ${i.name} — Billed ₹${i.billedUnitPrice.toFixed(2)} x ${i.quantity} vs Ref ₹${i.referenceUnitPrice?.toFixed(2)} (+₹${i.overchargeInr.toFixed(2)}, +${i.diffPercent}%) [${i.referenceSource}]`
+          ),
+        ``,
+        `Note: Reference rates are government/market benchmarks for informational review and do not constitute a legal determination.`,
+      ]
+        .filter(Boolean)
+        .join('\n')
+    : '';
 
   const handleCopyDispute = () => {
-    navigator.clipboard?.writeText(disputeText).catch(() => {});
+    navigator.clipboard?.writeText(disputeText);
     setCopiedNotice(true);
     setTimeout(() => setCopiedNotice(false), 2000);
   };
 
+  const busy = stage === 'extracting' || stage === 'auditing';
+
   return (
-    <Card className="border-[#E5E7EB]">
-      <CardHeader className="space-y-1">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <CardTitle className="text-[18px] text-[#0F172A]">
-              Bill Auditor with Reference Pricing
-            </CardTitle>
-            <p className="text-[13px] text-[#334155] mt-1">
-              Add one or more line items from your hospital bill to compare against{' '}
-              <strong className="text-[#0F172A]">{procedure.name}</strong> reference caps.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/jpeg,image/png,image/webp,application/pdf"
-              className="hidden"
-              onChange={handleBillFileUpload}
-            />
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={extracting}
-              onClick={() => fileInputRef.current?.click()}
-              className="text-[12px] inline-flex items-center gap-1.5"
-            >
-              <Upload className="w-3.5 h-3.5" />
-              {extracting ? 'Reading bill...' : 'Upload bill'}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleLoadSampleBill}
-              className="text-[12px] inline-flex items-center gap-1.5"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-[#FF5C00]" />
-              Load sample bill
-            </Button>
-            {items.length > 0 && (
+    <div className="space-y-4 text-left">
+      <style>{`
+        @media print {
+          body * { visibility: hidden !important; }
+          #sushriq-printable-audit, #sushriq-printable-audit * { visibility: visible !important; }
+          #sushriq-printable-audit { position: fixed !important; inset: 0 !important; background: #fff !important; padding: 24px !important; z-index: 99999 !important; }
+          .no-print { display: none !important; }
+        }
+      `}</style>
+
+      <Card className="overflow-hidden border-[#E8ECF3]">
+        <CardHeader className="pb-3 border-b border-[#E8ECF3]">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <CardTitle className="text-[18px] font-semibold text-[#0F172A]">
+                Bill Auditor with Reference Pricing
+              </CardTitle>
+              <p className="text-[13px] text-[#475569] mt-0.5">
+                Upload any hospital or pharmacy bill (PDF, JPG, PNG) — items, taxes, and reference price audit run automatically.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="application/pdf,image/jpeg,image/png"
+                onChange={handleBillFileUpload}
+                className="hidden"
+              />
               <Button
                 type="button"
-                variant="outline"
+                variant="primary"
                 size="sm"
-                onClick={() => setItems([])}
-                className="text-[12px]"
+                disabled={busy}
+                onClick={() => fileInputRef.current?.click()}
               >
-                Clear
+                {busy ? (
+                  <Loader2 className="w-4 h-4 mr-1.5 animate-spin" />
+                ) : (
+                  <Upload className="w-4 h-4 mr-1.5" />
+                )}
+                {stage === 'extracting'
+                  ? 'Scanning bill...'
+                  : stage === 'auditing'
+                  ? 'Auditing...'
+                  : 'Upload bill'}
               </Button>
-            )}
-          </div>
-        </div>
-      </CardHeader>
-
-      <CardContent className="space-y-5">
-        {/* Extraction fallback notice */}
-        {extractError && (
-          <div className="p-3 rounded-lg border border-amber-200 bg-amber-50 text-amber-900 text-[12px]">
-            {extractError}
-          </div>
-        )}
-
-        {/* Add Line-Item Form */}
-        <form onSubmit={handleAddItem} className="space-y-3 p-4 rounded-xl bg-[#F8FAFC] border border-[#E5E7EB]">
-          <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
-            <div className="sm:col-span-4">
-              <label className="block text-[12px] font-medium text-[#334155] mb-1">
-                Bill category
-              </label>
-              <GlideSelect
-                value={category}
-                onChange={(val) => setCategory(val as BillCategoryKey)}
-                options={CATEGORY_OPTIONS.map((c) => ({ value: c.value, label: c.label }))}
-                ariaLabel="Bill category"
-                size="lg"
-                menuWidth={260}
-              />
-            </div>
-
-            <div className="sm:col-span-4">
-              <label className="block text-[12px] font-medium text-[#334155] mb-1">
-                Line item description
-              </label>
-              <input
-                type="text"
-                placeholder="e.g. Surgical PPE pack"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                className="w-full h-10 px-3 text-[13px] rounded-lg border border-[#CBD5E1] bg-white text-[#0F172A] focus:outline-none focus:border-[#FF5C00]"
-              />
-            </div>
-
-            <div className="sm:col-span-2">
-              <label className="block text-[12px] font-medium text-[#334155] mb-1">
-                Billed (₹)
-              </label>
-              <input
-                type="number"
-                min={1}
-                placeholder="Amount"
-                value={amountInput}
-                onChange={(e) => setAmountInput(e.target.value)}
-                className="w-full h-10 px-3 text-[13px] rounded-lg border border-[#CBD5E1] bg-white text-[#0F172A] focus:outline-none focus:border-[#FF5C00]"
-                required
-              />
-            </div>
-
-            <div className="sm:col-span-2">
-              <Button type="submit" variant="primary" size="md" className="w-full h-10">
-                <Plus className="w-4 h-4 mr-1" />
-                Add
-              </Button>
+              {procedure && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={busy}
+                  onClick={handleLoadSampleBill}
+                >
+                  <Sparkles className="w-4 h-4 mr-1.5" />
+                  Load sample bill
+                </Button>
+              )}
             </div>
           </div>
+        </CardHeader>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#334155] pt-1">
-            <span>
-              Reference cap for <strong>{selectedCatMeta.label}</strong>:{' '}
-              <strong className="font-mono text-[#0F172A]">
-                {category === 'other'
-                  ? '₹0 (Should be bundled)'
-                  : `₹${selectedRefAmount.toLocaleString('en-IN')}`}
-              </strong>
-            </span>
-            <span className="text-[#64748B]">{selectedCatMeta.rule}</span>
-          </div>
-        </form>
+        <CardContent className="p-5 space-y-4">
+          <p className="text-[11px] text-[#64748B] bg-[#F8FAFC] border border-[#E8ECF3] px-3 py-1.5 rounded-md">
+            Privacy notice: Uploaded bills are not stored unless you save them to your profile. Under free-tier terms, uploaded data may be processed externally — use sample or synthetic bills only for demos.
+          </p>
 
-        {/* Summary KPI Strip */}
-        {auditedRows.length > 0 && (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="p-3.5 rounded-xl border border-[#E5E7EB] bg-white">
-              <span className="text-[12px] text-[#64748B] block">Total billed</span>
-              <span className="text-[18px] font-bold font-mono text-[#0F172A]">
-                ₹{summary.totalBilled.toLocaleString('en-IN')}
-              </span>
+          {error && (
+            <div className="p-3 rounded-lg border border-amber-200 bg-amber-50 text-amber-900 text-[12px] flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+              <span>{error}</span>
             </div>
-            <div className="p-3.5 rounded-xl border border-[#E5E7EB] bg-white">
-              <span className="text-[12px] text-[#64748B] block">Reference benchmark</span>
-              <span className="text-[18px] font-bold font-mono text-[#0F172A]">
-                ₹{summary.totalRef.toLocaleString('en-IN')}
-              </span>
-            </div>
+          )}
+
+          {/* Idle empty state */}
+          {!audit && !showEditor && !busy && (
             <div
-              className={`p-3.5 rounded-xl border ${
-                summary.totalOvercharge > 0
-                  ? 'border-red-200 bg-red-50'
-                  : 'border-emerald-200 bg-emerald-50'
-              }`}
+              onClick={() => fileInputRef.current?.click()}
+              className="p-8 border-2 border-dashed border-[#CBD5E1] hover:border-[#FF5C00] rounded-xl text-center space-y-2 cursor-pointer transition-colors bg-[#F8FAFC]/60"
             >
-              <span
-                className={`text-[12px] block ${
-                  summary.totalOvercharge > 0 ? 'text-red-700' : 'text-emerald-700'
-                }`}
+              <Upload className="w-6 h-6 text-[#64748B] mx-auto" />
+              <div className="text-[14px] font-medium text-[#0F172A]">
+                Click to upload a bill PDF or photo — audit runs automatically
+              </div>
+              <p className="text-[12px] text-[#64748B]">
+                No extra details needed. Supports GST invoices, pharmacy receipts, and hospital discharge bills (PDF/JPG/PNG up to 6 MB).
+              </p>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setBill({
+                    hospitalName: '',
+                    billDate: '',
+                    items: [{ name: '', quantity: 1, unitPrice: 0, amount: 0 }],
+                    total: null,
+                  });
+                  setShowEditor(true);
+                }}
+                className="text-[12px] text-[#2563EB] hover:underline font-medium bg-transparent border-0 cursor-pointer pt-1"
               >
-                Flagged overcharge
-              </span>
-              <span
-                className={`text-[18px] font-bold font-mono ${
-                  summary.totalOvercharge > 0 ? 'text-red-700' : 'text-emerald-700'
-                }`}
-              >
-                ₹{summary.totalOvercharge.toLocaleString('en-IN')}
-              </span>
+                Or enter line items manually
+              </button>
             </div>
-            <div className="p-3.5 rounded-xl border border-[#E5E7EB] bg-white">
-              <span className="text-[12px] text-[#64748B] block">Fair billing score</span>
-              <span className="text-[18px] font-bold font-mono text-[#0F172A]">
-                {summary.compliancePct}%
-              </span>
-              <span className="text-[12px] text-[#64748B] ml-1.5">
-                ({summary.fairCount}/{auditedRows.length} fair)
-              </span>
-            </div>
-          </div>
-        )}
+          )}
 
-        {/* Itemized Audit Ledger */}
-        {auditedRows.length === 0 ? (
-          <div className="text-center py-8 px-4 rounded-xl border border-dashed border-[#CBD5E1] text-[13px] text-[#64748B]">
-            No bill line items added yet. Enter a charge above or click <strong>Load sample bill</strong> to test a full multi-line audit.
-          </div>
-        ) : (
-          <div className="border border-[#E5E7EB] rounded-xl overflow-x-auto">
-            <table className="w-full text-left border-collapse text-[13px] min-w-[600px]">
-              <thead>
-                <tr className="bg-[#F8FAFC] border-b border-[#E5E7EB] text-[12px] text-[#334155]">
-                  <th className="py-2.5 px-3 font-semibold">Line Item &amp; Rule</th>
-                  <th className="py-2.5 px-3 font-semibold text-right">Billed</th>
-                  <th className="py-2.5 px-3 font-semibold text-right">Reference</th>
-                  <th className="py-2.5 px-3 font-semibold text-right">Variance</th>
-                  <th className="py-2.5 px-3 font-semibold text-center">Status</th>
-                  <th className="py-2.5 px-3 w-10"></th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#E5E7EB]">
-                {auditedRows.map((row) => (
-                  <tr key={row.id} className="hover:bg-[#F8FAFC]/60">
-                    <td className="py-3 px-3">
-                      <div className="font-medium text-[#0F172A]">{row.description}</div>
-                      <div className="text-[12px] text-[#64748B]">{row.meta.rule}</div>
-                    </td>
-                    <td className="py-3 px-3 text-right font-mono font-semibold text-[#0F172A] whitespace-nowrap">
-                      ₹{row.billedAmount.toLocaleString('en-IN')}
-                    </td>
-                    <td className="py-3 px-3 text-right font-mono text-[#334155] whitespace-nowrap">
-                      ₹{row.refCap.toLocaleString('en-IN')}
-                    </td>
-                    <td
-                      className={`py-3 px-3 text-right font-mono font-medium whitespace-nowrap ${
-                        row.diff > 0 ? 'text-red-700' : 'text-emerald-700'
-                      }`}
-                    >
-                      {row.diff > 0 ? '+' : ''}₹{row.diff.toLocaleString('en-IN')}
-                      {row.refCap > 0 && (
-                        <span className="text-[12px] block">
-                          ({row.pct > 0 ? '+' : ''}
-                          {row.pct}%)
-                        </span>
-                      )}
-                    </td>
-                    <td className="py-3 px-3 text-center whitespace-nowrap">
-                      {row.status === 'overcharge' ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[12px] font-semibold bg-red-50 text-red-700 border border-red-200">
-                          <ShieldAlert className="w-3.5 h-3.5" />
-                          Overcharge
-                        </span>
-                      ) : row.status === 'warning' ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[12px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
-                          <AlertTriangle className="w-3.5 h-3.5" />
-                          Review
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[12px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          Fair
-                        </span>
-                      )}
-                    </td>
-                    <td className="py-3 px-2 text-right">
-                      <button
-                        type="button"
-                        aria-label={`Remove ${row.description}`}
-                        onClick={() => setItems((prev) => prev.filter((i) => i.id !== row.id))}
-                        className="p-1.5 text-[#64748B] hover:text-red-600 bg-transparent border-0 cursor-pointer"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-
-        {/* Generate Dispute Notice CTA when overcharges exist */}
-        {summary.flaggedCount > 0 && (
-          <div className="p-4 rounded-xl bg-red-50 border border-red-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-start gap-2.5 text-[13px] text-red-900">
-              <FileWarning className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
-              <div>
-                <strong>
-                  {summary.flaggedCount} item{summary.flaggedCount > 1 ? 's' : ''} flagged above reference caps
-                </strong>{' '}
-                — total potential excess of{' '}
-                <strong className="font-mono">₹{summary.totalOvercharge.toLocaleString('en-IN')}</strong>.
+          {/* Loading state */}
+          {busy && (
+            <div className="p-8 rounded-xl border border-[#E8ECF3] bg-[#F8FAFC] text-center space-y-2">
+              <Loader2 className="w-6 h-6 text-[#FF5C00] animate-spin mx-auto" />
+              <div className="text-[13px] font-medium text-[#0F172A]">
+                {stage === 'extracting'
+                  ? 'Reading bill items, GST, and amounts...'
+                  : 'Comparing billed items against reference prices...'}
               </div>
             </div>
-            <Button
-              type="button"
-              variant="primary"
-              size="sm"
-              onClick={() => setShowDisputeModal(true)}
-              className="shrink-0"
-            >
-              Generate dispute notice
-            </Button>
+          )}
+
+          {/* Automatic Audit Results */}
+          {audit && !busy && (
+            <div className="space-y-4">
+              {/* Bill Header + Tax Metadata */}
+              <div className="p-3.5 rounded-lg bg-[#F8FAFC] border border-[#E8ECF3] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[12px]">
+                <div className="space-y-0.5">
+                  <div className="font-semibold text-[14px] text-[#0F172A]">
+                    {audit.hospitalName}
+                  </div>
+                  <div className="text-[#475569]">
+                    Bill date: {audit.billDate}
+                    {audit.gstin ? ` · GSTIN: ${audit.gstin}` : ''}
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-x-3 gap-y-0.5 font-mono text-[#334155]">
+                  {audit.cgst ? <span>CGST ₹{audit.cgst.toFixed(2)}</span> : null}
+                  {audit.sgst ? <span>SGST ₹{audit.sgst.toFixed(2)}</span> : null}
+                  {audit.igst ? <span>IGST ₹{audit.igst.toFixed(2)}</span> : null}
+                  {audit.discount ? <span>Discount −₹{audit.discount.toFixed(2)}</span> : null}
+                  {audit.roundOff ? <span>Round-off ₹{audit.roundOff.toFixed(2)}</span> : null}
+                  {audit.statedTotal ? (
+                    <span className="font-semibold text-[#0F172A]">
+                      Total ₹{audit.statedTotal.toLocaleString('en-IN')}
+                    </span>
+                  ) : null}
+                </div>
+              </div>
+
+              {/* Reconciliation Warnings (e.g., qty * rate != amount) */}
+              {audit.warnings.length > 0 && (
+                <div className="p-3 rounded-lg border border-amber-200 bg-amber-50 text-amber-950 text-[12px] space-y-1">
+                  <div className="font-semibold flex items-center gap-1.5">
+                    <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+                    Bill math / reconciliation warnings ({audit.warnings.length})
+                  </div>
+                  {audit.warnings.map((w, idx) => (
+                    <div key={idx}>&bull; {w.message}</div>
+                  ))}
+                </div>
+              )}
+
+              {/* KPI Strip */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[12px]">
+                <div className="p-3 rounded-lg bg-[#F8FAFC] border border-[#E8ECF3]">
+                  <span className="text-[#64748B] block">Total billed</span>
+                  <span className="font-mono text-[16px] font-bold text-[#0F172A]">
+                    ₹{audit.totals.totalBilledInr.toLocaleString('en-IN')}
+                  </span>
+                </div>
+                <div className="p-3 rounded-lg bg-red-50 border border-red-200">
+                  <span className="text-red-700 block">Overcharge found</span>
+                  <span className="font-mono text-[16px] font-bold text-red-800">
+                    ₹{audit.totals.totalOverchargeInr.toLocaleString('en-IN')}
+                  </span>
+                </div>
+                <div className="p-3 rounded-lg bg-amber-50 border border-amber-200">
+                  <span className="text-amber-800 block">Flagged items</span>
+                  <span className="font-mono text-[16px] font-bold text-amber-900">
+                    {audit.totals.flaggedCount}
+                  </span>
+                </div>
+                <div className="p-3 rounded-lg bg-slate-100 border border-slate-200">
+                  <span className="text-slate-700 block">No reference found</span>
+                  <span className="font-mono text-[16px] font-bold text-slate-900">
+                    {audit.totals.unmatchedCount}
+                  </span>
+                </div>
+              </div>
+
+              {/* Itemized Audit Ledger */}
+              <div className="divide-y divide-[#E8ECF3] border border-[#E8ECF3] rounded-lg overflow-hidden">
+                {audit.items.map((it, idx) => (
+                  <div
+                    key={idx}
+                    className="p-3 text-[13px] flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                  >
+                    <div className="space-y-0.5">
+                      <div className="font-medium text-[#0F172A]">
+                        {it.name}{' '}
+                        <span className="text-[11px] text-[#64748B]">
+                          (Qty {it.quantity} &times; ₹{it.billedUnitPrice.toFixed(2)})
+                        </span>
+                      </div>
+                      {it.status === 'no_reference' ? (
+                        <span className="inline-block text-[11px] font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-700">
+                          No reference found
+                        </span>
+                      ) : (
+                        <div className="text-[11px] text-[#475569] flex flex-wrap items-center gap-1.5">
+                          <span>
+                            Ref: ₹{it.referenceUnitPrice?.toFixed(2)} &middot; {it.referenceSource}
+                          </span>
+                          {it.referenceUrl && it.referenceUrl.startsWith('https://') && (
+                            <a
+                              href={it.referenceUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-[#2563EB] hover:underline font-medium"
+                            >
+                              Verify on source
+                            </a>
+                          )}
+                        </div>
+                      )}
+                      {it.onlineComparison && it.referenceName !== it.onlineComparison.label && (
+                        <div className="text-[11px] text-[#334155] flex flex-wrap items-center gap-1.5">
+                          <span>
+                            Compare ({it.onlineComparison.label}): ₹{it.onlineComparison.unitPrice.toFixed(2)}/unit
+                          </span>
+                          {it.onlineComparison.sourceUrl && it.onlineComparison.sourceUrl.startsWith('https://') && (
+                            <a
+                              href={it.onlineComparison.sourceUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-[#2563EB] hover:underline font-medium"
+                            >
+                              Verify
+                            </a>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                    <div className="sm:text-right font-mono shrink-0">
+                      {it.status === 'flagged' && (
+                        <div>
+                          <span className="text-red-700 font-semibold">
+                            +₹{it.overchargeInr.toFixed(2)} ({it.diffPercent > 0 ? '+' : ''}
+                            {it.diffPercent}%)
+                          </span>
+                          <div className="text-[11px] text-[#64748B]">Billed ₹{it.billedAmount.toFixed(2)}</div>
+                        </div>
+                      )}
+                      {it.status === 'ok' && (
+                        <span className="text-emerald-700 font-semibold inline-flex items-center gap-1">
+                          <CheckCircle2 className="w-3.5 h-3.5" /> OK
+                        </span>
+                      )}
+                      {it.status === 'no_reference' && (
+                        <span className="text-[#475569]">₹{it.billedAmount.toFixed(2)}</span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Action Bar */}
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setShowEditor((v) => !v)}
+                  className="text-[12px] text-[#334155] hover:text-[#0F172A] font-medium inline-flex items-center gap-1 bg-transparent border-0 cursor-pointer"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                  {showEditor ? 'Hide editor' : 'Edit extracted items'}
+                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setShowPrintModal(true)}
+                  >
+                    <Printer className="w-4 h-4 mr-1.5" /> Printable summary / PDF
+                  </Button>
+                  {audit.totals.flaggedCount > 0 && (
+                    <Button
+                      type="button"
+                      variant="primary"
+                      size="sm"
+                      onClick={() => setShowDisputeModal(true)}
+                    >
+                      <FileWarning className="w-4 h-4 mr-1.5" /> Generate dispute notice
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Optional Editable Review Table (only when user clicks Edit or fallback) */}
+          {showEditor && bill && (
+            <div className="space-y-2.5 pt-3 border-t border-[#E8ECF3]">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <Input
+                  type="text"
+                  placeholder="Hospital name"
+                  value={bill.hospitalName}
+                  onChange={(e) => setBill({ ...bill, hospitalName: e.target.value })}
+                  className="text-[13px]"
+                />
+                <Input
+                  type="text"
+                  placeholder="Bill date (YYYY-MM-DD)"
+                  value={bill.billDate}
+                  onChange={(e) => setBill({ ...bill, billDate: e.target.value })}
+                  className="text-[13px]"
+                />
+                <Input
+                  type="number"
+                  min={0}
+                  step="0.01"
+                  placeholder="Stated bill total (₹)"
+                  value={bill.total ?? ''}
+                  onChange={(e) => setBill({ ...bill, total: e.target.value ? Number(e.target.value) : null })}
+                  className="text-[13px]"
+                />
+              </div>
+
+              {bill.items.map((it, idx) => (
+                <div key={idx} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                  <div className="sm:col-span-5">
+                    <Input
+                      type="text"
+                      placeholder="Item name"
+                      value={it.name}
+                      onChange={(e) => updateItem(idx, 'name', e.target.value)}
+                      className="text-[13px]"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <Input
+                      type="number"
+                      min={0.01}
+                      step="any"
+                      placeholder="Qty"
+                      value={it.quantity || ''}
+                      onChange={(e) => updateItem(idx, 'quantity', e.target.value)}
+                      className="text-[13px]"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <Input
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      placeholder="Unit ₹"
+                      value={it.unitPrice || ''}
+                      onChange={(e) => updateItem(idx, 'unitPrice', e.target.value)}
+                      className="text-[13px]"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <Input
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      placeholder="Amount ₹"
+                      value={it.amount || ''}
+                      onChange={(e) => updateItem(idx, 'amount', e.target.value)}
+                      className="text-[13px]"
+                    />
+                  </div>
+                  <div className="sm:col-span-1 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setBill({
+                          ...bill,
+                          items:
+                            bill.items.length === 1
+                              ? [{ name: '', quantity: 1, unitPrice: 0, amount: 0 }]
+                              : bill.items.filter((_, i) => i !== idx),
+                        })
+                      }
+                      aria-label="Remove item"
+                      className="p-2 text-[#64748B] hover:text-red-600 bg-transparent border-0 cursor-pointer"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() =>
+                    setBill({
+                      ...bill,
+                      items: [...bill.items, { name: '', quantity: 1, unitPrice: 0, amount: 0 }],
+                    })
+                  }
+                >
+                  <Plus className="w-4 h-4 mr-1" /> Add line item
+                </Button>
+                <Button type="button" variant="primary" size="sm" disabled={busy} onClick={handleManualAudit}>
+                  Audit bill
+                </Button>
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <MethodologyPanel feature="bills" />
+
+      {/* Printable Audit Summary Dialog */}
+      <Dialog
+        isOpen={showPrintModal}
+        onClose={() => setShowPrintModal(false)}
+        title="Printable Audit Summary"
+        maxWidth="lg"
+      >
+        {audit && (
+          <div id="sushriq-printable-audit" className="space-y-4 text-[13px] text-left">
+            <div className="border-b border-[#E2E8F0] pb-3 flex flex-col sm:flex-row sm:justify-between gap-1">
+              <div>
+                <div className="font-bold text-[16px] text-[#0F172A]">Sushriq Bill Audit Summary</div>
+                <div className="text-[#475569]">Hospital: {audit.hospitalName}</div>
+                <div className="text-[#475569]">Bill date: {audit.billDate}</div>
+              </div>
+              <div className="sm:text-right text-[#475569]">
+                <div>Audit date: {audit.auditedAt.slice(0, 10)}</div>
+                <div>Total billed: ₹{audit.totals.totalBilledInr.toLocaleString('en-IN')}</div>
+                <div>Unmatched items: {audit.totals.unmatchedCount}</div>
+              </div>
+            </div>
+
+            {audit.warnings.length > 0 && (
+              <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-[12px] space-y-1">
+                <div className="font-semibold">Reconciliation warnings:</div>
+                {audit.warnings.map((w, idx) => (
+                  <div key={idx}>&bull; {w.message}</div>
+                ))}
+              </div>
+            )}
+
+            <div className="space-y-1.5">
+              <div className="font-semibold text-[#0F172A]">Flagged items above reference price</div>
+              {audit.items.filter((i) => i.status === 'flagged').length === 0 ? (
+                <p className="text-[#475569]">No matched items exceeded the reference benchmark.</p>
+              ) : (
+                <div className="divide-y divide-[#E2E8F0] border border-[#E2E8F0] rounded-lg">
+                  {audit.items
+                    .filter((i) => i.status === 'flagged')
+                    .map((i, idx) => (
+                      <div key={idx} className="p-2.5 flex justify-between gap-2 text-[12px]">
+                        <div>
+                          <div className="font-medium text-[#0F172A]">{i.name}</div>
+                          <div className="text-[#475569]">
+                            Billed ₹{i.billedUnitPrice.toFixed(2)} vs Ref ₹{i.referenceUnitPrice?.toFixed(2)} &middot; {i.referenceSource}
+                          </div>
+                        </div>
+                        <div className="font-mono font-semibold text-red-700 shrink-0">
+                          +₹{i.overchargeInr.toFixed(2)}
+                        </div>
+                      </div>
+                    ))}
+                </div>
+              )}
+            </div>
+
+            <div className="p-3 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] flex justify-between items-center font-semibold">
+              <span>Total identified overcharge</span>
+              <span className="font-mono text-[16px] text-red-700">
+                ₹{audit.totals.totalOverchargeInr.toLocaleString('en-IN')}
+              </span>
+            </div>
+
+            <p className="text-[11px] text-[#64748B]">
+              Disclaimer: Reference rates shown are government and market benchmarks for informational review only and do not constitute a legal determination.
+            </p>
+
+            <div className="flex justify-end gap-2 no-print">
+              <Button variant="outline" size="sm" onClick={() => setShowPrintModal(false)}>
+                Close
+              </Button>
+              <Button variant="primary" size="sm" onClick={() => window.print()}>
+                <Printer className="w-4 h-4 mr-1.5" /> Print / Save as PDF
+              </Button>
+            </div>
           </div>
         )}
-      </CardContent>
+      </Dialog>
 
       {/* Dispute Notice Dialog */}
       <Dialog
@@ -590,6 +718,6 @@ export const BillAuditorSection: React.FC<BillAuditorSectionProps> = ({
           </div>
         </div>
       </Dialog>
-    </Card>
+    </div>
   );
 };

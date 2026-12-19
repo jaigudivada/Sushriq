@@ -6,7 +6,6 @@ import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Ca
 import { Button } from '../../components/ui/Button';
 import { Dialog } from '../../components/ui/Dialog';
 import { BillAuditorSection } from '../../components/solutions/BillAuditorSection';
-import { ReferenceBillAuditPanel } from '../../components/solutions/ReferenceBillAuditPanel';
 import {
   computePercentDiff,
   getStatusLabel,
@@ -408,15 +407,12 @@ export default function ProcedurePricingPage() {
 
             </Card>
 
-            {/* Multi-Line Bill Auditor with Reference Pricing */}
+            {/* Unified Automatic Bill Auditor with Reference Pricing */}
             <BillAuditorSection
               procedure={selectedProcedure}
               roomTypeMultiplier={roomTypeMultiplier}
               roomTypeName={roomTypeName}
             />
-
-            {/* R1: Itemized Upload, Reconciliation & Printable Benchmark Audit */}
-            <ReferenceBillAuditPanel />
 
           </div>
 
