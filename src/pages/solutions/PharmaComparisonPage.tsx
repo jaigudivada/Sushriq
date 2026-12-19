@@ -147,16 +147,26 @@ export default function PharmaComparisonPage() {
             title={t('pharma.title')}
             subtitle={t('pharma.subtitle')}
           />
-          {lastUpdated && (
-            <p className="text-[12px] text-muted flex flex-wrap items-center gap-2">
-              <span>Updated: {formatDate(lastUpdated, i18n.language)}</span>
-              {catalogIsStale && (
-                <span className="px-2 py-0.5 rounded-full bg-red-50 text-red-700 border border-red-200 font-medium">
-                  Stale (&gt;7 days)
-                </span>
-              )}
-            </p>
-          )}
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+            {lastUpdated ? (
+              <p className="text-[12px] text-muted flex flex-wrap items-center gap-2">
+                <span>Updated: {formatDate(lastUpdated, i18n.language)}</span>
+                {catalogIsStale && (
+                  <span className="px-2 py-0.5 rounded-full bg-red-50 text-red-700 border border-red-200 font-medium">
+                    Stale (&gt;7 days)
+                  </span>
+                )}
+              </p>
+            ) : (
+              <span />
+            )}
+            <a
+              href="#prescription-generic-checker"
+              className="text-[13px] font-semibold text-[#FF5C00] hover:underline"
+            >
+              Have a prescription? Check PMBJP generics &amp; interactions &rarr;
+            </a>
+          </div>
         </div>
 
         {/* Search and Category Filter */}
@@ -188,13 +198,13 @@ export default function PharmaComparisonPage() {
 
         {/* 2-Column Split: List | Detail */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Left Column: Medicine Row List (Col 4) */}
-          <div className="lg:col-span-4 space-y-4">
+          {/* Left Column: Medicine Row List (Col 4, sticky on desktop so no left gap while scrolling) */}
+          <div className="lg:col-span-4 lg:sticky lg:top-24 space-y-4">
             <div className="text-[13px] text-muted font-medium">
               Prescription catalog ({filteredMedicines.length})
             </div>
 
-            <Card className="divide-y divide-border overflow-hidden max-h-[560px] overflow-y-auto">
+            <Card className="divide-y divide-border overflow-hidden">
               {filteredMedicines.length === 0 ? (
                 <div className="p-6 text-center text-[13px] text-muted">
                   No medicines match your search.
@@ -606,7 +616,7 @@ export default function PharmaComparisonPage() {
         {/* R2: Prescription Generic Substitution & Drug Salt Interaction Checker */}
         <PrescriptionSubstitutionSection />
 
-        <p className="text-[11px] text-[#64748B] text-center pt-1">
+        <p className="text-[12px] text-[#64748B] text-center pt-1">
           Prices shown are estimates and may vary. Please verify directly with the pharmacy.
         </p>
       </div>

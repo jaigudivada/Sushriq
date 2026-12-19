@@ -1,4 +1,9 @@
 {
+  "functions": {
+    "api/reference/*.ts": {
+      "includeFiles": "data/{reference,eval}/**"
+    }
+  },
   "rewrites": [
     {
       "source": "/((?!api/).*)",

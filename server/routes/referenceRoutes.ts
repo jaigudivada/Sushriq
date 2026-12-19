@@ -267,6 +267,27 @@ referenceRouter.post('/audit', (req, res) => {
   });
 });
 
+referenceRouter.get('/substitute', (req, res) => {
+  const q = String(req.query?.q || '').trim().toLowerCase();
+  let brands: BrandSaltRow[] = [];
+  try {
+    brands = db.prepare('SELECT brand_name, salt_composition, strength, dosage_form, pack_size, mrp FROM brand_salt_map').all() as BrandSaltRow[];
+  } catch {
+    brands = [];
+  }
+  const matches = q
+    ? brands.filter(
+        (b) =>
+          b.brand_name.toLowerCase().includes(q) ||
+          b.salt_composition.toLowerCase().includes(q)
+      )
+    : brands;
+  res.json({
+    brands: matches.slice(0, 20),
+    totalBrands: brands.length,
+  });
+});
+
 referenceRouter.post('/substitute', (req, res) => {
   const medicines = Array.isArray(req.body?.medicines) ? req.body.medicines : [];
   if (medicines.length === 0) {

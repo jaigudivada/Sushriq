@@ -1,9 +1,11 @@
 import {
   buildStrictFormulationKey,
   computeUnitPrice,
+  normalizeDosageForm,
   normalizeItemName,
   normalizeSingleSalt,
   splitSaltComponents,
+  splitStrengthComponents,
   stringSimilarity,
 } from './referenceCsv.js';
 import type { BrandSaltRow, InteractionRow, JanAushadhiRow } from './referenceTypes.js';
@@ -29,14 +31,18 @@ export interface GenericSubstitutionItem {
   prescribedName: string;
   dosage?: string;
   duration?: string;
+  quantityPacks?: number;
   brandStatus: 'matched' | 'not_in_database';
   brandConfidence: number;
   brand: BrandSaltRow | null;
   salts: string[];
   substitutionStatus: 'equivalent_found' | 'no_equivalent_found' | 'brand_not_in_database';
+  validationStatus?: 'exact_match' | 'input_mismatch' | 'no_generic' | 'unverified_brand';
+  validationMessage?: string | null;
   generic: JanAushadhiRow | null;
   brandUnitPrice: number | null;
   genericUnitPrice: number | null;
+  equivalentGenericPackCostInr?: number | null;
   savingsPerUnitInr: number | null;
   savingsPerPackInr: number | null;
   savingsPercent: number | null;
@@ -236,14 +242,18 @@ export function analyzePrescription(
         prescribedName: med.name,
         dosage: med.dosage,
         duration: med.duration,
+        quantityPacks: qtyPacks,
         brandStatus: 'not_in_database',
         brandConfidence: 0,
         brand: null,
         salts: [],
         substitutionStatus: 'brand_not_in_database',
+        validationStatus: 'unverified_brand',
+        validationMessage: 'Brand not found in verified reference database. Cannot suggest a substitution safely.',
         generic: null,
         brandUnitPrice: null,
         genericUnitPrice: null,
+        equivalentGenericPackCostInr: null,
         savingsPerUnitInr: null,
         savingsPerPackInr: null,
         savingsPercent: null,
@@ -256,6 +266,65 @@ export function analyzePrescription(
     allSalts.push(...salts);
 
     const brandUnitPrice = computeUnitPrice(brand.mrp, brand.pack_size);
+
+    // Safety validation: if user explicitly typed a strength or dosage form, ensure it matches the brand record
+    const userStrengthNorm = med.strength?.trim()
+      ? splitStrengthComponents(med.strength).slice().sort().join('+')
+      : '';
+    const brandStrengthNorm = splitStrengthComponents(brand.strength).slice().sort().join('+');
+    const userFormNorm = med.form?.trim() ? normalizeDosageForm(med.form) : '';
+    const brandFormNorm = normalizeDosageForm(brand.dosage_form);
+
+    if (userStrengthNorm && userStrengthNorm !== brandStrengthNorm) {
+      brandTotalInr += brand.mrp * qtyPacks;
+      genericTotalInr += brand.mrp * qtyPacks;
+      return {
+        prescribedName: med.name,
+        dosage: med.dosage,
+        duration: med.duration,
+        quantityPacks: qtyPacks,
+        brandStatus: 'matched',
+        brandConfidence: lookup.confidence,
+        brand,
+        salts,
+        substitutionStatus: 'no_equivalent_found',
+        validationStatus: 'input_mismatch',
+        validationMessage: `Entered strength "${med.strength?.trim()}" does not match reference record "${brand.strength}". Substitution blocked for safety.`,
+        generic: null,
+        brandUnitPrice,
+        genericUnitPrice: null,
+        equivalentGenericPackCostInr: null,
+        savingsPerUnitInr: null,
+        savingsPerPackInr: null,
+        savingsPercent: null,
+      };
+    }
+
+    if (userFormNorm && userFormNorm !== brandFormNorm) {
+      brandTotalInr += brand.mrp * qtyPacks;
+      genericTotalInr += brand.mrp * qtyPacks;
+      return {
+        prescribedName: med.name,
+        dosage: med.dosage,
+        duration: med.duration,
+        quantityPacks: qtyPacks,
+        brandStatus: 'matched',
+        brandConfidence: lookup.confidence,
+        brand,
+        salts,
+        substitutionStatus: 'no_equivalent_found',
+        validationStatus: 'input_mismatch',
+        validationMessage: `Entered dosage form "${med.form?.trim()}" does not match reference record "${brand.dosage_form}". Substitution blocked for safety.`,
+        generic: null,
+        brandUnitPrice,
+        genericUnitPrice: null,
+        equivalentGenericPackCostInr: null,
+        savingsPerUnitInr: null,
+        savingsPerPackInr: null,
+        savingsPercent: null,
+      };
+    }
+
     const generic = findStrictGenericEquivalent(brand, generics);
 
     if (!generic) {
@@ -265,14 +334,18 @@ export function analyzePrescription(
         prescribedName: med.name,
         dosage: med.dosage,
         duration: med.duration,
+        quantityPacks: qtyPacks,
         brandStatus: 'matched',
         brandConfidence: lookup.confidence,
         brand,
         salts,
         substitutionStatus: 'no_equivalent_found',
+        validationStatus: 'no_generic',
+        validationMessage: 'No exact salt + strength + dosage form match found in the PMBJP Jan Aushadhi catalog.',
         generic: null,
         brandUnitPrice,
         genericUnitPrice: null,
+        equivalentGenericPackCostInr: null,
         savingsPerUnitInr: null,
         savingsPerPackInr: null,
         savingsPercent: null,
@@ -285,12 +358,14 @@ export function analyzePrescription(
     let savingsPerUnitInr: number | null = null;
     let savingsPerPackInr: number | null = null;
     let savingsPercent: number | null = null;
+    let equivalentGenericPackCostInr: number | null = null;
 
     if (brandUnitPrice !== null && genericUnitPrice !== null) {
       savingsPerUnitInr = Number((brandUnitPrice - genericUnitPrice).toFixed(4));
       const equivalentBrandCost = Number((brand.mrp * qtyPacks).toFixed(2));
       const unitsInBrandPack = brandUnitPrice > 0 ? brand.mrp / brandUnitPrice : 1;
       const equivalentGenericCost = Number((genericUnitPrice * unitsInBrandPack * qtyPacks).toFixed(2));
+      equivalentGenericPackCostInr = Number((equivalentGenericCost / qtyPacks).toFixed(2));
       savingsPerPackInr = Number(((equivalentBrandCost - equivalentGenericCost) / qtyPacks).toFixed(2));
       savingsPercent =
         equivalentBrandCost > 0
@@ -304,14 +379,18 @@ export function analyzePrescription(
       prescribedName: med.name,
       dosage: med.dosage,
       duration: med.duration,
+      quantityPacks: qtyPacks,
       brandStatus: 'matched',
       brandConfidence: lookup.confidence,
       brand,
       salts,
       substitutionStatus: 'equivalent_found',
+      validationStatus: 'exact_match',
+      validationMessage: 'Validated: exact salt composition, strength, and dosage form match.',
       generic,
       brandUnitPrice,
       genericUnitPrice,
+      equivalentGenericPackCostInr,
       savingsPerUnitInr,
       savingsPerPackInr,
       savingsPercent,
