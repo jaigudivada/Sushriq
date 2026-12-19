@@ -8,7 +8,6 @@ import {
   Pencil,
   Plus,
   Printer,
-  Sparkles,
   Trash2,
   Upload,
 } from 'lucide-react';
@@ -317,7 +316,6 @@ export const BillAuditorSection: React.FC<BillAuditorSectionProps> = ({
                   disabled={busy}
                   onClick={handleLoadSampleBill}
                 >
-                  <Sparkles className="w-4 h-4 mr-1.5" />
                   Load sample bill
                 </Button>
               )}

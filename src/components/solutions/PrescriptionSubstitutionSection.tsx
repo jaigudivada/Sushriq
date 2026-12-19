@@ -11,7 +11,6 @@ import {
   Loader2,
   Plus,
   ShieldAlert,
-  Sparkles,
   Trash2,
   Upload,
 } from 'lucide-react';
@@ -250,7 +249,6 @@ export const PrescriptionSubstitutionSection: React.FC = () => {
               disabled={uploading || analyzing}
               onClick={handleLoadSample}
             >
-              <Sparkles className="w-4 h-4 mr-1.5" />
               Load sample prescription
             </Button>
           </div>
