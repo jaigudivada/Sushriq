@@ -12,6 +12,10 @@ import {
   PROCEDURE_PRICING_DATABASE,
   type ProcedureCostItem,
 } from './healthcareSolutionsData';
+import {
+  buildDetailedBreakdown,
+  type RoomTypeOption,
+} from './procedureBreakdown';
 import collectedPrices from '../../data/collected-prices.json';
 
 export interface OnlineComparisonInfo {
@@ -134,32 +138,80 @@ function findOnlineComparison(
 function matchCategoryBenchmark(
   itemName: string,
   proc: ProcedureCostItem,
-  roomTypeMultiplier: number
-): { label: string; cap: number } | null {
+  roomTypeMultiplier: number,
+  selectedRoom?: RoomTypeOption | null
+): { label: string; cap: number; source: string } | null {
   const n = itemName.toLowerCase();
-  if (/surgeon|surgery fee|doctor fee|physician/.test(n)) {
-    return { label: `${proc.name} — Surgeon/Anesthesia benchmark`, cap: proc.breakdown.surgeonAndAnesthesia };
+  const detailed = buildDetailedBreakdown(proc, selectedRoom ?? null);
+  const byId = (id: string) => detailed.rows.find((r) => r.id === id)?.amount ?? 0;
+
+  if (/icu|nicu|ccu|hdu|critical care|intensive care/.test(n)) {
+    const icu = byId('icu-fee');
+    if (icu > 0) return { label: `${proc.name} — ICU / Critical Care benchmark`, cap: icu, source: 'Procedure itemized benchmark' };
   }
-  if (/anesthes|anaesthes/.test(n)) {
-    return { label: `${proc.name} — Surgeon/Anesthesia benchmark`, cap: proc.breakdown.surgeonAndAnesthesia };
+  if (/oxygen|o2\b|ventilat|bipap|cpap|monitor/.test(n)) {
+    const ox = byId('oxygen-monitoring');
+    if (ox > 0) return { label: `${proc.name} — Oxygen & monitoring benchmark`, cap: ox, source: 'Procedure itemized benchmark' };
   }
-  if (/operating theat|\bot\b|operation theat/.test(n)) {
-    return { label: `${proc.name} — OT benchmark`, cap: proc.breakdown.operatingTheater };
+  if (/anesthes|anaesthes|sedation/.test(n)) {
+    const an = byId('anesthesia');
+    if (an > 0) return { label: `${proc.name} — Anesthesia benchmark`, cap: an, source: 'Procedure itemized benchmark' };
   }
-  if (/room rent|ward charge|bed charge|icu rent|accommodation/.test(n)) {
-    return {
-      label: `${proc.name} — Room rent benchmark`,
-      cap: Math.round(proc.breakdown.roomRentPerDay * roomTypeMultiplier),
-    };
+  if (/rmo|duty doctor|ward round|doctor visit|doctor round|consultation fee|visit charge/.test(n)) {
+    const rmo = byId('rmo-rounds');
+    if (rmo > 0) return { label: `${proc.name} — RMO / Doctor rounds benchmark`, cap: rmo, source: 'Procedure itemized benchmark' };
+  }
+  if (/surgeon|surgery fee|operating doctor|physician fee|doctor fee/.test(n)) {
+    const surg = byId('surgeon');
+    if (surg > 0) return { label: `${proc.name} — Surgeon fee benchmark`, cap: surg, source: 'Procedure itemized benchmark' };
+  }
+  if (/operating theat|\bot\b|operation theat|cath lab|theatre/.test(n)) {
+    const ot = byId('ot-tech');
+    if (ot > 0) return { label: `${proc.name} — OT & surgical tech benchmark`, cap: ot, source: 'Procedure itemized benchmark' };
+  }
+  if (/nursing|nurse|attendant care|ward care/.test(n)) {
+    const nurse = byId('nursing');
+    if (nurse > 0) return { label: `${proc.name} — Nursing & ward care benchmark`, cap: nurse, source: 'Procedure itemized benchmark' };
+  }
+  if (/room rent|ward charge|bed charge|accommodation|room charge|cabin|suite/.test(n)) {
+    const baseDetailed = buildDetailedBreakdown(proc, null);
+    const baselineRoomRent = baseDetailed.rows.find((r) => r.id === 'room-rent')?.amount ?? 0;
+    const stayDays = baseDetailed.stayDays;
+    const baseCap = selectedRoom
+      ? selectedRoom.ratePerDay > 0
+        ? Math.max(selectedRoom.ratePerDay, stayDays > 0 ? Math.round(selectedRoom.ratePerDay) : baselineRoomRent)
+        : Math.max(0, Math.round(baselineRoomRent / Math.max(1, stayDays)))
+      : Math.round(baselineRoomRent * roomTypeMultiplier);
+    if (baseCap > 0) {
+      return {
+        label: `${proc.name} — Room rent benchmark${selectedRoom ? ` (${selectedRoom.label})` : ''}`,
+        cap: baseCap,
+        source: 'Procedure room benchmark',
+      };
+    }
   }
   if (/implant|stent|prosthe|lens|iol/.test(n) && proc.breakdown.implantsAndProsthetics > 0) {
-    return { label: `${proc.name} — Implant ceiling benchmark`, cap: proc.breakdown.implantsAndProsthetics };
+    return { label: `${proc.name} — Implant ceiling benchmark`, cap: proc.breakdown.implantsAndProsthetics, source: 'NPPA / procedure implant benchmark' };
   }
-  if (/ppe|consumable|glove|syringe|bandage|gauze|dressing|saline/.test(n)) {
-    return { label: `${proc.name} — Consumables benchmark`, cap: proc.breakdown.consumablesAndPPE };
+  if (/iv fluid|blood transfusion|blood bag|packed cell|saline|ringer|syringe|cannula/.test(n)) {
+    const iv = byId('iv-blood');
+    if (iv > 0) return { label: `${proc.name} — IV fluids & transfusion supplies benchmark`, cap: iv, source: 'Procedure itemized benchmark' };
   }
-  if (/medicine|tablet|capsule|injection|lab|test|blood|x-ray|ecg|mri|scan|biopsy/.test(n)) {
-    return { label: `${proc.name} — Meds & diagnostics benchmark`, cap: proc.breakdown.medsAndDiagnostics };
+  if (/ppe|consumable|glove|bandage|gauze|dressing|suture|disposable/.test(n)) {
+    const cons = byId('consumables');
+    if (cons > 0) return { label: `${proc.name} — Consumables & PPE benchmark`, cap: cons, source: 'Procedure itemized benchmark' };
+  }
+  if (/registration|admission|admin fee|file charge|mrd|documentation/.test(n)) {
+    const adm = byId('pre-op-admin');
+    if (adm > 0) return { label: `${proc.name} — Registration & admin benchmark`, cap: adm, source: 'Procedure itemized benchmark' };
+  }
+  if (/lab|test|blood test|pathology|biopsy|x-ray|xray|ecg|echo|mri|ct scan|scan|ultrasound|usg/.test(n)) {
+    const diag = byId('diagnostics');
+    if (diag > 0) return { label: `${proc.name} — Diagnostics & lab benchmark`, cap: diag, source: 'Procedure itemized benchmark' };
+  }
+  if (/medicine|tablet|capsule|injection|inj\b|drug|pharmacy|antibiotic|infusion/.test(n)) {
+    const meds = byId('post-op-meds');
+    if (meds > 0) return { label: `${proc.name} — Medications benchmark`, cap: meds, source: 'Procedure itemized benchmark' };
   }
   return null;
 }
@@ -171,10 +223,16 @@ function matchCategoryBenchmark(
 export function runDeterministicAuditLocal(
   bill: ExtractedBillPayload,
   warnings: ReconciliationWarning[],
-  options?: { procedure?: ProcedureCostItem; roomTypeMultiplier?: number; extractionMethod?: string }
+  options?: {
+    procedure?: ProcedureCostItem;
+    roomTypeMultiplier?: number;
+    selectedRoom?: RoomTypeOption | null;
+    extractionMethod?: string;
+  }
 ): EnrichedBillAuditResult {
   const proc = options?.procedure;
   const mult = options?.roomTypeMultiplier ?? 1;
+  const selectedRoom = options?.selectedRoom ?? null;
 
   let totalBilledInr = 0;
   let totalReferenceMatchedInr = 0;
@@ -189,7 +247,7 @@ export function runDeterministicAuditLocal(
     const onlineComparison = findOnlineComparison(it.name, it.unitPrice);
 
     // Pick best reference benchmark: online procedure/medicine price first if exact, else procedure category benchmark
-    const catRef = proc ? matchCategoryBenchmark(it.name, proc, mult) : null;
+    const catRef = proc ? matchCategoryBenchmark(it.name, proc, mult, selectedRoom) : null;
     const useOnlineAsPrimary =
       onlineComparison &&
       (onlineComparison.label.startsWith('Online hospital benchmark') ||
@@ -248,7 +306,7 @@ export function runDeterministicAuditLocal(
         confidence: 0.85,
         referenceName: catRef.label,
         referenceUnitPrice: refUnit,
-        referenceSource: 'Sushriq reference cap',
+        referenceSource: catRef.source,
         referenceVersion: 'benchmark-2026',
         referenceUrl: null,
         referenceEffectiveDate: null,
@@ -315,7 +373,12 @@ export function runDeterministicAuditLocal(
  */
 export async function auditExtractedBill(
   payload: ExtractedBillPayload,
-  options?: { procedure?: ProcedureCostItem; roomTypeMultiplier?: number; extractionMethod?: string }
+  options?: {
+    procedure?: ProcedureCostItem;
+    roomTypeMultiplier?: number;
+    selectedRoom?: RoomTypeOption | null;
+    extractionMethod?: string;
+  }
 ): Promise<EnrichedBillAuditResult> {
   const validated = validateAndReconcileBill(payload);
 
@@ -366,7 +429,11 @@ export async function auditExtractedBill(
  */
 export async function extractAndAutoAuditBillFile(
   file: File,
-  options?: { procedure?: ProcedureCostItem; roomTypeMultiplier?: number }
+  options?: {
+    procedure?: ProcedureCostItem;
+    roomTypeMultiplier?: number;
+    selectedRoom?: RoomTypeOption | null;
+  }
 ): Promise<{
   bill: ExtractedBillPayload;
   audit: EnrichedBillAuditResult;

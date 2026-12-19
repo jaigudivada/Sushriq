@@ -2,15 +2,22 @@ import React, { useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PageContainer } from '../../components/layout/PageContainer';
 import { PageHeader } from '../../components/ui/PageHeader';
-import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
+import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Dialog } from '../../components/ui/Dialog';
 import { BillAuditorSection } from '../../components/solutions/BillAuditorSection';
 import {
   computePercentDiff,
-  getStatusLabel,
   type HospitalPriceEntry,
 } from '../../lib/priceVerification';
+import {
+  BREAKDOWN_CATEGORIES,
+  DEFAULT_ROOM_ID,
+  ROOM_BUDGET_FILTERS,
+  ROOM_TYPE_OPTIONS,
+  buildDetailedBreakdown,
+  type BreakdownCategory,
+} from '../../lib/procedureBreakdown';
 import collectedPrices from '../../../data/collected-prices.json';
 import {
   PROCEDURE_PRICING_DATABASE,
@@ -20,22 +27,47 @@ import {
   Search,
   Building2,
   FileCheck2,
-  AlertTriangle,
-  TrendingUp,
-  TrendingDown,
-  ShieldAlert,
+  BedDouble,
+  ArrowUpDown,
 } from 'lucide-react';
+
+type ProcedureSortOption = 'default' | 'price_asc' | 'price_desc' | 'stay_asc';
+type BreakdownSortOption = 'default' | 'amount_asc' | 'amount_desc' | 'name_asc';
+type HospitalSortOption = 'price_asc' | 'price_desc' | 'name_asc';
 
 export default function ProcedurePricingPage() {
   const { t } = useTranslation();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
+  const [procedureSort, setProcedureSort] = useState<ProcedureSortOption>('default');
   const [selectedProcedure, setSelectedProcedure] = useState<ProcedureCostItem>(
     PROCEDURE_PRICING_DATABASE[0]
   );
-  const [roomTypeMultiplier, setRoomTypeMultiplier] = useState<number>(1.0);
-  const [roomTypeName, setRoomTypeName] = useState<string>('Standard Shared / Twin Sharing');
+
+  // Room budget filter & selection
+  const [roomBudgetFilter, setRoomBudgetFilter] = useState<string>('all');
+  const [selectedRoomId, setSelectedRoomId] = useState<string>(DEFAULT_ROOM_ID);
+
+  // Itemized breakdown filter & sort
+  const [breakdownCategory, setBreakdownCategory] = useState<'All' | BreakdownCategory>('All');
+  const [breakdownSort, setBreakdownSort] = useState<BreakdownSortOption>('default');
+
+  // Hospital comparison filter & sort
+  const [hospitalSort, setHospitalSort] = useState<HospitalSortOption>('price_asc');
+  const [hospitalCityFilter, setHospitalCityFilter] = useState<string>('All');
+
   const [showCertificateModal, setShowCertificateModal] = useState<boolean>(false);
+
+  const selectedRoom = useMemo(
+    () => ROOM_TYPE_OPTIONS.find((r) => r.id === selectedRoomId) || ROOM_TYPE_OPTIONS[3],
+    [selectedRoomId]
+  );
+
+  const visibleRooms = useMemo(() => {
+    const f = ROOM_BUDGET_FILTERS.find((b) => b.id === roomBudgetFilter);
+    if (!f || f.maxRate === null) return ROOM_TYPE_OPTIONS;
+    return ROOM_TYPE_OPTIONS.filter((r) => r.ratePerDay <= f.maxRate!);
+  }, [roomBudgetFilter]);
 
   const categories = useMemo(() => {
     const cats = Array.from(new Set(PROCEDURE_PRICING_DATABASE.map((p) => p.category)));
@@ -43,56 +75,125 @@ export default function ProcedurePricingPage() {
   }, []);
 
   const filteredProcedures = useMemo(() => {
-    return PROCEDURE_PRICING_DATABASE.filter((p) => {
+    const list = PROCEDURE_PRICING_DATABASE.filter((p) => {
       const matchCat = selectedCategory === 'All' || p.category === selectedCategory;
+      const q = searchQuery.toLowerCase();
       const matchSearch =
-        p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        p.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        p.description.toLowerCase().includes(searchQuery.toLowerCase());
+        p.name.toLowerCase().includes(q) ||
+        p.category.toLowerCase().includes(q) ||
+        p.description.toLowerCase().includes(q);
       return matchCat && matchSearch;
     });
-  }, [searchQuery, selectedCategory]);
+    if (procedureSort === 'price_asc') return list.slice().sort((a, b) => a.fairBenchmarkINR - b.fairBenchmarkINR);
+    if (procedureSort === 'price_desc') return list.slice().sort((a, b) => b.fairBenchmarkINR - a.fairBenchmarkINR);
+    if (procedureSort === 'stay_asc') return list.slice().sort((a, b) => a.avgStayDays - b.avgStayDays);
+    return list;
+  }, [searchQuery, selectedCategory, procedureSort]);
 
-  const adjustedCost = useMemo(() => {
-    return Math.round(selectedProcedure.fairBenchmarkINR * roomTypeMultiplier);
-  }, [selectedProcedure, roomTypeMultiplier]);
+  const detailedBreakdown = useMemo(
+    () => buildDetailedBreakdown(selectedProcedure, selectedRoom),
+    [selectedProcedure, selectedRoom]
+  );
 
-  const breakdownRows = [
-    { label: 'Surgeon and anesthesia fees', amount: selectedProcedure.breakdown.surgeonAndAnesthesia },
-    { label: 'Operating theater and surgical technology', amount: selectedProcedure.breakdown.operatingTheater },
-    { label: 'Room rent allocation', amount: selectedProcedure.breakdown.roomRentPerDay },
-    {
-      label: 'Implants and prosthetics',
-      amount: selectedProcedure.breakdown.implantsAndProsthetics,
-      note: selectedProcedure.breakdown.implantsAndProsthetics > 0 ? 'NPPA capped' : undefined,
-    },
-    { label: 'Consumables and surgical PPE ceiling', amount: selectedProcedure.breakdown.consumablesAndPPE },
-    { label: 'Post-operative medications and diagnostics', amount: selectedProcedure.breakdown.medsAndDiagnostics },
-  ];
+  const displayedBreakdownRows = useMemo(() => {
+    const filtered = detailedBreakdown.rows.filter(
+      (r) => breakdownCategory === 'All' || r.category === breakdownCategory
+    );
+    if (breakdownSort === 'amount_asc') return filtered.slice().sort((a, b) => a.amount - b.amount);
+    if (breakdownSort === 'amount_desc') return filtered.slice().sort((a, b) => b.amount - a.amount);
+    if (breakdownSort === 'name_asc') return filtered.slice().sort((a, b) => a.label.localeCompare(b.label));
+    return filtered;
+  }, [detailedBreakdown, breakdownCategory, breakdownSort]);
+
+  const filteredBreakdownSubtotal = useMemo(
+    () => displayedBreakdownRows.reduce((s, r) => s + r.amount, 0),
+    [displayedBreakdownRows]
+  );
+
+  const adjustedCost = detailedBreakdown.adjustedTotal;
+  const costDeltaVsBase = adjustedCost - detailedBreakdown.baseTotal;
+  const roomTypeMultiplier = useMemo(() => {
+    if (detailedBreakdown.baseTotal <= 0) return 1;
+    return Number((adjustedCost / detailedBreakdown.baseTotal).toFixed(2));
+  }, [adjustedCost, detailedBreakdown.baseTotal]);
+
+  const collectedWebRows = useMemo(
+    () =>
+      ((collectedPrices as { procedures?: Record<string, HospitalPriceEntry[]> }).procedures?.[
+        selectedProcedure.id
+      ] || []),
+    [selectedProcedure.id]
+  );
+
+  const availableCities = useMemo(() => {
+    const set = new Set<string>();
+    collectedWebRows.forEach((r) => r.city && set.add(r.city));
+    selectedProcedure.hospitalTiers.forEach((t) => t.city && set.add(t.city));
+    return ['All', ...Array.from(set).sort((a, b) => a.localeCompare(b))];
+  }, [collectedWebRows, selectedProcedure.hospitalTiers]);
+
+  const activeCityFilter = availableCities.includes(hospitalCityFilter) ? hospitalCityFilter : 'All';
+
+  const sortedWebRows = useMemo(() => {
+    const rows = collectedWebRows.filter((r) => activeCityFilter === 'All' || r.city === activeCityFilter);
+    return rows.slice().sort((a, b) => {
+      if (hospitalSort === 'price_desc') return b.price - a.price;
+      if (hospitalSort === 'name_asc') return a.hospitalName.localeCompare(b.hospitalName);
+      return a.price - b.price;
+    });
+  }, [collectedWebRows, activeCityFilter, hospitalSort]);
+
+  const sortedTierRows = useMemo(() => {
+    const rows = selectedProcedure.hospitalTiers.filter(
+      (tier) => activeCityFilter === 'All' || tier.city === activeCityFilter
+    );
+    return rows.slice().sort((a, b) => {
+      if (hospitalSort === 'price_desc') return b.estimatedCost - a.estimatedCost;
+      if (hospitalSort === 'name_asc') return a.hospitalName.localeCompare(b.hospitalName);
+      return a.estimatedCost - b.estimatedCost;
+    });
+  }, [selectedProcedure.hospitalTiers, activeCityFilter, hospitalSort]);
+
+  const handleSelectProcedure = (proc: ProcedureCostItem) => {
+    setSelectedProcedure(proc);
+    setHospitalCityFilter('All');
+  };
 
   return (
     <PageContainer roleName={t('nav.procedurePricing')}>
       <div className="space-y-8">
-        
-        {/* Page Header: title + one subtitle line, no card around it */}
-        <PageHeader
-          title={t('pricing.title')}
-          subtitle={t('pricing.subtitle')}
-        />
+        {/* Page Header */}
+        <PageHeader title={t('pricing.title')} subtitle={t('pricing.subtitle')} />
 
-        {/* Search input: no heavy wrapping container */}
-        <div className="relative max-w-xl text-left">
-          <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#334155]" />
-          <input
-            type="text"
-            placeholder={t('pricing.searchPlaceholder')}
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full h-11 pl-10 pr-4 text-[14px] rounded-lg border border-[#E8ECF3] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB] bg-white transition-colors"
-          />
+        {/* Search + Procedure Sort Row */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left">
+          <div className="relative flex-1 max-w-xl">
+            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#334155]" />
+            <input
+              type="text"
+              placeholder={t('pricing.searchPlaceholder')}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full h-11 pl-10 pr-4 text-[14px] rounded-lg border border-[#E8ECF3] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB] bg-white transition-colors"
+            />
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <ArrowUpDown className="w-4 h-4 text-[#64748B]" />
+            <select
+              aria-label="Sort procedures"
+              value={procedureSort}
+              onChange={(e) => setProcedureSort(e.target.value as ProcedureSortOption)}
+              className="h-11 px-3 text-[13px] rounded-lg border border-[#E8ECF3] bg-white text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20"
+            >
+              <option value="default">Sort: Featured order</option>
+              <option value="price_asc">Lowest benchmark first</option>
+              <option value="price_desc">Highest benchmark first</option>
+              <option value="stay_asc">Shortest hospital stay</option>
+            </select>
+          </div>
         </div>
 
-        {/* Category filters as wrapping tabs on mobile, single row on desktop */}
+        {/* Category filters */}
         <div className="flex flex-wrap sm:flex-nowrap items-center gap-x-5 gap-y-1 sm:gap-6 border-b border-[#E8ECF3] sm:overflow-x-auto pb-0">
           {categories.map((cat) => {
             const isActive = selectedCategory === cat;
@@ -113,22 +214,21 @@ export default function ProcedurePricingPage() {
           })}
         </div>
 
-        {/* 2-Column Clean Layout: Left Procedure List, Right Detail Panel */}
+        {/* 2-Column Layout: Left Procedure List, Right Detail Panel */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 text-left items-start">
-          
           {/* Left Column: Procedure List */}
           <div className="lg:col-span-5">
             <Card className="overflow-hidden divide-y divide-[#E8ECF3]">
               <div className="p-3.5 bg-white/40 text-[13px] font-medium text-[#0F172A]">
                 Available procedures ({filteredProcedures.length})
               </div>
-              <div className="max-h-[620px] overflow-y-auto divide-y divide-[#E8ECF3]">
+              <div className="max-h-[680px] overflow-y-auto divide-y divide-[#E8ECF3]">
                 {filteredProcedures.map((proc) => {
                   const isSelected = selectedProcedure.id === proc.id;
                   return (
                     <div
                       key={proc.id}
-                      onClick={() => setSelectedProcedure(proc)}
+                      onClick={() => handleSelectProcedure(proc)}
                       className={`p-4 cursor-pointer transition-colors ${
                         isSelected
                           ? 'bg-white/60 border-l-2 border-l-[#2563EB]'
@@ -141,7 +241,8 @@ export default function ProcedurePricingPage() {
                             {proc.name}
                           </span>
                           <span className="text-[13px] text-[#334155] block">
-                            {proc.category} &middot; Stay ~{proc.avgStayDays} {proc.avgStayDays <= 1 ? 'day' : 'days'}
+                            {proc.category} &middot; Stay ~{proc.avgStayDays}{' '}
+                            {proc.avgStayDays <= 1 ? 'day' : 'days'}
                           </span>
                         </div>
                         <span className="text-[14px] font-semibold text-[#0F172A] shrink-0 font-mono">
@@ -162,9 +263,8 @@ export default function ProcedurePricingPage() {
 
           {/* Right Column: Detail Panel */}
           <div className="lg:col-span-7 space-y-6">
-            
-            {/* Header info */}
-            <Card className="p-6 space-y-6">
+            <Card className="p-5 sm:p-6 space-y-6">
+              {/* Procedure Header */}
               <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-4 border-b border-[#E8ECF3]">
                 <div className="space-y-1">
                   <h2 className="text-[20px] font-semibold text-[#0F172A]">
@@ -173,62 +273,261 @@ export default function ProcedurePricingPage() {
                   <p className="text-[14px] text-[#1E293B] max-w-md">
                     {selectedProcedure.description}
                   </p>
+                  <p className="text-[12px] text-[#64748B]">
+                    Typical stay: {selectedProcedure.avgStayDays}{' '}
+                    {selectedProcedure.avgStayDays <= 1 ? 'day' : 'days'} &middot; Recovery: ~
+                    {selectedProcedure.recoveryDays} days
+                  </p>
                 </div>
 
                 <div className="text-left sm:text-right shrink-0">
-                  <span className="text-[13px] text-[#334155] block">Fair benchmark</span>
+                  <span className="text-[13px] text-[#334155] block">Estimated total</span>
                   <span className="text-[24px] font-semibold text-[#0F172A] block font-mono">
-                    ₹{selectedProcedure.fairBenchmarkINR.toLocaleString('en-IN')}
+                    ₹{adjustedCost.toLocaleString('en-IN')}
                   </span>
-                  <span className="text-[12px] text-[#334155] block">
+                  {costDeltaVsBase !== 0 ? (
+                    <span
+                      className={`text-[12px] font-medium block ${
+                        costDeltaVsBase < 0 ? 'text-emerald-700' : 'text-amber-700'
+                      }`}
+                    >
+                      {costDeltaVsBase < 0 ? 'Saves ' : '+'}₹
+                      {Math.abs(costDeltaVsBase).toLocaleString('en-IN')} vs ₹
+                      {detailedBreakdown.baseTotal.toLocaleString('en-IN')} benchmark
+                    </span>
+                  ) : (
+                    <span className="text-[12px] text-[#334155] block">
+                      Matches fair benchmark
+                    </span>
+                  )}
+                  <span className="text-[12px] text-[#64748B] block">
                     Statutory cap: ₹{selectedProcedure.nationalUpperLimitCapINR.toLocaleString('en-IN')}
                   </span>
                 </div>
               </div>
 
-              {/* Itemized Cost Breakdown: 2-column row list (no 6 boxed tiles) */}
+              {/* Room Type Selector & Budget Filter */}
               <div className="space-y-3">
-                <span className="text-[14px] font-medium text-[#0F172A] block">
-                  Standardized itemized breakdown
-                </span>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <span className="text-[14px] font-medium text-[#0F172A] flex items-center gap-1.5">
+                    <BedDouble className="w-4 h-4 text-[#334155]" />
+                    Select room type by budget
+                  </span>
+                  <span className="text-[12px] text-[#475569]">
+                    {detailedBreakdown.stayDays > 0
+                      ? `Calculated for ${detailedBreakdown.stayDays} ${
+                          detailedBreakdown.stayDays === 1 ? 'day' : 'days'
+                        } stay`
+                      : 'Daycare / outpatient (₹0 room charge)'}
+                  </span>
+                </div>
+
+                {/* Budget Filter Pills */}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {ROOM_BUDGET_FILTERS.map((bf) => {
+                    const active = roomBudgetFilter === bf.id;
+                    return (
+                      <button
+                        key={bf.id}
+                        type="button"
+                        onClick={() => setRoomBudgetFilter(bf.id)}
+                        className={`px-2.5 py-1 rounded-full text-[12px] font-medium border transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-[#FF5C00] border-[#FF5C00] text-white'
+                            : 'bg-white border-[#E2E8F0] text-[#334155] hover:bg-[#F8FAFC]'
+                        }`}
+                      >
+                        {bf.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Room Type Cards */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                  {visibleRooms.map((room) => {
+                    const isSelected = selectedRoomId === room.id;
+                    const roomTotal = Math.round(room.ratePerDay * detailedBreakdown.stayDays);
+                    return (
+                      <button
+                        key={room.id}
+                        type="button"
+                        onClick={() => setSelectedRoomId(room.id)}
+                        className={`p-3 rounded-lg border text-left transition-colors cursor-pointer space-y-1 ${
+                          isSelected
+                            ? 'border-[#2563EB] bg-[#EFF4FF]'
+                            : 'border-[#E8ECF3] bg-white hover:bg-[#F8FAFC]'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-1">
+                          <span
+                            className={`text-[13px] font-semibold leading-tight ${
+                              isSelected ? 'text-[#1D4ED8]' : 'text-[#0F172A]'
+                            }`}
+                          >
+                            {room.label}
+                          </span>
+                          <span
+                            className={`text-[10px] font-medium px-1.5 py-0.5 rounded shrink-0 ${
+                              room.ratePerDay === 0
+                                ? 'bg-emerald-50 text-emerald-700'
+                                : 'bg-slate-100 text-slate-700'
+                            }`}
+                          >
+                            {room.badge}
+                          </span>
+                        </div>
+                        <div className="text-[13px] font-mono font-semibold text-[#0F172A]">
+                          {room.ratePerDay === 0
+                            ? '₹0/day'
+                            : `₹${room.ratePerDay.toLocaleString('en-IN')}/day`}
+                        </div>
+                        <div className="text-[11px] text-[#64748B]">
+                          {detailedBreakdown.stayDays > 0
+                            ? `Stay total: ₹${roomTotal.toLocaleString('en-IN')}`
+                            : 'Not billed for outpatient'}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Expanded 14-Row Standardized Itemized Breakdown */}
+              <div className="space-y-3 pt-2 border-t border-[#E8ECF3]">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <span className="text-[14px] font-medium text-[#0F172A]">
+                    Standardized itemized breakdown ({displayedBreakdownRows.length} of{' '}
+                    {detailedBreakdown.rows.length} items)
+                  </span>
+                  <select
+                    aria-label="Sort itemized breakdown"
+                    value={breakdownSort}
+                    onChange={(e) => setBreakdownSort(e.target.value as BreakdownSortOption)}
+                    className="h-8 px-2.5 text-[12px] rounded-md border border-[#E2E8F0] bg-white text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20"
+                  >
+                    <option value="default">Sort: Standard order</option>
+                    <option value="amount_asc">Amount: Low → High (₹)</option>
+                    <option value="amount_desc">Amount: High → Low (₹)</option>
+                    <option value="name_asc">Name: A → Z</option>
+                  </select>
+                </div>
+
+                {/* Category Filter Pills for Breakdown Items */}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {BREAKDOWN_CATEGORIES.map((cat) => {
+                    const active = breakdownCategory === cat;
+                    return (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => setBreakdownCategory(cat)}
+                        className={`px-2.5 py-1 rounded-md text-[12px] font-medium border transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-[#EFF4FF] border-[#2563EB] text-[#1D4ED8]'
+                            : 'bg-white border-[#E2E8F0] text-[#475569] hover:bg-[#F8FAFC]'
+                        }`}
+                      >
+                        {cat}
+                      </button>
+                    );
+                  })}
+                </div>
 
                 <div className="border-t border-[#E8ECF3] divide-y divide-[#E8ECF3]">
-                  {breakdownRows.map((row, i) => (
-                    <div key={i} className="py-2.5 flex items-center justify-between text-[14px]">
-                      <span className="text-[#1E293B] flex items-center gap-2">
-                        {row.label}
-                        {row.note && (
-                          <span className="text-[11px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">
-                            {row.note}
+                  {displayedBreakdownRows.map((row) => {
+                    const pctShare =
+                      adjustedCost > 0 ? ((row.amount / adjustedCost) * 100).toFixed(1) : '0.0';
+                    return (
+                      <div
+                        key={row.id}
+                        className={`py-2.5 flex items-start justify-between gap-3 text-[13px] ${
+                          row.isRoomRent ? 'bg-[#EFF4FF]/40 -mx-2 px-2 rounded' : ''
+                        }`}
+                      >
+                        <div className="min-w-0 space-y-0.5">
+                          <div className="text-[#0F172A] font-medium flex flex-wrap items-center gap-1.5">
+                            <span>{row.label}</span>
+                            {row.note && (
+                              <span className="text-[11px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded font-normal">
+                                {row.note}
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-[11px] text-[#64748B]">
+                            {row.category}
+                            {row.detail ? ` · ${row.detail}` : ''}
+                          </div>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <span className="text-[#0F172A] font-mono font-medium block">
+                            ₹{row.amount.toLocaleString('en-IN')}
                           </span>
-                        )}
-                      </span>
+                          <span className="text-[11px] text-[#64748B] font-mono">{pctShare}%</span>
+                        </div>
+                      </div>
+                    );
+                  })}
+
+                  {breakdownCategory !== 'All' && (
+                    <div className="py-2.5 flex items-center justify-between text-[13px] font-medium bg-[#F8FAFC] -mx-2 px-2 rounded">
+                      <span className="text-[#334155]">{breakdownCategory} subtotal</span>
                       <span className="text-[#0F172A] font-mono">
-                        ₹{row.amount.toLocaleString('en-IN')}
+                        ₹{filteredBreakdownSubtotal.toLocaleString('en-IN')}
                       </span>
                     </div>
-                  ))}
+                  )}
+
                   <div className="py-3 flex items-center justify-between text-[15px] font-semibold border-t border-[#E8ECF3]">
-                    <span className="text-[#0F172A]">Total fair benchmark</span>
+                    <span className="text-[#0F172A]">
+                      Total estimate ({selectedRoom.label})
+                    </span>
                     <span className="text-[#0F172A] font-mono">
-                      ₹{selectedProcedure.fairBenchmarkINR.toLocaleString('en-IN')}
+                      ₹{adjustedCost.toLocaleString('en-IN')}
                     </span>
                   </div>
                 </div>
               </div>
 
-              {/* Live Web-Found Hospital Prices (Tavily + Gemini) */}
-              {(() => {
-                const webRows = ((collectedPrices as { procedures?: Record<string, HospitalPriceEntry[]> }).procedures?.[selectedProcedure.id] || [])
-                  .slice()
-                  .sort((a, b) => a.price - b.price);
-                if (webRows.length === 0) return null;
-                return (
-                  <div className="space-y-2.5 pt-2">
+              {/* Hospital Comparison Filter & Sort Controls */}
+              <div className="space-y-3 pt-2 border-t border-[#E8ECF3]">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <span className="text-[14px] font-medium text-[#0F172A] flex items-center gap-1.5">
+                    <Building2 className="w-4 h-4 text-[#334155]" />
+                    Hospital comparison
+                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <select
+                      aria-label="Filter hospitals by city"
+                      value={activeCityFilter}
+                      onChange={(e) => setHospitalCityFilter(e.target.value)}
+                      className="h-8 px-2.5 text-[12px] rounded-md border border-[#E2E8F0] bg-white text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20"
+                    >
+                      {availableCities.map((city) => (
+                        <option key={city} value={city}>
+                          {city === 'All' ? 'All cities' : city}
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      aria-label="Sort hospitals"
+                      value={hospitalSort}
+                      onChange={(e) => setHospitalSort(e.target.value as HospitalSortOption)}
+                      className="h-8 px-2.5 text-[12px] rounded-md border border-[#E2E8F0] bg-white text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20"
+                    >
+                      <option value="price_asc">Price: Low → High</option>
+                      <option value="price_desc">Price: High → Low</option>
+                      <option value="name_asc">Hospital: A → Z</option>
+                    </select>
+                  </div>
+                </div>
+
+                {/* Collected Hospital Prices */}
+                {sortedWebRows.length > 0 && (
+                  <div className="space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-[14px] font-medium text-[#0F172A] flex items-center gap-1.5">
-                        <Building2 className="w-4 h-4 text-emerald-700" />
-                        Hospital prices ({webRows.length})
+                      <span className="text-[13px] font-medium text-[#0F172A]">
+                        Published hospital packages ({sortedWebRows.length})
                       </span>
                       {(collectedPrices as { updatedAt?: string }).updatedAt && (
                         <span className="text-[11px] text-[#475569]">
@@ -237,8 +536,11 @@ export default function ProcedurePricingPage() {
                       )}
                     </div>
                     <div className="border border-[#E8ECF3] rounded-lg divide-y divide-[#E8ECF3] overflow-hidden">
-                      {webRows.map((row, idx) => {
-                        const pctDiff = computePercentDiff(row.price, selectedProcedure.fairBenchmarkINR);
+                      {sortedWebRows.map((row, idx) => {
+                        const pctDiff = computePercentDiff(
+                          row.price,
+                          selectedProcedure.fairBenchmarkINR
+                        );
                         const isHigh = pctDiff > 15;
                         const isLow = pctDiff < -15;
                         return (
@@ -248,7 +550,9 @@ export default function ProcedurePricingPage() {
                           >
                             <div className="space-y-0.5">
                               <div>
-                                <span className="font-medium text-[#0F172A]">{row.hospitalName}</span>
+                                <span className="font-medium text-[#0F172A]">
+                                  {row.hospitalName}
+                                </span>
                                 <span className="text-[#334155] ml-2">({row.city})</span>
                               </div>
                               <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#64748B]">
@@ -271,7 +575,11 @@ export default function ProcedurePricingPage() {
                               </span>
                               <span
                                 className={`sm:ml-2 text-[12px] whitespace-nowrap ${
-                                  isHigh ? 'text-amber-600' : isLow ? 'text-emerald-600' : 'text-[#334155]'
+                                  isHigh
+                                    ? 'text-amber-600'
+                                    : isLow
+                                    ? 'text-emerald-600'
+                                    : 'text-[#334155]'
                                 }`}
                               >
                                 {pctDiff > 0 ? '+' : ''}
@@ -283,139 +591,119 @@ export default function ProcedurePricingPage() {
                       })}
                     </div>
                   </div>
-                );
-              })()}
+                )}
 
-              {/* Hospital Tier Comparison */}
-              <div className="space-y-3 pt-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[14px] font-medium text-[#0F172A] flex items-center gap-1.5">
-                    <Building2 className="w-4 h-4 text-[#334155]" />
-                    Hospital tier comparison (sorted low to high)
-                  </span>
-                  <span className="text-[11px] text-[#475569]">
-                    Estimated range
-                  </span>
-                </div>
+                {/* Hospital Tier Comparison */}
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[13px] font-medium text-[#0F172A]">
+                      Hospital tier comparison ({sortedTierRows.length})
+                    </span>
+                    <span className="text-[11px] text-[#475569]">Estimated range</span>
+                  </div>
 
-                <div className="border border-[#E8ECF3] rounded-lg divide-y divide-[#E8ECF3] overflow-hidden">
-                  {[...selectedProcedure.hospitalTiers]
-                    .sort((a, b) => a.estimatedCost - b.estimatedCost)
-                    .map((tier, idx) => {
-                      const pctDiff = computePercentDiff(
-                        tier.estimatedCost,
-                        selectedProcedure.fairBenchmarkINR
-                      );
-                      const isHigh = pctDiff > 15;
-                      const isLow = pctDiff < -15;
-                      const tierSourceUrl = (tier as { sourceUrl?: string }).sourceUrl;
-                      const tierCheckedAt = (tier as { checkedAt?: string }).checkedAt;
-                      return (
-                        <div
-                          key={idx}
-                          className="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[13px]"
-                        >
-                          <div className="space-y-0.5">
-                            <div>
-                              <span className="font-medium text-[#0F172A]">{tier.hospitalName}</span>
-                              <span className="text-[#334155] ml-2">({tier.tierName} &middot; {tier.city})</span>
-                            </div>
-                            {(tierCheckedAt || (tierSourceUrl && tierSourceUrl.startsWith('https://'))) && (
-                              <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#64748B]">
-                                {tierCheckedAt && (
-                                  <span>Checked {tierCheckedAt.slice(0, 10)}</span>
-                                )}
-                                {tierSourceUrl && tierSourceUrl.startsWith('https://') && (
-                                  <a
-                                    href={tierSourceUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="text-[#2563EB] hover:underline font-medium"
-                                  >
-                                    Verify on source
-                                  </a>
-                                )}
+                  {sortedTierRows.length === 0 ? (
+                    <div className="p-4 text-center text-[12px] text-[#64748B] border border-[#E8ECF3] rounded-lg">
+                      No hospital tiers match the selected city filter.
+                    </div>
+                  ) : (
+                    <div className="border border-[#E8ECF3] rounded-lg divide-y divide-[#E8ECF3] overflow-hidden">
+                      {sortedTierRows.map((tier, idx) => {
+                        const pctDiff = computePercentDiff(
+                          tier.estimatedCost,
+                          selectedProcedure.fairBenchmarkINR
+                        );
+                        const isHigh = pctDiff > 15;
+                        const isLow = pctDiff < -15;
+                        const tierSourceUrl = (tier as { sourceUrl?: string }).sourceUrl;
+                        const tierCheckedAt = (tier as { checkedAt?: string }).checkedAt;
+                        return (
+                          <div
+                            key={idx}
+                            className="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[13px]"
+                          >
+                            <div className="space-y-0.5">
+                              <div>
+                                <span className="font-medium text-[#0F172A]">
+                                  {tier.hospitalName}
+                                </span>
+                                <span className="text-[#334155] ml-2">
+                                  ({tier.tierName} &middot; {tier.city})
+                                </span>
                               </div>
-                            )}
+                              {(tierCheckedAt ||
+                                (tierSourceUrl && tierSourceUrl.startsWith('https://'))) && (
+                                <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#64748B]">
+                                  {tierCheckedAt && (
+                                    <span>Checked {tierCheckedAt.slice(0, 10)}</span>
+                                  )}
+                                  {tierSourceUrl && tierSourceUrl.startsWith('https://') && (
+                                    <a
+                                      href={tierSourceUrl}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="text-[#2563EB] hover:underline font-medium"
+                                    >
+                                      Verify on source
+                                    </a>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                            <div className="sm:text-right shrink-0">
+                              <span className="font-medium font-mono text-[#0F172A] block sm:inline">
+                                ₹{tier.estimatedCost.toLocaleString('en-IN')}
+                              </span>
+                              <span
+                                className={`sm:ml-2 text-[12px] whitespace-nowrap ${
+                                  isHigh
+                                    ? 'text-amber-600'
+                                    : isLow
+                                    ? 'text-emerald-600'
+                                    : 'text-[#334155]'
+                                }`}
+                              >
+                                {pctDiff > 0 ? '+' : ''}
+                                {pctDiff}% vs benchmark
+                              </span>
+                            </div>
                           </div>
-                          <div className="sm:text-right shrink-0">
-                            <span className="font-medium font-mono text-[#0F172A] block sm:inline">
-                              ₹{tier.estimatedCost.toLocaleString('en-IN')}
-                            </span>
-                            <span
-                              className={`sm:ml-2 text-[12px] whitespace-nowrap ${
-                                isHigh ? 'text-amber-600' : isLow ? 'text-emerald-600' : 'text-[#334155]'
-                              }`}
-                            >
-                              {pctDiff > 0 ? '+' : ''}
-                              {pctDiff}% vs benchmark
-                            </span>
-                          </div>
-                        </div>
-                      );
-                    })}
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               </div>
 
-              {/* Room Preference & Certificate Pass */}
-              <div className="space-y-3 pt-2 border-t border-[#E8ECF3]">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <span className="text-[14px] font-medium text-[#0F172A]">
-                    Room preference and pre-admission certificate
-                  </span>
-                  <span className="text-[15px] font-semibold text-[#0F172A] font-mono">
-                    Estimated total: ₹{adjustedCost.toLocaleString('en-IN')}
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                  {[
-                    { label: 'Standard shared (1.0x)', mult: 1.0, name: 'Standard Shared / Twin Sharing' },
-                    { label: 'Single private (1.25x)', mult: 1.25, name: 'Single Private Room' },
-                    { label: 'Deluxe suite (1.6x)', mult: 1.6, name: 'Deluxe Suite / Executive Room' },
-                  ].map((r) => (
-                    <button
-                      key={r.mult}
-                      type="button"
-                      onClick={() => {
-                        setRoomTypeMultiplier(r.mult);
-                        setRoomTypeName(r.name);
-                      }}
-                      className={`p-2.5 rounded-lg border text-left text-[13px] font-medium transition-colors cursor-pointer ${
-                        roomTypeMultiplier === r.mult
-                          ? 'border-[#2563EB] bg-[#EFF4FF] text-[#2563EB]'
-                          : 'border-[#E8ECF3] bg-white text-[#1E293B] hover:bg-[#F8FAFC]'
-                      }`}
-                    >
-                      {r.label}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="pt-2">
-                  <Button
-                    onClick={() => setShowCertificateModal(true)}
-                    variant="primary"
-                    size="md"
-                    className="w-full sm:w-auto"
-                  >
-                    <FileCheck2 className="w-4 h-4 mr-2" />
-                    Generate upfront price certificate
-                  </Button>
-                </div>
+              {/* Pre-admission Certificate Action */}
+              <div className="pt-2 border-t border-[#E8ECF3] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <span className="text-[13px] text-[#334155]">
+                  Selected room: <strong className="text-[#0F172A]">{selectedRoom.label}</strong> (
+                  {selectedRoom.ratePerDay === 0
+                    ? '₹0/day'
+                    : `₹${selectedRoom.ratePerDay.toLocaleString('en-IN')}/day`}
+                  )
+                </span>
+                <Button
+                  onClick={() => setShowCertificateModal(true)}
+                  variant="primary"
+                  size="md"
+                  className="w-full sm:w-auto"
+                >
+                  <FileCheck2 className="w-4 h-4 mr-2" />
+                  Generate upfront price certificate
+                </Button>
               </div>
-
             </Card>
 
-            {/* Unified Automatic Bill Auditor with Reference Pricing */}
+            {/* Manual Bill Auditor with Flowchart & Reference Pricing */}
             <BillAuditorSection
               procedure={selectedProcedure}
               roomTypeMultiplier={roomTypeMultiplier}
-              roomTypeName={roomTypeName}
+              roomTypeName={selectedRoom.fullName}
+              selectedRoom={selectedRoom}
             />
-
           </div>
-
         </div>
 
         {/* Certificate Modal */}
@@ -436,7 +724,11 @@ export default function ProcedurePricingPage() {
                 <div className="sm:text-right shrink-0">
                   <span className="text-[12px] text-[#334155] block">Issuance date</span>
                   <span className="text-[13px] text-[#0F172A]">
-                    {new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
+                    {new Date().toLocaleDateString('en-IN', {
+                      day: '2-digit',
+                      month: 'short',
+                      year: 'numeric',
+                    })}
                   </span>
                 </div>
               </div>
@@ -448,7 +740,13 @@ export default function ProcedurePricingPage() {
                 </div>
                 <div>
                   <span className="text-[12px] text-[#334155] block">Room preference</span>
-                  <span className="text-[#0F172A] font-medium">{roomTypeName}</span>
+                  <span className="text-[#0F172A] font-medium">
+                    {selectedRoom.fullName} (
+                    {selectedRoom.ratePerDay === 0
+                      ? '₹0/day'
+                      : `₹${selectedRoom.ratePerDay.toLocaleString('en-IN')}/day`}
+                    )
+                  </span>
                 </div>
               </div>
 
@@ -460,14 +758,21 @@ export default function ProcedurePricingPage() {
                   ₹{adjustedCost.toLocaleString('en-IN')}
                 </span>
                 <span className="text-[11px] text-[#1E293B] block mt-0.5">
-                  Variance beyond +10% requires clinical justification committee approval under Sushriq Charter.
+                  Variance beyond +10% requires clinical justification committee approval under
+                  Sushriq Charter.
                 </span>
               </div>
             </div>
 
             <div className="text-[12px] text-[#334155] space-y-1">
-              <p>&bull; Present this certificate at hospital admission during scheduled or emergency admission.</p>
-              <p>&bull; Hospitals are bound by pre-disclosed package limits for standard consumables and doctor rounds.</p>
+              <p>
+                &bull; Present this certificate at hospital admission during scheduled or emergency
+                admission.
+              </p>
+              <p>
+                &bull; Hospitals are bound by pre-disclosed package limits for standard consumables
+                and doctor rounds.
+              </p>
             </div>
 
             <div className="flex items-center justify-end gap-2 pt-2">
@@ -482,7 +787,7 @@ export default function ProcedurePricingPage() {
                 variant="primary"
                 size="sm"
                 onClick={() => {
-                  alert('Price Transparency Certificate downloaded successfully!');
+                  window.print();
                   setShowCertificateModal(false);
                 }}
               >
@@ -495,7 +800,6 @@ export default function ProcedurePricingPage() {
         <p className="text-[11px] text-[#64748B] text-center pt-1">
           Prices shown are estimates and may vary. Please verify directly with the hospital.
         </p>
-
       </div>
     </PageContainer>
   );

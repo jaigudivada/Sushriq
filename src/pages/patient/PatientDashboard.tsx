@@ -6,7 +6,6 @@ import { VisitStatusCard } from '../../components/patient/VisitStatusCard';
 import { PhoneUpdateForm } from '../../components/patient/PhoneUpdateForm';
 import { PatientUploadModal } from '../../components/patient/PatientUploadModal';
 import { RecordDetailPanel } from '../../components/patient/RecordDetailPanel';
-import { BillAuditorSection } from '../../components/solutions/BillAuditorSection';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Dialog } from '../../components/ui/Dialog';
@@ -383,73 +382,11 @@ export default function PatientDashboard() {
                         )}
                       </div>
                     )}
-
-                  {/* Automatic Bill Audit Summary right below any audited bill */}
-                  {rec.vitals?.billAudit && (
-                    <div className="p-3 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] space-y-2 text-[12px]">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-semibold text-[#0F172A]">
-                          Bill Audit &amp; Reference Pricing — {rec.vitals.billAudit.hospitalName}
-                        </span>
-                        <span className="font-mono text-[11px] text-[#475569]">
-                          Audited {String(rec.vitals.billAudit.auditedAt || '').slice(0, 10)}
-                        </span>
-                      </div>
-                      <div className="flex flex-wrap gap-3 font-mono text-[12px]">
-                        <span>
-                          Billed: <strong>₹{Number(rec.vitals.billAudit.totalBilledInr || 0).toLocaleString('en-IN')}</strong>
-                        </span>
-                        <span className="text-red-700">
-                          Overcharge: <strong>₹{Number(rec.vitals.billAudit.totalOverchargeInr || 0).toLocaleString('en-IN')}</strong>
-                        </span>
-                        <span className="text-amber-800">
-                          Flagged: <strong>{rec.vitals.billAudit.flaggedCount || 0}</strong>
-                        </span>
-                        <span className="text-[#475569]">
-                          No ref: <strong>{rec.vitals.billAudit.unmatchedCount || 0}</strong>
-                        </span>
-                      </div>
-                      {Array.isArray(rec.vitals.billAudit.warnings) && rec.vitals.billAudit.warnings.length > 0 && (
-                        <div className="text-[11px] text-amber-900 bg-amber-50 border border-amber-200 rounded px-2 py-1 space-y-0.5">
-                          {rec.vitals.billAudit.warnings.map((w: string, wi: number) => (
-                            <div key={wi}>&bull; {w}</div>
-                          ))}
-                        </div>
-                      )}
-                      {Array.isArray(rec.vitals.billAudit.items) && rec.vitals.billAudit.items.length > 0 && (
-                        <div className="divide-y divide-[#E2E8F0] border border-[#E2E8F0] rounded bg-white">
-                          {rec.vitals.billAudit.items.slice(0, 6).map((it: any, ii: number) => (
-                            <div key={ii} className="px-2.5 py-1.5 flex items-center justify-between gap-2 text-[11.5px]">
-                              <span className="text-[#0F172A] truncate">{it.name}</span>
-                              <span
-                                className={`font-mono shrink-0 ${
-                                  it.status === 'flagged'
-                                    ? 'text-red-700 font-semibold'
-                                    : it.status === 'ok'
-                                    ? 'text-emerald-700'
-                                    : 'text-[#64748B]'
-                                }`}
-                              >
-                                {it.status === 'flagged'
-                                  ? `+₹${Number(it.overchargeInr).toFixed(2)} above ref`
-                                  : it.status === 'ok'
-                                  ? 'OK'
-                                  : `₹${Number(it.billedAmount).toFixed(2)} (No ref)`}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  )}
                 </div>
               ))}
             </Card>
           )}
         </div>
-
-        {/* Direct Medical Bill Upload & Automatic Reference Pricing Audit */}
-        <BillAuditorSection />
 
         {/* View Record Details Dialog */}
         {selectedRecord && (

@@ -1,5 +1,4 @@
 import { recordsApi } from './api';
-import { extractAndAutoAuditBillFile } from './autoBillAudit';
 
 export interface PatientVitals {
   bloodPressure?: string;
@@ -63,60 +62,11 @@ export async function executePatientUploadPipeline(
       message: `Uploading ${file.name} to local storage...`,
     });
 
-    // Automatically scan uploaded bills/receipts & attach reference price audit
-    let autoAuditSummary: Record<string, any> | null = null;
-    const isLikelyBill =
-      documentType === 'external_doc' ||
-      documentType === 'discharge_summary' ||
-      /bill|invoice|receipt|hospital|gst/i.test(file.name);
-    if (isLikelyBill && ['image/jpeg', 'image/png', 'application/pdf'].includes(file.type)) {
-      onProgress({
-        step: 'ai',
-        currentFileIndex: i + 1,
-        totalFiles: files.length,
-        fileName: file.name,
-        bytesTransferred: file.size,
-        totalBytes: file.size,
-        percent: Math.round(((i + 0.7) / files.length) * 100),
-        message: `Scanning ${file.name} for bill audit & reference pricing...`,
-      });
-      try {
-        const { audit } = await extractAndAutoAuditBillFile(file);
-        autoAuditSummary = {
-          hospitalName: audit.hospitalName,
-          billDate: audit.billDate,
-          auditedAt: audit.auditedAt,
-          totalBilledInr: audit.totals.totalBilledInr,
-          totalOverchargeInr: audit.totals.totalOverchargeInr,
-          flaggedCount: audit.totals.flaggedCount,
-          unmatchedCount: audit.totals.unmatchedCount,
-          warnings: audit.warnings.map((w) => w.message).slice(0, 5),
-          items: audit.items.slice(0, 20).map((it) => ({
-            name: it.name,
-            quantity: it.quantity,
-            billedUnitPrice: it.billedUnitPrice,
-            billedAmount: it.billedAmount,
-            status: it.status,
-            referenceUnitPrice: it.referenceUnitPrice,
-            referenceSource: it.referenceSource,
-            overchargeInr: it.overchargeInr,
-            diffPercent: it.diffPercent,
-          })),
-        };
-      } catch {
-        // Non-bill document or OCR unavailable — still save the uploaded record cleanly
-        autoAuditSummary = null;
-      }
-    }
-
     const formData = new FormData();
     formData.append('file', file);
     formData.append('patientId', patientId);
     formData.append('documentType', documentType);
     formData.append('title', `${file.name.replace(/\.[^/.]+$/, '')}`);
-    if (autoAuditSummary) {
-      formData.append('vitals', JSON.stringify({ billAudit: autoAuditSummary }));
-    }
 
     await recordsApi.uploadRecord(formData);
 
