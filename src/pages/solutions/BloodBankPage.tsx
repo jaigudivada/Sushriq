@@ -9,6 +9,7 @@ import { Dialog } from '../../components/ui/Dialog';
 import { Input } from '../../components/ui/Input';
 import GlideSelect from '../../components/ui/GlideSelect';
 import { LocationPinMap } from '../../components/ambulance/LocationPinMap';
+import { sanitizeMobile10 } from '../../lib/patientIdentity';
 import {
   findNearbyBloodBanks,
   reverseGeocode,
@@ -871,9 +872,12 @@ export default function BloodBankPage() {
                   <Input
                     label="Contact mobile number"
                     type="tel"
+                    inputMode="numeric"
+                    maxLength={10}
+                    pattern="\d{10}"
                     placeholder="10-digit phone for donor coordination"
                     value={donorPhone}
-                    onChange={(e) => setDonorPhone(e.target.value)}
+                    onChange={(e) => setDonorPhone(sanitizeMobile10(e.target.value))}
                     required
                   />
 

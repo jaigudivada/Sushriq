@@ -8,6 +8,7 @@ import { Input } from '../../components/ui/Input';
 import GlideSelect from '../../components/ui/GlideSelect';
 import { useAuth } from '../../context/AuthContext';
 import { cloudDb } from '../../lib/firestoreDb';
+import { sanitizeMobile10 } from '../../lib/patientIdentity';
 import {
   AMBULANCE_CITIES,
   AmbulanceUnit,
@@ -413,8 +414,12 @@ export default function AmbulanceProviderDashboard() {
           <Input
             label="Dispatch phone"
             type="tel"
+            inputMode="numeric"
+            maxLength={10}
+            pattern="\d{10}"
+            placeholder="10-digit mobile number"
             value={phone}
-            onChange={(e) => setPhone(e.target.value)}
+            onChange={(e) => setPhone(sanitizeMobile10(e.target.value))}
             required
           />
 

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { staffApi } from '../../../lib/api';
+import { isValidEmail } from '../../../lib/patientIdentity';
 import { Button } from '../../../components/ui/Button';
 import GlideSelect from '../../../components/ui/GlideSelect';
 
@@ -27,6 +28,10 @@ export const CreateHospitalAdminModal: React.FC<CreateHospitalAdminModalProps> =
     e.preventDefault();
     if (!formData.hospitalId) {
       setError('Please select a hospital facility.');
+      return;
+    }
+    if (!isValidEmail(formData.email)) {
+      setError('Please enter a valid email address.');
       return;
     }
     setLoading(true);

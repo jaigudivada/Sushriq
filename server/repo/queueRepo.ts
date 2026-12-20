@@ -118,12 +118,32 @@ export const queueRepo = {
 
   generateNextOpNumber(hospitalCode: string): string {
     const year = new Date().getFullYear();
-    const countRow = db.prepare(`
-      SELECT COUNT(*) as count FROM queue_entries
+    const prefix = `OP-${year}-`;
+    const rows = db.prepare(`
+      SELECT op_number FROM queue_entries
       WHERE op_number LIKE ?
-    `).get(`OP-${year}-%`) as { count: number };
+    `).all(`${prefix}%`) as Array<{ op_number: string }>;
 
-    const nextSeq = (countRow.count + 1).toString().padStart(4, '0');
-    return `OP-${year}-${nextSeq}`;
+    const existing = new Set<string>();
+    let maxSeq = 1000;
+    for (const row of rows) {
+      const upper = String(row.op_number || '').trim().toUpperCase();
+      existing.add(upper);
+      if (upper.startsWith(prefix)) {
+        const tail = upper.slice(prefix.length);
+        if (/^\d+$/.test(tail)) {
+          const num = parseInt(tail, 10);
+          if (num > maxSeq) maxSeq = num;
+        }
+      }
+    }
+
+    let seq = maxSeq + 1;
+    let candidate = `${prefix}${seq.toString().padStart(4, '0')}`;
+    while (existing.has(candidate.toUpperCase())) {
+      seq += 1;
+      candidate = `${prefix}${seq.toString().padStart(4, '0')}`;
+    }
+    return candidate;
   },
 };

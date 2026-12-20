@@ -6,7 +6,7 @@ import CodeSlots from '../ui/CodeSlots';
 import { Select } from '../ui/Select';
 import { Badge } from '../ui/Badge';
 import { patientApi, queueApi, staffApi, authApi } from '../../lib/api';
-import { formatAbhaInput, isAbhaLike, normalizeLookupInput, normalizePhone10 } from '../../lib/patientIdentity';
+import { formatAbhaInput, isAbhaLike, isValidMobile10, normalizeLookupInput, normalizePhone10, sanitizeMobile10 } from '../../lib/patientIdentity';
 import { UserCheck, Phone, CheckCircle2, AlertCircle, Clock, RefreshCw, UserPlus, Stethoscope } from 'lucide-react';
 
 interface CheckInFlowProps {
@@ -127,7 +127,7 @@ export const CheckInFlow: React.FC<CheckInFlowProps> = ({
       setRegAbha(formatAbhaInput(raw));
       setRegPhone('');
     } else {
-      setRegPhone(raw);
+      setRegPhone(sanitizeMobile10(raw));
       setRegAbha('');
     }
     setShowRegisterForm(true);
@@ -161,8 +161,8 @@ export const CheckInFlow: React.FC<CheckInFlowProps> = ({
       return;
     }
 
-    if (isAbhaLike(regPhone) || !normalizePhone10(regPhone)) {
-      setError('Please enter a valid 10-digit mobile number (not an ABHA ID).');
+    if (isAbhaLike(regPhone) || !isValidMobile10(regPhone)) {
+      setError('Please enter a valid 10-digit mobile number (digits only).');
       return;
     }
 
@@ -419,9 +419,15 @@ export const CheckInFlow: React.FC<CheckInFlowProps> = ({
                 <label className="text-[11px] font-semibold text-[#1E293B] block mb-1">Mobile Number</label>
                 <Input
                   type="tel"
+                  inputMode="numeric"
+                  maxLength={10}
+                  pattern="\d{10}"
                   placeholder="10-digit mobile number"
                   value={regPhone}
-                  onChange={(e) => setRegPhone(e.target.value)}
+                  onChange={(e) => {
+                    setRegPhone(sanitizeMobile10(e.target.value));
+                    setError(null);
+                  }}
                   className="text-xs"
                   required
                 />

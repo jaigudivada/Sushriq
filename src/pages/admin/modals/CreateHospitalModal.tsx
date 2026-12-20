@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { hospitalsApi } from '../../../lib/api';
+import { isValidEmail, isValidMobile10, sanitizeMobile10 } from '../../../lib/patientIdentity';
 import { Button } from '../../../components/ui/Button';
 
 interface CreateHospitalModalProps {
@@ -25,6 +26,14 @@ export const CreateHospitalModal: React.FC<CreateHospitalModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isValidMobile10(formData.contactNumber)) {
+      setError('Please enter a valid 10-digit mobile number (digits only).');
+      return;
+    }
+    if (!isValidEmail(formData.email)) {
+      setError('Please enter a valid email address.');
+      return;
+    }
     setLoading(true);
     setError('');
 
@@ -147,9 +156,12 @@ export const CreateHospitalModal: React.FC<CreateHospitalModalProps> = ({
               </label>
               <input
                 type="tel"
-                placeholder="+91 40 2360 7777"
+                inputMode="numeric"
+                maxLength={10}
+                pattern="\d{10}"
+                placeholder="10-digit mobile number"
                 value={formData.contactNumber}
-                onChange={(e) => setFormData({ ...formData, contactNumber: e.target.value })}
+                onChange={(e) => setFormData({ ...formData, contactNumber: sanitizeMobile10(e.target.value) })}
                 className="w-full px-3 py-2 border border-[#E8ECF3] rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2563EB]"
                 required
               />

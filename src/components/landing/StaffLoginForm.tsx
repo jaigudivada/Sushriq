@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { authApi } from '../../lib/api';
+import { isValidEmail, isValidMobile10, sanitizeMobile10 } from '../../lib/patientIdentity';
 import { AMBULANCE_CITIES } from '../../lib/ambulanceData';
 import { Input } from '../ui/Input';
 import { Button } from '../ui/Button';
@@ -60,6 +61,10 @@ export const StaffLoginForm: React.FC<StaffLoginFormProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim() || !password) return;
+    if (!isValidEmail(email)) {
+      setError('Please enter a valid email address.');
+      return;
+    }
 
     setLoading(true);
     setError(null);
@@ -90,6 +95,14 @@ export const StaffLoginForm: React.FC<StaffLoginFormProps> = ({
       setError('Please fill in operator name, email, phone, and a password (min 6 chars).');
       return;
     }
+    if (!isValidMobile10(regPhone)) {
+      setError('Please enter a valid 10-digit mobile number (digits only).');
+      return;
+    }
+    if (!isValidEmail(regEmail)) {
+      setError('Please enter a valid email address.');
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
@@ -118,6 +131,10 @@ export const StaffLoginForm: React.FC<StaffLoginFormProps> = ({
 
   const handleSendResetEmail = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isValidEmail(resetEmail)) {
+      setError('Please enter a valid email address.');
+      return;
+    }
     setLoading(true);
     setError(null);
     setSuccessMsg(null);
@@ -167,9 +184,15 @@ export const StaffLoginForm: React.FC<StaffLoginFormProps> = ({
             <Input
               label="Contact Phone"
               type="tel"
+              inputMode="numeric"
+              maxLength={10}
+              pattern="\d{10}"
               placeholder="10-digit mobile"
               value={regPhone}
-              onChange={(e) => setRegPhone(e.target.value)}
+              onChange={(e) => {
+                setRegPhone(sanitizeMobile10(e.target.value));
+                setError(null);
+              }}
               required
             />
             <div>

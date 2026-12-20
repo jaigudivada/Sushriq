@@ -4,6 +4,7 @@ import { Input } from '../ui/Input';
 import { Button } from '../ui/Button';
 import CodeSlots from '../ui/CodeSlots';
 import { authApi, patientApi } from '../../lib/api';
+import { isValidMobile10, sanitizeMobile10 } from '../../lib/patientIdentity';
 import { Phone, CheckCircle2, AlertCircle } from 'lucide-react';
 
 interface PhoneUpdateFormProps {
@@ -28,7 +29,10 @@ export const PhoneUpdateForm: React.FC<PhoneUpdateFormProps> = ({
 
   const handleSendOtp = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newPhone.trim()) return;
+    if (!isValidMobile10(newPhone)) {
+      setError('Please enter a valid 10-digit mobile number (digits only).');
+      return;
+    }
 
     setLoading(true);
     setError(null);
@@ -108,13 +112,19 @@ export const PhoneUpdateForm: React.FC<PhoneUpdateFormProps> = ({
               </label>
               <Input
                 type="tel"
-                placeholder="e.g. +91 98765 43210"
+                inputMode="numeric"
+                maxLength={10}
+                pattern="\d{10}"
+                placeholder="10-digit mobile number"
                 value={newPhone}
-                onChange={(e) => setNewPhone(e.target.value)}
+                onChange={(e) => {
+                  setNewPhone(sanitizeMobile10(e.target.value));
+                  setError(null);
+                }}
                 required
               />
             </div>
-            <Button type="submit" variant="primary" size="sm" disabled={loading || !newPhone.trim()}>
+            <Button type="submit" variant="primary" size="sm" disabled={loading || !isValidMobile10(newPhone)}>
               {loading ? 'Sending OTP...' : 'Send Verification OTP'}
             </Button>
           </form>

@@ -6,6 +6,7 @@ import { Dialog } from '../../../components/ui/Dialog';
 import { Input } from '../../../components/ui/Input';
 import GlideSelect from '../../../components/ui/GlideSelect';
 import { adminUsersApi } from '../../../lib/api';
+import { isValidEmail, isValidMobile10, sanitizeMobile10 } from '../../../lib/patientIdentity';
 import { useAuth } from '../../../context/AuthContext';
 import { Search, Plus, Eye, Edit2, Key, Trash2, ShieldAlert, CheckCircle2 } from 'lucide-react';
 
@@ -121,6 +122,14 @@ export const AllUsersManagement: React.FC<AllUsersManagementProps> = ({ hospital
   const handleEditSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!editUser || !formName.trim()) return;
+    if (formEmail.trim() && !isValidEmail(formEmail)) {
+      setFeedback({ type: 'error', text: 'Please enter a valid email address.' });
+      return;
+    }
+    if (formPhone.trim() && !isValidMobile10(formPhone)) {
+      setFeedback({ type: 'error', text: 'Please enter a valid 10-digit mobile number (digits only).' });
+      return;
+    }
     setConfirmAction({
       title: 'Confirm update user',
       message: `Save profile changes for "${formName.trim()}"? This action will be recorded in the audit log.`,
@@ -418,7 +427,16 @@ export const AllUsersManagement: React.FC<AllUsersManagementProps> = ({ hospital
             />
           </div>
           <Input label="Email" type="email" value={formEmail} onChange={(e) => setFormEmail(e.target.value)} />
-          <Input label="Phone" type="tel" value={formPhone} onChange={(e) => setFormPhone(e.target.value)} />
+          <Input
+            label="Phone"
+            type="tel"
+            inputMode="numeric"
+            maxLength={10}
+            pattern="\d{10}"
+            placeholder="10-digit mobile number"
+            value={formPhone}
+            onChange={(e) => setFormPhone(sanitizeMobile10(e.target.value))}
+          />
           {!editUser && formRole !== 'patient' && (
             <Input
               label="Temporary Password"

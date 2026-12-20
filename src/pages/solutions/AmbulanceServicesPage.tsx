@@ -8,6 +8,7 @@ import { Dialog } from '../../components/ui/Dialog';
 import { Input } from '../../components/ui/Input';
 import GlideSelect from '../../components/ui/GlideSelect';
 import { LocationPinMap } from '../../components/ambulance/LocationPinMap';
+import { sanitizeMobile10 } from '../../lib/patientIdentity';
 import {
   findNearbyHospitals,
   haversineKm,
@@ -1058,9 +1059,12 @@ export default function AmbulanceServicesPage() {
             <Input
               label="Attendant / Patient contact phone"
               type="tel"
+              inputMode="numeric"
+              maxLength={10}
+              pattern="\d{10}"
               placeholder="10-digit mobile number"
               value={contactPhone}
-              onChange={(e) => setContactPhone(e.target.value)}
+              onChange={(e) => setContactPhone(sanitizeMobile10(e.target.value))}
               required
             />
 

@@ -39,6 +39,48 @@ export function formatIndianPhone(phone10: string): string {
   return `+91 ${clean.slice(0, 5)} ${clean.slice(5)}`;
 }
 
+export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+export function sanitizeMobile10(raw: string): string {
+  return String(raw || '').replace(/\D/g, '').slice(0, 10);
+}
+
+export function isValidMobile10(raw: string): boolean {
+  return /^\d{10}$/.test(String(raw || '').trim());
+}
+
+export function isValidEmail(raw: string): boolean {
+  return EMAIL_REGEX.test(String(raw || '').trim());
+}
+
+export function generateUniqueOpNumber(existingOpNumbers: Iterable<string>): string {
+  const year = new Date().getFullYear();
+  const prefix = `OP-${year}-`;
+  const existing = new Set<string>();
+  let maxSeq = 1000;
+
+  for (const raw of existingOpNumbers) {
+    const upper = String(raw || '').trim().toUpperCase();
+    if (!upper) continue;
+    existing.add(upper);
+    if (upper.startsWith(prefix)) {
+      const tail = upper.slice(prefix.length);
+      if (/^\d+$/.test(tail)) {
+        const num = parseInt(tail, 10);
+        if (num > maxSeq) maxSeq = num;
+      }
+    }
+  }
+
+  let seq = maxSeq + 1;
+  let candidate = `${prefix}${seq.toString().padStart(4, '0')}`;
+  while (existing.has(candidate.toUpperCase())) {
+    seq += 1;
+    candidate = `${prefix}${seq.toString().padStart(4, '0')}`;
+  }
+  return candidate;
+}
+
 export function generateUniqueAbha(existingNormalizedSet: Set<string>): string {
   const year = new Date().getFullYear();
   for (let i = 0; i < 100; i++) {

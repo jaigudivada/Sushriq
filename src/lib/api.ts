@@ -13,6 +13,7 @@ import { firebaseAuth } from './firebaseAuth';
 import {
   formatAbhaInput,
   formatIndianPhone,
+  generateUniqueOpNumber,
   isAbhaLike,
   normalizeAbha,
   normalizeLookupInput,
@@ -1008,18 +1009,24 @@ export const queueApi = {
   },
 
   async checkIn(data: { patientId: string; hospitalId: string; doctorId?: string; vitals?: any }) {
-    const [patient, doctors, hospitals] = await Promise.all([
+    const [patient, doctors, hospitals, existingQueue, existingPatients] = await Promise.all([
       cloudDb.findPatientById(data.patientId),
       cloudDb.getDoctors().catch(() => []),
       cloudDb.getHospitals().catch(() => []),
+      cloudDb.getQueue().catch(() => []),
+      cloudDb.getPatients().catch(() => []),
     ]);
     const assignedDoc = data.doctorId
       ? doctors.find((d) => d.userId === data.doctorId || d.id === data.doctorId)
       : undefined;
     const hospital = hospitals.find((h) => h.id === data.hospitalId);
+    const usedOpNumbers = [
+      ...existingQueue.map((q) => q.opNumber),
+      ...existingPatients.map((p) => p.opNumber),
+    ];
     const newEntry: LocalQueueEntry = {
       id: `queue-${Date.now()}`,
-      opNumber: patient?.opNumber || `OP-2026-${Math.floor(1000 + Math.random() * 9000)}`,
+      opNumber: generateUniqueOpNumber(usedOpNumbers),
       patientId: data.patientId,
       patientName: patient?.name || 'Walk-in Patient',
       doctorId: assignedDoc?.userId || data.doctorId || '',

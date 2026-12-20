@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { staffApi } from '../../../lib/api';
+import { isValidEmail } from '../../../lib/patientIdentity';
 import { Button } from '../../../components/ui/Button';
 
 interface CreateDoctorModalProps {
@@ -25,6 +26,10 @@ export const CreateDoctorModal: React.FC<CreateDoctorModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isValidEmail(formData.email)) {
+      setError('Please enter a valid email address.');
+      return;
+    }
     setLoading(true);
     setError('');
 
