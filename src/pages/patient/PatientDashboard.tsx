@@ -6,6 +6,7 @@ import { VisitStatusCard } from '../../components/patient/VisitStatusCard';
 import { PhoneUpdateForm } from '../../components/patient/PhoneUpdateForm';
 import { PatientUploadModal } from '../../components/patient/PatientUploadModal';
 import { RecordDetailPanel } from '../../components/patient/RecordDetailPanel';
+import { EmergencyQrCard } from '../../components/patient/EmergencyQrCard';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Dialog } from '../../components/ui/Dialog';
@@ -23,6 +24,7 @@ import {
   Eye,
   Droplets,
   Ambulance,
+  QrCode,
 } from 'lucide-react';
 
 export default function PatientDashboard() {
@@ -35,6 +37,7 @@ export default function PatientDashboard() {
   const [selectedRecord, setSelectedRecord] = useState<any | null>(null);
   const [showPhoneUpdateModal, setShowPhoneUpdateModal] = useState(false);
   const [showUploadModal, setShowUploadModal] = useState(false);
+  const [showEmergencyQrModal, setShowEmergencyQrModal] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const loadPatientData = async () => {
@@ -168,6 +171,15 @@ export default function PatientDashboard() {
               className="text-[13px]"
             >
               {t('patient.updatePhone')}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setShowEmergencyQrModal(true)}
+              className="text-[13px] text-red-700 border-red-200 hover:bg-red-50"
+            >
+              <QrCode className="w-3.5 h-3.5 mr-1.5" />
+              Emergency QR
             </Button>
             <Button
               variant="outline"
@@ -411,6 +423,17 @@ export default function PatientDashboard() {
                 setShowPhoneUpdateModal(false);
               }}
             />
+          </Dialog>
+        )}
+
+        {/* Emergency QR Code Dialog */}
+        {showEmergencyQrModal && (
+          <Dialog
+            isOpen={showEmergencyQrModal}
+            onClose={() => setShowEmergencyQrModal(false)}
+            title="Emergency Access QR Card"
+          >
+            <EmergencyQrCard patient={patient} user={user} compact />
           </Dialog>
         )}
 

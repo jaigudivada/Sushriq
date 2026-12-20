@@ -17,6 +17,7 @@ import NotFoundPage from '../pages/NotFoundPage';
 import ProcedurePricingPage from '../pages/solutions/ProcedurePricingPage';
 import TeleSpecialistPage from '../pages/solutions/TeleSpecialistPage';
 import TeleConsultationPage from '../pages/TeleConsultationPage';
+import EmergencyAccessPage from '../pages/EmergencyAccessPage';
 import PharmaComparisonPage from '../pages/solutions/PharmaComparisonPage';
 import BloodBankPage from '../pages/solutions/BloodBankPage';
 import AmbulanceServicesPage from '../pages/solutions/AmbulanceServicesPage';
@@ -61,6 +62,7 @@ export default function AppRoutes() {
       {/* Public Pages */}
       <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/emergency/:token" element={<EmergencyAccessPage />} />
 
       {/* Solutions Directory */}
       <Route

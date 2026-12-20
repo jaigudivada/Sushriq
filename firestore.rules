@@ -175,5 +175,14 @@ service cloud.firestore {
         && isNonEmptyString(request.resource.data.patientId);
       allow delete: if false;
     }
+
+    // Emergency Access QR Cards: public read (critical info only), signed-in upsert
+    match /emergency_cards/{token} {
+      allow read: if true;
+      allow create, update: if isSignedIn()
+        && isNonEmptyString(request.resource.data.patientId)
+        && isNonEmptyString(request.resource.data.bloodGroup);
+      allow delete: if false;
+    }
   }
 }

@@ -5,18 +5,34 @@ import { Card, CardContent } from '../../components/ui/Card';
 import { Input } from '../../components/ui/Input';
 import { Button } from '../../components/ui/Button';
 import { useAuth } from '../../context/AuthContext';
-import { authApi, consultationApi } from '../../lib/api';
+import { authApi, consultationApi, patientApi } from '../../lib/api';
+import { EmergencyQrCard } from '../../components/patient/EmergencyQrCard';
 import { User, Key, Video } from 'lucide-react';
 
 export default function ProfilePage() {
   const { t } = useTranslation();
-  const { user } = useAuth();
+  const { user, patient: authPatient } = useAuth();
+  const [patientProfile, setPatientProfile] = useState<any | null>(authPatient || null);
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [callHistory, setCallHistory] = useState<any[]>([]);
   const [loadingCalls, setLoadingCalls] = useState(false);
+
+  useEffect(() => {
+    if (!user || user.role !== 'patient') return;
+    let cancelled = false;
+    patientApi
+      .getMe()
+      .then((p) => {
+        if (!cancelled && p) setPatientProfile(p);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id, user?.role]);
 
   useEffect(() => {
     if (!user || (user.role !== 'patient' && user.role !== 'doctor')) return;
@@ -138,6 +154,11 @@ export default function ProfilePage() {
             </div>
           </CardContent>
         </Card>
+
+        {/* Emergency Access QR Card (Patient only, auto-synced on every sign-in) */}
+        {user.role === 'patient' && (patientProfile || authPatient) && (
+          <EmergencyQrCard patient={patientProfile || authPatient} user={user} />
+        )}
 
         {/* Video Call History (Patient & Doctor only, scoped to current user) */}
         {(user.role === 'patient' || user.role === 'doctor') && (

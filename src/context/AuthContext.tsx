@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import { authApi } from '../lib/api';
 import { localDb } from '../lib/localStorageDb';
 import { firebaseAuth } from '../lib/firebaseAuth';
+import { syncEmergencyCard } from '../lib/emergencyCard';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 
 export type UserRole = 'patient' | 'doctor' | 'receptionist' | 'main_admin' | 'hospital_admin' | 'ambulance_provider' | 'admin';
@@ -53,6 +54,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setUser(res.user);
         setPatient(res.patient || null);
         setStatus('authenticated');
+        if (res.user.role === 'patient' && res.patient) {
+          syncEmergencyCard(res.patient, res.user).catch(() => {});
+        }
       } else {
         setUser(null);
         setPatient(null);
@@ -157,6 +161,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(safeUser);
     setPatient(targetPatient);
     setStatus('authenticated');
+    if (safeUser.role === 'patient' && targetPatient) {
+      syncEmergencyCard(targetPatient, safeUser).catch(() => {});
+    }
     return safeUser;
   };
 
@@ -176,6 +183,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setUser(res.user);
         setPatient(res.patient || null);
         setStatus('authenticated');
+        if (res.user.role === 'patient' && res.patient) {
+          syncEmergencyCard(res.patient, res.user).catch(() => {});
+        }
       }
       return res;
     } catch (err) {
@@ -192,6 +202,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser(res.user);
       setPatient(res.patient);
       setStatus('authenticated');
+      if (res.patient) {
+        syncEmergencyCard(res.patient, res.user).catch(() => {});
+      }
       return res.user;
     } catch (err) {
       setUser(null);
