@@ -142,8 +142,10 @@ export default function DoctorDashboard() {
   return (
     <PageContainer roleName="Doctor">
       <div className="space-y-6 font-sans text-left">
-        {/* Banner with Doctor Details, Live Consulting Fee & Availability Switch */}
-        <Card className="p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        {!selectedOpNumber && (
+          <>
+            {/* Banner with Doctor Details, Live Consulting Fee & Availability Switch */}
+            <Card className="p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1">
             <h1 className="text-18 font-semibold text-[#0F172A]">
               OPD Physician Consultation Desk
@@ -279,6 +281,8 @@ export default function DoctorDashboard() {
             </div>
           )}
         </Card>
+          </>
+        )}
 
         {/* Content Section: Queue or Patient Detail */}
         <div>
