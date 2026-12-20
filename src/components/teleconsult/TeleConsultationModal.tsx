@@ -19,9 +19,13 @@ import {
   Gauge,
   PhoneCall,
   X,
+  Eye,
+  AlertTriangle,
+  RefreshCw,
 } from 'lucide-react';
 import { Button } from '../ui/Button';
-import { consultationApi } from '../../lib/api';
+import { EmbeddedDocumentViewer } from '../patient/EmbeddedDocumentViewer';
+import { consultationApi, patientApi } from '../../lib/api';
 import { cloudDb } from '../../lib/firestoreDb';
 import { useAuth } from '../../context/AuthContext';
 import {
@@ -60,7 +64,7 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
   onPrescriptionCreated,
 }) => {
   const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState<'video' | 'rx'>('video');
+  const [activeTab, setActiveTab] = useState<'video' | 'history' | 'rx'>('video');
   const [consultation, setConsultation] = useState<any>(consultationData || null);
   const [callEnded, setCallEnded] = useState(false);
   const [createdRx, setCreatedRx] = useState<any>(null);
@@ -103,6 +107,35 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
   const [advice, setAdvice] = useState('');
   const [followUpDate, setFollowUpDate] = useState('');
   const [isSubmittingRx, setIsSubmittingRx] = useState(false);
+
+  // Doctor Consented Patient Medical History state
+  const [patientHistory, setPatientHistory] = useState<any | null>(null);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState<string | null>(null);
+  const [viewingHistoryRecord, setViewingHistoryRecord] = useState<any | null>(null);
+
+  const loadPatientHistory = async (targetPatientId: string) => {
+    if (!targetPatientId) return;
+    setHistoryLoading(true);
+    setHistoryError(null);
+    try {
+      const summary = await patientApi.getConsentedSummary(targetPatientId);
+      setPatientHistory(summary);
+    } catch (err: any) {
+      console.warn('[TeleConsult] Failed to load patient history:', err);
+      setHistoryError(err?.message || 'Unable to load patient medical history.');
+    } finally {
+      setHistoryLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (role !== 'doctor') return;
+    const pid = consultation?.patientId || consultation?.patient_id;
+    if (pid) {
+      loadPatientHistory(pid);
+    }
+  }, [role, consultation?.patientId, consultation?.patient_id]);
 
   // Refs
   const localVideoRef = useRef<HTMLVideoElement>(null);
@@ -945,6 +978,11 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
         onPrescriptionCreated(rxData);
       }
 
+      const pid = consultation?.patientId || consultation?.patient_id;
+      if (pid) {
+        loadPatientHistory(pid);
+      }
+
       setActiveTab('rx');
     } catch (err: any) {
       alert(err.message || 'Failed to save e-prescription.');
@@ -1361,6 +1399,20 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
               {role === 'doctor' && (
                 <button
                   type="button"
+                  onClick={() => setActiveTab('history')}
+                  className={`flex-1 py-2.5 text-[12px] font-medium border-b-2 text-center transition-colors ${
+                    activeTab === 'history'
+                      ? 'border-[#2563EB] text-[#2563EB] bg-white'
+                      : 'border-transparent text-[#64748B] hover:text-[#0F172A]'
+                  }`}
+                >
+                  History{patientHistory?.records?.length ? ` (${patientHistory.records.length})` : ''}
+                </button>
+              )}
+
+              {role === 'doctor' && (
+                <button
+                  type="button"
                   onClick={() => setActiveTab('rx')}
                   className={`flex-1 py-2.5 text-[12px] font-medium border-b-2 text-center transition-colors ${
                     activeTab === 'rx'
@@ -1426,7 +1478,207 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
               </div>
             )}
 
-            {/* Tab 2: Doctor Prescription Form */}
+            {/* Tab 2: Doctor View — Consented Patient Medical History */}
+            {activeTab === 'history' && role === 'doctor' && (
+              <div className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4 space-y-3 text-left">
+                <div className="p-2.5 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-900 text-[11.5px] flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <Shield className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                    <span className="truncate">Consented access active for this live consultation</span>
+                  </div>
+                  {(consultation?.patientId || consultation?.patient_id) && (
+                    <button
+                      type="button"
+                      onClick={() => loadPatientHistory(consultation?.patientId || consultation?.patient_id)}
+                      disabled={historyLoading}
+                      className="text-emerald-800 hover:text-emerald-950 font-medium inline-flex items-center gap-1 bg-transparent border-0 cursor-pointer shrink-0 disabled:opacity-50"
+                      title="Refresh medical history"
+                    >
+                      <RefreshCw className={`w-3 h-3 ${historyLoading ? 'animate-spin' : ''}`} />
+                      Refresh
+                    </button>
+                  )}
+                </div>
+
+                {historyLoading && !patientHistory ? (
+                  <div className="text-center py-10 text-[12px] text-[#64748B]">
+                    Loading patient medical history...
+                  </div>
+                ) : historyError ? (
+                  <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-[12px] text-red-700 space-y-2">
+                    <div className="flex items-center gap-1.5 font-medium">
+                      <AlertCircle className="w-4 h-4 shrink-0" />
+                      <span>{historyError}</span>
+                    </div>
+                    {(consultation?.patientId || consultation?.patient_id) && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => loadPatientHistory(consultation?.patientId || consultation?.patient_id)}
+                      >
+                        Retry
+                      </Button>
+                    )}
+                  </div>
+                ) : !patientHistory ? (
+                  <div className="text-center py-10 text-[12px] text-[#64748B]">
+                    No patient profile linked to this consultation yet.
+                  </div>
+                ) : (
+                  <>
+                    {/* Safety Summary: Allergies, Chronic Conditions, Implanted Devices */}
+                    <div className="p-3 rounded-lg border border-[#E8ECF3] bg-[#F8FAFC] space-y-2 text-[12px]">
+                      <div className="font-semibold text-[#0F172A] flex items-center justify-between gap-2">
+                        <span>{patientHistory.name || patientName}</span>
+                        <span className="font-mono text-[11px] text-[#2563EB]">
+                          {patientHistory.universalHealthId || patientHistory.universal_health_id || ''}
+                        </span>
+                      </div>
+
+                      {Array.isArray(patientHistory.allergies) && patientHistory.allergies.length > 0 && (
+                        <div className="p-2 rounded-md bg-red-50 border border-red-200 text-red-800 space-y-0.5">
+                          <div className="font-semibold flex items-center gap-1 text-[11.5px]">
+                            <AlertTriangle className="w-3.5 h-3.5 text-red-600 shrink-0" />
+                            <span>Allergies</span>
+                          </div>
+                          <div className="text-[11.5px]">
+                            {patientHistory.allergies
+                              .map((a: any) =>
+                                typeof a === 'string'
+                                  ? a
+                                  : `${a.allergen}${a.severity ? ` (${a.severity})` : ''}`
+                              )
+                              .join(', ')}
+                          </div>
+                        </div>
+                      )}
+
+                      {Array.isArray(patientHistory.chronicConditions) &&
+                        patientHistory.chronicConditions.length > 0 && (
+                          <div className="text-[11.5px] text-[#1E293B]">
+                            <span className="font-semibold text-[#0F172A]">Conditions: </span>
+                            {patientHistory.chronicConditions.join(', ')}
+                          </div>
+                        )}
+
+                      {Array.isArray(patientHistory.implantedDevices) &&
+                        patientHistory.implantedDevices.length > 0 && (
+                          <div className="text-[11.5px] text-[#1E293B]">
+                            <span className="font-semibold text-[#0F172A]">Implants: </span>
+                            {patientHistory.implantedDevices.join(', ')}
+                          </div>
+                        )}
+
+                      {Array.isArray(patientHistory.activeMedications) &&
+                        patientHistory.activeMedications.length > 0 && (
+                          <div className="pt-1.5 border-t border-[#E2E8F0] space-y-1">
+                            <span className="font-semibold text-[#0F172A] block text-[11.5px]">
+                              Current Medications
+                            </span>
+                            <ul className="list-disc list-inside text-[11.5px] text-[#1E293B] space-y-0.5">
+                              {patientHistory.activeMedications.map((m: any, idx: number) => (
+                                <li key={`${m.name || 'med'}-${idx}`}>
+                                  {m.name} {m.dosage ? `— ${m.dosage}` : ''}{' '}
+                                  {m.frequency ? `(${m.frequency})` : ''}
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                    </div>
+
+                    {/* Medical Records Timeline */}
+                    <div className="space-y-2">
+                      <div className="text-[12px] font-semibold text-[#0F172A] flex items-center justify-between">
+                        <span>Medical Records</span>
+                        <span className="text-[11px] font-normal text-[#64748B]">
+                          {(patientHistory.records || []).length} record(s)
+                        </span>
+                      </div>
+
+                      {(!patientHistory.records || patientHistory.records.length === 0) ? (
+                        <div className="text-center py-6 text-[12px] text-[#64748B] border border-dashed border-[#E8ECF3] rounded-lg">
+                          No historical medical records uploaded yet.
+                        </div>
+                      ) : (
+                        <div className="space-y-2">
+                          {patientHistory.records.map((rec: any) => (
+                            <div
+                              key={rec.id}
+                              className="p-3 rounded-lg border border-[#E8ECF3] bg-white space-y-1.5 text-[12px]"
+                            >
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="min-w-0">
+                                  <div className="font-semibold text-[#0F172A] capitalize">
+                                    {String(rec.type || 'record').replace('_', ' ')}
+                                  </div>
+                                  <div className="text-[#1E293B] font-medium leading-snug">
+                                    {rec.title}
+                                  </div>
+                                </div>
+                                {(rec.fileUrl || rec.sourceFileUrl) && (
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    className="text-[11px] px-2 py-1 h-auto shrink-0"
+                                    onClick={() => setViewingHistoryRecord(rec)}
+                                  >
+                                    <Eye className="w-3 h-3 mr-1" /> View
+                                  </Button>
+                                )}
+                              </div>
+
+                              <div className="text-[11px] text-[#64748B]">
+                                {rec.hospitalName || 'Hospital'} &middot; {rec.doctorName || 'Attending Physician'}
+                                {rec.createdAt ? ` · ${new Date(rec.createdAt).toLocaleDateString()}` : ''}
+                              </div>
+
+                              {rec.vitals &&
+                                (rec.vitals.bloodPressure ||
+                                  rec.vitals.bp ||
+                                  rec.vitals.heartRate ||
+                                  rec.vitals.pulse ||
+                                  rec.vitals.temperature ||
+                                  rec.vitals.temp ||
+                                  rec.vitals.spo2 ||
+                                  rec.vitals.weight ||
+                                  rec.vitals.hba1c ||
+                                  rec.vitals.medicationsSummary) && (
+                                  <div className="p-2 rounded bg-[#F8FAFC] border border-[#E8ECF3] text-[11px] text-[#1E293B] space-y-0.5">
+                                    <div className="flex flex-wrap gap-x-3 gap-y-0.5">
+                                      {(rec.vitals.bloodPressure || rec.vitals.bp) && (
+                                        <span>BP: {rec.vitals.bloodPressure || rec.vitals.bp}</span>
+                                      )}
+                                      {(rec.vitals.heartRate || rec.vitals.pulse) && (
+                                        <span>Pulse: {rec.vitals.heartRate || rec.vitals.pulse} bpm</span>
+                                      )}
+                                      {(rec.vitals.temperature || rec.vitals.temp) && (
+                                        <span>Temp: {rec.vitals.temperature || rec.vitals.temp}°F</span>
+                                      )}
+                                      {rec.vitals.spo2 && <span>SpO2: {rec.vitals.spo2}%</span>}
+                                      {rec.vitals.weight && <span>Wt: {rec.vitals.weight} kg</span>}
+                                      {rec.vitals.hba1c && <span>HbA1c: {rec.vitals.hba1c}</span>}
+                                    </div>
+                                    {rec.vitals.medicationsSummary && (
+                                      <div className="text-[#0F172A] pt-0.5">
+                                        <span className="font-semibold">Meds:</span> {rec.vitals.medicationsSummary}
+                                      </div>
+                                    )}
+                                  </div>
+                                )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+
+            {/* Tab 3: Doctor Prescription Form */}
             {activeTab === 'rx' && role === 'doctor' && (
               <div className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4 space-y-4">
                 <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg text-blue-900 text-[12px] flex items-start gap-2">
@@ -1700,6 +1952,41 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
                   Wait in Queue
                 </Button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* In-Call Attachment Viewer Overlay for Medical History */}
+      {viewingHistoryRecord && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Medical record attachment"
+          className="fixed inset-0 z-[80] bg-black/70 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setViewingHistoryRecord(null);
+          }}
+        >
+          <div className="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-3xl max-h-[88dvh] flex flex-col overflow-hidden text-left">
+            <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-2">
+              <h3 className="text-[14px] font-semibold text-[#0F172A] truncate">
+                {viewingHistoryRecord.title || 'Clinical Attachment'}
+              </h3>
+              <button
+                type="button"
+                aria-label="Close attachment viewer"
+                onClick={() => setViewingHistoryRecord(null)}
+                className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 cursor-pointer border-0 bg-transparent"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-4 overflow-y-auto flex-1 min-h-0">
+              <EmbeddedDocumentViewer
+                primaryUrl={viewingHistoryRecord.fileUrl || viewingHistoryRecord.sourceFileUrl}
+                docTypeLabel={viewingHistoryRecord.fileName || viewingHistoryRecord.title || 'Clinical Document'}
+                hospitalName={viewingHistoryRecord.hospitalName}
+              />
             </div>
           </div>
         </div>
