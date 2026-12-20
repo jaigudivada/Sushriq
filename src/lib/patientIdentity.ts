@@ -42,7 +42,13 @@ export function formatIndianPhone(phone10: string): string {
 export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 export function sanitizeMobile10(raw: string): string {
-  return String(raw || '').replace(/\D/g, '').slice(0, 10);
+  const s = String(raw || '').trim();
+  const withoutPlus91 = s.startsWith('+91') ? s.slice(3) : s;
+  const digits = withoutPlus91.replace(/\D/g, '');
+  if (digits.length === 12 && digits.startsWith('91')) {
+    return digits.slice(2);
+  }
+  return digits.slice(0, 10);
 }
 
 export function isValidMobile10(raw: string): boolean {

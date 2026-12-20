@@ -8,7 +8,7 @@ import { Dialog } from '../../components/ui/Dialog';
 import { Input } from '../../components/ui/Input';
 import GlideSelect from '../../components/ui/GlideSelect';
 import { LocationPinMap } from '../../components/ambulance/LocationPinMap';
-import { sanitizeMobile10 } from '../../lib/patientIdentity';
+import { isValidMobile10, sanitizeMobile10 } from '../../lib/patientIdentity';
 import {
   findNearbyHospitals,
   haversineKm,
@@ -80,7 +80,7 @@ export default function AmbulanceServicesPage() {
   const [bookingModalOpen, setBookingModalOpen] = useState(false);
   const [selectedUnit, setSelectedUnit] = useState<AmbulanceUnit | null>(null);
   const [pickupAddress, setPickupAddress] = useState('');
-  const [contactPhone, setContactPhone] = useState(user?.phone || patient?.phone || '');
+  const [contactPhone, setContactPhone] = useState(sanitizeMobile10(user?.phone || patient?.phone || ''));
   const [patientCondition, setPatientCondition] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -302,7 +302,7 @@ export default function AmbulanceServicesPage() {
     }
     setSelectedUnit(unit);
     setPickupAddress(detectedAddress || '');
-    setContactPhone(user.phone || patient?.phone || '');
+    setContactPhone(sanitizeMobile10(user.phone || patient?.phone || ''));
     setPatientCondition('');
     setBookingModalOpen(true);
   };
@@ -312,6 +312,10 @@ export default function AmbulanceServicesPage() {
     if (!selectedUnit || !user) return;
     if (!pickupAddress.trim() || !contactPhone.trim()) {
       alert('Please enter your exact pickup address and contact mobile number.');
+      return;
+    }
+    if (!isValidMobile10(contactPhone)) {
+      alert('Please enter a valid 10-digit contact mobile number (digits only).');
       return;
     }
 

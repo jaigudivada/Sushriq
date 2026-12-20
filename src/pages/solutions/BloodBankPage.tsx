@@ -9,7 +9,7 @@ import { Dialog } from '../../components/ui/Dialog';
 import { Input } from '../../components/ui/Input';
 import GlideSelect from '../../components/ui/GlideSelect';
 import { LocationPinMap } from '../../components/ambulance/LocationPinMap';
-import { sanitizeMobile10 } from '../../lib/patientIdentity';
+import { isValidMobile10, sanitizeMobile10 } from '../../lib/patientIdentity';
 import {
   findNearbyBloodBanks,
   reverseGeocode,
@@ -88,7 +88,7 @@ export default function BloodBankPage() {
   const [donorBloodGroup, setDonorBloodGroup] = useState<BloodGroup>(
     (patient?.bloodGroup as BloodGroup) || 'O+'
   );
-  const [donorPhone, setDonorPhone] = useState<string>(user?.phone || patient?.phone || '');
+  const [donorPhone, setDonorPhone] = useState<string>(sanitizeMobile10(user?.phone || patient?.phone || ''));
   const [donorAvailable, setDonorAvailable] = useState<boolean>(true);
   const [savingDonor, setSavingDonor] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
@@ -114,7 +114,7 @@ export default function BloodBankPage() {
         if (myDonor) {
           if (myDonor.city) setDonorCity(myDonor.city);
           setDonorBloodGroup(myDonor.bloodGroup);
-          setDonorPhone(myDonor.phone);
+          setDonorPhone(sanitizeMobile10(myDonor.phone));
           setDonorAvailable(myDonor.isAvailable);
         }
       }
@@ -326,8 +326,8 @@ export default function BloodBankPage() {
       alert('Please sign in to register or update your blood donor availability.');
       return;
     }
-    if (!donorPhone.trim()) {
-      alert('Please enter a contact phone number for donor coordination.');
+    if (!isValidMobile10(donorPhone)) {
+      alert('Please enter a valid 10-digit contact mobile number (digits only).');
       return;
     }
 
