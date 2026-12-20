@@ -715,6 +715,15 @@ class LocalStorageDatabase {
     }
   }
 
+  public updateQueueOpNumber(id: string, opNumber: string) {
+    const queue = this.getQueue();
+    const entry = queue.find((q) => q.id === id);
+    if (entry) {
+      entry.opNumber = opNumber;
+      this.setItem('queue', queue);
+    }
+  }
+
   // Records
   public getRecords(patientId?: string): LocalRecord[] {
     const all = this.getItem<LocalRecord[]>('records', DEFAULT_RECORDS);

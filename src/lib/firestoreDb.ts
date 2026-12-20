@@ -18,6 +18,7 @@ import {
   normalizePhone10,
   isAbhaLike,
   generateUniqueAbha,
+  generateUniqueOpNumber,
 } from './patientIdentity';
 import { signInAnonymously } from 'firebase/auth';
 import { firestoreDb, firebaseAuth } from './firebaseAuth';
@@ -539,14 +540,43 @@ export const cloudDb = {
 
   // Queue
   async getQueue(): Promise<LocalQueueEntry[]> {
-    if (!hasFirebaseAuth()) return localDb.getQueue();
+    const repairDuplicateOpNumbers = (list: LocalQueueEntry[], syncFirestore: boolean): LocalQueueEntry[] => {
+      // Process oldest-first so the earliest visit keeps its original OP number
+      const chronological = [...list].sort((a, b) =>
+        (a.registeredAt || a.checkedInAt || '').localeCompare(b.registeredAt || b.checkedInAt || '')
+      );
+      const seen = new Set<string>();
+      const allUsed = new Set<string>(
+        chronological.map((q) => (q.opNumber || '').trim().toUpperCase()).filter(Boolean)
+      );
+
+      for (const entry of chronological) {
+        const current = (entry.opNumber || '').trim().toUpperCase();
+        if (!current || seen.has(current)) {
+          const newOp = generateUniqueOpNumber(allUsed);
+          allUsed.add(newOp.toUpperCase());
+          seen.add(newOp.toUpperCase());
+          entry.opNumber = newOp;
+          localDb.updateQueueOpNumber(entry.id, newOp);
+          if (syncFirestore && hasFirebaseAuth()) {
+            updateDoc(doc(firestoreDb, 'queue', sanitizeId(entry.id)), { opNumber: newOp }).catch(() => {});
+          }
+        } else {
+          seen.add(current);
+        }
+      }
+
+      return chronological.sort((a, b) => (b.registeredAt || '').localeCompare(a.registeredAt || ''));
+    };
+
+    if (!hasFirebaseAuth()) return repairDuplicateOpNumbers(localDb.getQueue(), false);
     try {
       await ensureSeeded();
       const snap = await getDocs(collection(firestoreDb, 'queue'));
       const list = snap.docs.map((d) => d.data() as LocalQueueEntry);
-      return list.sort((a, b) => (b.registeredAt || '').localeCompare(a.registeredAt || ''));
+      return repairDuplicateOpNumbers(list, true);
     } catch {
-      return localDb.getQueue();
+      return repairDuplicateOpNumbers(localDb.getQueue(), false);
     }
   },
 
