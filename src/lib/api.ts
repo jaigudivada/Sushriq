@@ -975,7 +975,7 @@ export const patientApi = {
       patient: normalizePatient(pat),
       allergies: pat.allergies,
       activeMedications: prescriptions.flatMap((p) => p.medications),
-      records,
+      records: enrichRecordsWithPrescriptions(records, prescriptions),
     };
   },
 };
@@ -1052,9 +1052,55 @@ export const queueApi = {
 // -------------------------------------------------------------
 // RECORDS API (Cloud Firestore + Cloudinary)
 // -------------------------------------------------------------
+function enrichRecordsWithPrescriptions(records: any[], prescriptions: any[]) {
+  if (!prescriptions || prescriptions.length === 0) {
+    return records;
+  }
+
+  const rxByNumber = new Map<string, any>();
+  for (const rx of prescriptions) {
+    if (rx?.rxNumber) {
+      rxByNumber.set(rx.rxNumber, rx);
+    }
+  }
+
+  return records.map((rec: any) => {
+    const v = rec?.vitals || {};
+    const titleMatch = typeof rec?.title === 'string' ? rec.title.match(/\b(RX-\d{4}-\d+)\b/i) : null;
+    const rxNum = v.rxNumber || (titleMatch ? titleMatch[1] : undefined);
+    const matchedRx = rxNum ? rxByNumber.get(rxNum) : undefined;
+    if (!matchedRx) return rec;
+
+    const mergedVitals: Record<string, any> = {
+      ...v,
+      rxNumber: v.rxNumber || matchedRx.rxNumber,
+      diagnosis: v.diagnosis || matchedRx.diagnosis,
+      medications: Array.isArray(v.medications) && v.medications.length > 0 ? v.medications : matchedRx.medications,
+      medicationsCount:
+        v.medicationsCount || (Array.isArray(matchedRx.medications) ? matchedRx.medications.length : undefined),
+      medicationsSummary:
+        v.medicationsSummary ||
+        (Array.isArray(matchedRx.medications)
+          ? matchedRx.medications
+              .map((m: any) => [m.name, m.dosage, m.frequency, m.duration].filter(Boolean).join(' '))
+              .join(', ')
+          : undefined),
+      ...(v.advice || matchedRx.advice ? { advice: v.advice || matchedRx.advice } : {}),
+      ...(v.followUpDate || matchedRx.followUpDate ? { followUpDate: v.followUpDate || matchedRx.followUpDate } : {}),
+    };
+
+    return { ...rec, vitals: mergedVitals };
+  });
+}
+
 export const recordsApi = {
   async getPatientRecords(patientId: string) {
-    return cloudDb.getRecords(patientId);
+    const [records, prescriptions] = await Promise.all([
+      cloudDb.getRecords(patientId),
+      cloudDb.getPrescriptions(patientId).catch(() => []),
+    ]);
+
+    return enrichRecordsWithPrescriptions(records, prescriptions);
   },
 
   async uploadRecord(formData: FormData) {
@@ -1400,6 +1446,18 @@ export const consultationApi = {
     await cloudDb.addPrescription(rx);
 
     // Also save directly into the patient's medical history (records collection)
+    const rxVitals: Record<string, any> = {
+      rxNumber,
+      diagnosis: data.diagnosis,
+      medications: data.medications,
+      medicationsCount: data.medications.length,
+      medicationsSummary: data.medications
+        .map((m) => [m.name, m.dosage, m.frequency, m.duration].filter(Boolean).join(' '))
+        .join(', '),
+      ...(data.advice ? { advice: data.advice } : {}),
+      ...(data.followUpDate ? { followUpDate: data.followUpDate } : {}),
+    };
+
     await cloudDb.addRecord({
       id: `rec-rx-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       patientId,
@@ -1407,11 +1465,7 @@ export const consultationApi = {
       title: `e-Prescription (${rxNumber}): ${data.diagnosis}`,
       hospitalName: 'Sushriq Virtual Tele-Clinic',
       doctorName,
-      vitals: {
-        rxNumber,
-        medicationsCount: data.medications.length,
-        medicationsSummary: data.medications.map((m) => `${m.name} ${m.dosage}`).join(', '),
-      },
+      vitals: rxVitals,
       createdAt: now,
     });
 
@@ -1434,6 +1488,8 @@ export const consultationApi = {
         rxNumber,
         diagnosis: data.diagnosis,
         medications: data.medications,
+        ...(data.advice ? { advice: data.advice } : {}),
+        ...(data.followUpDate ? { followUpDate: data.followUpDate } : {}),
       },
     });
 

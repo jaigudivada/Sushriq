@@ -327,7 +327,17 @@ consultationRouter.post('/:id/prescription', requireAuth, validateBody(prescript
     title: `Tele-consultation e-Rx (${rxNumber}): ${req.body.diagnosis}`,
     hospital_name: consultation.doctor_hospital || 'Sushriq Virtual Tele-Clinic',
     doctor_name: consultation.doctor_name,
-    vitals: null,
+    vitals: JSON.stringify({
+      rxNumber,
+      diagnosis: req.body.diagnosis.trim(),
+      medications: req.body.medications,
+      medicationsCount: req.body.medications.length,
+      medicationsSummary: req.body.medications
+        .map((m: any) => [m.name, m.dosage, m.frequency, m.duration].filter(Boolean).join(' '))
+        .join(', '),
+      ...(req.body.advice ? { advice: req.body.advice } : {}),
+      ...(req.body.followUpDate ? { followUpDate: req.body.followUpDate } : {}),
+    }),
     file_path: null,
     file_name: null,
     created_by: consultation.doctor_id,

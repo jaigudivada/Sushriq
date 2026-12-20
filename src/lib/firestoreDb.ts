@@ -1213,7 +1213,9 @@ export const cloudDb = {
     prescription?: {
       rxNumber: string;
       diagnosis: string;
-      medications: Array<{ name: string; dosage: string; frequency: string; duration: string }>;
+      medications: Array<{ name: string; dosage: string; frequency: string; duration: string; instructions?: string }>;
+      advice?: string;
+      followUpDate?: string;
     } | null;
   }): Promise<void> {
     const localKey = 'sushriq_call_history_v1';

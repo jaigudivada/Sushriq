@@ -1,6 +1,7 @@
 import React from 'react';
 import { Dialog } from '../ui/Dialog';
 import { EmbeddedDocumentViewer } from './EmbeddedDocumentViewer';
+import { PrescriptionRecordDetails, hasPrescriptionDetails } from './PrescriptionRecordDetails';
 
 export interface RecordDetailPanelProps {
   record: any | null;
@@ -52,13 +53,8 @@ export const RecordDetailPanel: React.FC<RecordDetailPanelProps> = ({ record, on
           </div>
         )}
 
-        {v.medicationsSummary && (
-          <div className="p-3 bg-blue-50/70 rounded-lg border border-blue-200 text-xs text-[#0F172A] space-y-1">
-            <div className="font-semibold text-blue-900">
-              Prescribed Medications {v.rxNumber ? `(${v.rxNumber})` : ''}
-            </div>
-            <p className="text-blue-950">{v.medicationsSummary}</p>
-          </div>
+        {hasPrescriptionDetails(record) && (
+          <PrescriptionRecordDetails record={record} />
         )}
 
         <EmbeddedDocumentViewer

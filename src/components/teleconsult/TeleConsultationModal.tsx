@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { EmbeddedDocumentViewer } from '../patient/EmbeddedDocumentViewer';
+import { PrescriptionRecordDetails, hasPrescriptionDetails } from '../patient/PrescriptionRecordDetails';
 import { consultationApi, patientApi } from '../../lib/api';
 import { cloudDb } from '../../lib/firestoreDb';
 import { useAuth } from '../../context/AuthContext';
@@ -1635,39 +1636,48 @@ export const TeleConsultationModal: React.FC<TeleConsultationModalProps> = ({
                                 {rec.createdAt ? ` · ${new Date(rec.createdAt).toLocaleDateString()}` : ''}
                               </div>
 
-                              {rec.vitals &&
-                                (rec.vitals.bloodPressure ||
-                                  rec.vitals.bp ||
-                                  rec.vitals.heartRate ||
-                                  rec.vitals.pulse ||
-                                  rec.vitals.temperature ||
-                                  rec.vitals.temp ||
-                                  rec.vitals.spo2 ||
-                                  rec.vitals.weight ||
-                                  rec.vitals.hba1c ||
-                                  rec.vitals.medicationsSummary) && (
-                                  <div className="p-2 rounded bg-[#F8FAFC] border border-[#E8ECF3] text-[11px] text-[#1E293B] space-y-0.5">
-                                    <div className="flex flex-wrap gap-x-3 gap-y-0.5">
-                                      {(rec.vitals.bloodPressure || rec.vitals.bp) && (
-                                        <span>BP: {rec.vitals.bloodPressure || rec.vitals.bp}</span>
-                                      )}
-                                      {(rec.vitals.heartRate || rec.vitals.pulse) && (
-                                        <span>Pulse: {rec.vitals.heartRate || rec.vitals.pulse} bpm</span>
-                                      )}
-                                      {(rec.vitals.temperature || rec.vitals.temp) && (
-                                        <span>Temp: {rec.vitals.temperature || rec.vitals.temp}°F</span>
-                                      )}
-                                      {rec.vitals.spo2 && <span>SpO2: {rec.vitals.spo2}%</span>}
-                                      {rec.vitals.weight && <span>Wt: {rec.vitals.weight} kg</span>}
-                                      {rec.vitals.hba1c && <span>HbA1c: {rec.vitals.hba1c}</span>}
-                                    </div>
-                                    {rec.vitals.medicationsSummary && (
-                                      <div className="text-[#0F172A] pt-0.5">
-                                        <span className="font-semibold">Meds:</span> {rec.vitals.medicationsSummary}
+                              {(hasPrescriptionDetails(rec) ||
+                                (rec.vitals &&
+                                  (rec.vitals.bloodPressure ||
+                                    rec.vitals.bp ||
+                                    rec.vitals.heartRate ||
+                                    rec.vitals.pulse ||
+                                    rec.vitals.temperature ||
+                                    rec.vitals.temp ||
+                                    rec.vitals.spo2 ||
+                                    rec.vitals.weight ||
+                                    rec.vitals.hba1c))) && (
+                                <div className="p-2 rounded bg-[#F8FAFC] border border-[#E8ECF3] text-[11px] text-[#1E293B] space-y-1.5">
+                                  {rec.vitals &&
+                                    (rec.vitals.bloodPressure ||
+                                      rec.vitals.bp ||
+                                      rec.vitals.heartRate ||
+                                      rec.vitals.pulse ||
+                                      rec.vitals.temperature ||
+                                      rec.vitals.temp ||
+                                      rec.vitals.spo2 ||
+                                      rec.vitals.weight ||
+                                      rec.vitals.hba1c) && (
+                                      <div className="flex flex-wrap gap-x-3 gap-y-0.5">
+                                        {(rec.vitals.bloodPressure || rec.vitals.bp) && (
+                                          <span>BP: {rec.vitals.bloodPressure || rec.vitals.bp}</span>
+                                        )}
+                                        {(rec.vitals.heartRate || rec.vitals.pulse) && (
+                                          <span>Pulse: {rec.vitals.heartRate || rec.vitals.pulse} bpm</span>
+                                        )}
+                                        {(rec.vitals.temperature || rec.vitals.temp) && (
+                                          <span>Temp: {rec.vitals.temperature || rec.vitals.temp}°F</span>
+                                        )}
+                                        {rec.vitals.spo2 && <span>SpO2: {rec.vitals.spo2}%</span>}
+                                        {rec.vitals.weight && <span>Wt: {rec.vitals.weight} kg</span>}
+                                        {rec.vitals.hba1c && <span>HbA1c: {rec.vitals.hba1c}</span>}
                                       </div>
                                     )}
-                                  </div>
-                                )}
+                                  {hasPrescriptionDetails(rec) && (
+                                    <PrescriptionRecordDetails record={rec} compact />
+                                  )}
+                                </div>
+                              )}
                             </div>
                           ))}
                         </div>
