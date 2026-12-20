@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -13,6 +13,9 @@ import {
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/Card';
 import { Button } from '../ui/Button';
+import { ReadAloudButton } from '../ui/ReadAloudButton';
+import { useTranslation } from 'react-i18next';
+import { announceAlert } from '../../lib/tts';
 import { Input } from '../ui/Input';
 import { Dialog } from '../ui/Dialog';
 import { Select } from '../ui/Select';
@@ -45,10 +48,25 @@ export const BillAuditorSection: React.FC<BillAuditorSectionProps> = ({
   roomTypeName = 'Standard Shared / Twin Sharing',
   selectedRoom = null,
 }) => {
+  const { i18n } = useTranslation();
   const [stage, setStage] = useState<'idle' | 'extracting' | 'auditing' | 'done'>('idle');
   const [error, setError] = useState<string | null>(null);
   const [bill, setBill] = useState<ExtractedBillPayload | null>(null);
   const [audit, setAudit] = useState<EnrichedBillAuditResult | null>(null);
+
+  useEffect(() => {
+    if (stage === 'done' && audit) {
+      const lang = i18n.resolvedLanguage || i18n.language || 'en';
+      const summary = `${audit.hospitalName}. ${
+        audit.statedTotal ? `Total ${audit.statedTotal} rupees.` : ''
+      } ${
+        audit.warnings?.length
+          ? `${audit.warnings.length} warnings found.`
+          : 'No math warnings found.'
+      }`;
+      announceAlert(summary, lang);
+    }
+  }, [stage, audit, i18n.resolvedLanguage, i18n.language]);
   const [showEditor, setShowEditor] = useState(false);
   const [showPrintModal, setShowPrintModal] = useState(false);
   const [showDisputeModal, setShowDisputeModal] = useState(false);
@@ -393,7 +411,7 @@ export const BillAuditorSection: React.FC<BillAuditorSectionProps> = ({
                     {audit.gstin ? ` · GSTIN: ${audit.gstin}` : ''}
                   </div>
                 </div>
-                <div className="flex flex-wrap gap-x-3 gap-y-0.5 font-mono text-[#334155]">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[#334155]">
                   {audit.cgst ? <span>CGST ₹{audit.cgst.toFixed(2)}</span> : null}
                   {audit.sgst ? <span>SGST ₹{audit.sgst.toFixed(2)}</span> : null}
                   {audit.igst ? <span>IGST ₹{audit.igst.toFixed(2)}</span> : null}
@@ -404,6 +422,16 @@ export const BillAuditorSection: React.FC<BillAuditorSectionProps> = ({
                       Total ₹{audit.statedTotal.toLocaleString('en-IN')}
                     </span>
                   ) : null}
+                  <ReadAloudButton
+                    compact
+                    text={`${audit.hospitalName}. ${
+                      audit.statedTotal ? `Total ${audit.statedTotal} rupees.` : ''
+                    } ${
+                      audit.warnings?.length
+                        ? `${audit.warnings.length} warnings found.`
+                        : 'No math warnings found.'
+                    }`}
+                  />
                 </div>
               </div>
 

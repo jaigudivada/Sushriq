@@ -11,6 +11,7 @@ import { TeleConsultationModal } from '../../components/teleconsult/TeleConsulta
 import { doctorApi, consultationApi, createWebSocket } from '../../lib/api';
 import { cloudDb } from '../../lib/firestoreDb';
 import { useAuth } from '../../context/AuthContext';
+import { announceAlert } from '../../lib/tts';
 import { Shield, Clock, PhoneOff } from 'lucide-react';
 
 interface DoctorDirectoryItem {
@@ -55,7 +56,7 @@ const BASE_SPECIALTIES = [
 ];
 
 export default function TeleSpecialistPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { user } = useAuth();
   const [selectedCity, setSelectedCity] = useState('All cities');
   const [selectedSpecialty, setSelectedSpecialty] = useState('All specialties');
@@ -192,6 +193,10 @@ export default function TeleSpecialistPage() {
       setConsentDialogOpen(false);
       if (consultation.status === 'in_queue') {
         setBusyQueueConsultation(consultation);
+        announceAlert(
+          `${consultation.doctorName || selectedDoctorForCall.name} is currently busy with another patient. You can wait in the queue or disconnect the call.`,
+          i18n.resolvedLanguage || i18n.language || 'en'
+        );
         return;
       }
       const isMobile =

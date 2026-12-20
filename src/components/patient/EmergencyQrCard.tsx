@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import QRCode from 'qrcode';
 import { Card, CardContent } from '../ui/Card';
 import { Button } from '../ui/Button';
@@ -21,6 +22,7 @@ export const EmergencyQrCard: React.FC<EmergencyQrCardProps> = ({
   user,
   compact = false,
 }) => {
+  const { t } = useTranslation();
   const [card, setCard] = useState<EmergencyCardData | null>(null);
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
   const [qrUrl, setQrUrl] = useState<string>('');
@@ -98,10 +100,10 @@ export const EmergencyQrCard: React.FC<EmergencyQrCardProps> = ({
           <div className="space-y-0.5">
             <h2 className="text-[14px] font-semibold text-[#0F172A] flex items-center gap-2">
               <QrCode className="w-4 h-4 text-red-600 shrink-0" />
-              <span>Emergency Access QR Card</span>
+              <span>{t('emergency.qrCardTitle')}</span>
             </h2>
             <p className="text-[12px] text-[#334155]">
-              Scan without login to view critical allergies, blood group, and emergency contact. Auto-synced on every sign-in.
+              {t('emergency.qrCardDesc')}
             </p>
           </div>
           {card?.bloodGroup && (
@@ -170,7 +172,7 @@ export const EmergencyQrCard: React.FC<EmergencyQrCardProps> = ({
                 onClick={handleDownload}
               >
                 <Download className="w-3.5 h-3.5 mr-1.5" />
-                Download QR
+                {t('emergency.downloadQr')}
               </Button>
               {qrUrl && (
                 <a
@@ -180,7 +182,7 @@ export const EmergencyQrCard: React.FC<EmergencyQrCardProps> = ({
                   className="inline-flex items-center justify-center px-3 py-1.5 rounded-lg border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-[#0F172A] text-[12px] font-medium no-underline transition-colors"
                 >
                   <ExternalLink className="w-3.5 h-3.5 mr-1.5" />
-                  Preview public card
+                  {t('emergency.previewCard')}
                 </a>
               )}
             </div>

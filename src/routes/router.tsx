@@ -26,6 +26,7 @@ import AmbulanceProviderDashboard from '../pages/ambulance/AmbulanceProviderDash
 import { RequireAuth } from '../components/auth/RequireAuth';
 import { useAuth } from '../context/AuthContext';
 import { SushriqAssistant } from '../components/assistant/SushriqAssistant';
+import { OnboardingModal } from '../components/onboarding/OnboardingModal';
 import { PreloaderProvider } from '../components/layout/Preloader';
 
 function ScrollToTop() {
@@ -231,6 +232,7 @@ export default function AppRoutes() {
     </Routes>
       </div>
     <SushriqAssistant />
+    <OnboardingModal />
     </PreloaderProvider>
   );
 }

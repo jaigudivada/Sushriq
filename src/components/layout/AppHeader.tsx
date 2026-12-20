@@ -2,9 +2,12 @@ import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
-import { ArrowRight, Menu, X } from 'lucide-react';
+import { ArrowRight, Menu, X, HelpCircle } from 'lucide-react';
 import { SushriqLogoAnimated } from '../ui/SushriqLogoAnimated';
 import { LanguageSwitcher } from '../ui/LanguageSwitcher';
+import { ReadPageButton } from '../ui/ReadPageButton';
+import { HeaderToolsMenu } from '../ui/HeaderToolsMenu';
+import { openOnboardingTour } from '../onboarding/OnboardingModal';
 
 export interface AppHeaderProps {
   roleName?: string;
@@ -99,7 +102,7 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
             if (isHome) e.preventDefault();
           }}
           className="flex items-center no-underline shrink-0"
-          aria-label="Sushriq Home"
+          aria-label={t('nav.homeAria')}
         >
           <SushriqLogoAnimated
             autoPlay={false}
@@ -127,7 +130,8 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
           ))}
         </nav>
 
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
+          <HeaderToolsMenu />
           <LanguageSwitcher compact />
           {isAuthenticated && user ? (
             <div className="flex items-center gap-2.5">
@@ -169,7 +173,7 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
             if (isHome) e.preventDefault();
           }}
           className="flex items-center no-underline shrink-0"
-          aria-label="Sushriq Home"
+          aria-label={t('nav.homeAria')}
         >
           <SushriqLogoAnimated
             autoPlay={false}
@@ -189,7 +193,7 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
             type="button"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
             aria-expanded={mobileMenuOpen}
-            aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-label={mobileMenuOpen ? t('nav.closeMenuAria') : t('nav.openMenuAria')}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0F172A] text-white text-[12px] font-medium cursor-pointer border-0 shrink-0"
           >
             {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
@@ -223,10 +227,23 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
                 ))}
               </nav>
 
-              <div className="border-t border-[#E5E7EB] pt-2.5 px-1">
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B] mb-1.5 px-2">
-                  Language
-                </div>
+              <div className="border-t border-[#E5E7EB] pt-2.5 px-1 space-y-2.5">
+                <ReadPageButton fullWidth />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    openOnboardingTour();
+                  }}
+                  className="w-full py-2 px-3 rounded-lg bg-[#F8FAFC] hover:bg-[#F1F5F9] text-[#0F172A] border border-[#E5E7EB] text-[13px] font-medium cursor-pointer flex items-center justify-center gap-1.5"
+                >
+                  <HelpCircle className="w-4 h-4 text-[#2563EB]" />
+                  <span>{t('nav.guide')}</span>
+                </button>
+                <div>
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B] mb-1.5 px-2">
+                    {t('nav.language')}
+                  </div>
                 <div className="grid grid-cols-3 gap-1.5">
                   {[
                     { code: 'en', label: 'English' },
@@ -249,6 +266,7 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
                       {lang.label}
                     </button>
                   ))}
+                </div>
                 </div>
               </div>
 

@@ -19,6 +19,8 @@ import {
 } from '../../lib/locationSearch';
 import { useAuth } from '../../context/AuthContext';
 import { cloudDb } from '../../lib/firestoreDb';
+import { announceAlert } from '../../lib/tts';
+import { ReadAloudButton } from '../../components/ui/ReadAloudButton';
 import {
   BLOOD_GROUPS,
   INITIAL_BLOOD_BANKS,
@@ -42,7 +44,7 @@ import {
 } from 'lucide-react';
 
 export default function BloodBankPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { user, patient, isAuthenticated } = useAuth();
   const [activeTab, setActiveTab] = useState<'request' | 'donate'>('request');
 
@@ -89,6 +91,12 @@ export default function BloodBankPage() {
   const [donorAvailable, setDonorAvailable] = useState<boolean>(true);
   const [savingDonor, setSavingDonor] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (toastMsg) {
+      announceAlert(toastMsg, i18n.resolvedLanguage || i18n.language || 'en');
+    }
+  }, [toastMsg, i18n.resolvedLanguage, i18n.language]);
 
   const loadBloodBankData = async () => {
     setLoading(true);
@@ -378,13 +386,16 @@ export default function BloodBankPage() {
               <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
               <span>{toastMsg}</span>
             </div>
-            <button
-              type="button"
-              onClick={() => setToastMsg(null)}
-              className="text-[12px] text-emerald-800 font-medium bg-transparent border-0 cursor-pointer"
-            >
-              {t('common.close')}
-            </button>
+            <div className="flex items-center gap-2 shrink-0">
+              <ReadAloudButton compact text={toastMsg} />
+              <button
+                type="button"
+                onClick={() => setToastMsg(null)}
+                className="text-[12px] text-emerald-800 font-medium bg-transparent border-0 cursor-pointer"
+              >
+                {t('common.close')}
+              </button>
+            </div>
           </div>
         )}
 

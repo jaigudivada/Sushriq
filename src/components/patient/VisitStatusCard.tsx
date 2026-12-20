@@ -1,6 +1,7 @@
 import React from 'react';
 import { Card, CardContent } from '../ui/Card';
 import { Badge } from '../ui/Badge';
+import { ReadAloudButton } from '../ui/ReadAloudButton';
 import { Clock, Building2, Stethoscope, CheckCircle2 } from 'lucide-react';
 
 interface VisitStatusCardProps {
@@ -53,11 +54,17 @@ export const VisitStatusCard: React.FC<VisitStatusCardProps> = ({ session }) => 
     <Card className="bg-white border-[#E8ECF3] text-left">
       <CardContent className="p-5 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#E8ECF3] pb-3">
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
             <span className="font-mono text-lg font-bold text-[#2563EB]">{session.op_number || session.opNumber}</span>
             {getStatusBadge(session.status)}
           </div>
-          <span className="text-xs text-[#1E293B]">Live OPD Token</span>
+          <div className="flex items-center gap-2">
+            <ReadAloudButton
+              compact
+              text={`OP ${session.op_number || session.opNumber}. ${session.status}. ${session.hospital_name || session.hospitalName || ''}. ${session.doctor_name || session.doctorName || ''}`}
+            />
+            <span className="text-xs text-[#1E293B]">Live OPD Token</span>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-[#1E293B]">

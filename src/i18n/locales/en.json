@@ -40,7 +40,12 @@
     "myProfile": "My profile",
     "signIn": "Sign in",
     "signOut": "Sign out",
-    "menu": "Menu"
+    "menu": "Menu",
+    "guide": "Guide",
+    "language": "Language",
+    "homeAria": "Sushriq Home",
+    "openMenuAria": "Open navigation menu",
+    "closeMenuAria": "Close navigation menu"
   },
   "footer": {
     "tagline": "— Patient Health Records & Hospital Access Control.",
@@ -272,5 +277,54 @@
     "title": "Access Restricted (403)",
     "message": "Your current account role does not have permission to view this page.",
     "goHome": "Go to my dashboard"
+  },
+  "tts": {
+    "listen": "Listen",
+    "stop": "Stop",
+    "listenAria": "Read aloud in selected language",
+    "stopAria": "Stop reading aloud",
+    "readPage": "Read page",
+    "stopReading": "Stop reading",
+    "readPageAria": "Read entire page aloud in selected language"
+  },
+  "onboarding": {
+    "stepCount": "Step {{current}} of {{total}}",
+    "chooseLanguage": "Choose your language",
+    "skip": "Skip",
+    "back": "Back",
+    "next": "Next",
+    "done": "Get started",
+    "step1Title": "Your Health Passport & Emergency QR",
+    "step1Body": "Keep your reports, prescriptions, blood group, and allergies in one safe place. Your Emergency QR works without login.",
+    "step2Title": "Check Fair Hospital & Bill Prices",
+    "step2Body": "Compare procedure costs against government caps and upload a hospital bill to spot overcharges quickly.",
+    "step3Title": "Talk to Doctors on Live Video",
+    "step3Body": "Connect with verified specialists from your town and get digital prescriptions saved right to your records.",
+    "step4Title": "Save on Generic Medicines",
+    "step4Body": "Search medicines or upload a prescription to find lower-cost Jan Aushadhi generic equivalents with exact salt match.",
+    "step5Title": "Emergency Blood Bank & Ambulance",
+    "step5Body": "Find nearby blood banks, request emergency donors, and book local or inter-city ambulances anytime."
+  },
+  "emergency": {
+    "banner": "Emergency Medical Access · No Login",
+    "loading": "Loading emergency card...",
+    "notFound": "Card Not Found",
+    "notFoundDesc": "This QR code may be outdated or invalid. Ask the patient to open their Sushriq profile to display an updated QR code.",
+    "retrieving": "Retrieving critical patient information...",
+    "goHome": "Go to Sushriq",
+    "blood": "Blood",
+    "allergiesTitle": "Known Allergies",
+    "noAllergies": "No known allergies reported.",
+    "conditionsTitle": "Chronic Conditions",
+    "implantsTitle": "Implanted Devices",
+    "contactTitle": "Emergency Contact",
+    "call": "Call",
+    "lastUpdated": "Last updated",
+    "scanLogged": "Scan logged",
+    "qrButton": "Emergency QR",
+    "qrCardTitle": "Emergency Access QR Card",
+    "qrCardDesc": "Scan without login to view critical allergies, blood group, and emergency contact. Auto-synced on every sign-in.",
+    "downloadQr": "Download QR",
+    "previewCard": "Preview public card"
   }
 }

@@ -6,7 +6,9 @@ import { VisitStatusCard } from '../../components/patient/VisitStatusCard';
 import { PhoneUpdateForm } from '../../components/patient/PhoneUpdateForm';
 import { PatientUploadModal } from '../../components/patient/PatientUploadModal';
 import { RecordDetailPanel } from '../../components/patient/RecordDetailPanel';
+import { PrescriptionRecordDetails, hasPrescriptionDetails } from '../../components/patient/PrescriptionRecordDetails';
 import { EmergencyQrCard } from '../../components/patient/EmergencyQrCard';
+import { ReadAloudButton } from '../../components/ui/ReadAloudButton';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Dialog } from '../../components/ui/Dialog';
@@ -172,6 +174,14 @@ export default function PatientDashboard() {
             >
               {t('patient.updatePhone')}
             </Button>
+            <ReadAloudButton
+              compact
+              text={`${patient.name}. ${t('patient.bloodGroup')} ${patient.bloodGroup || patient.blood_group}. ${
+                allergies.length > 0
+                  ? `${t('patient.allergies')}: ${allergies.map((a: any) => (typeof a === 'string' ? a : a.allergen)).join(', ')}`
+                  : t('emergency.noAllergies')
+              }`}
+            />
             <Button
               variant="outline"
               size="sm"
@@ -179,7 +189,7 @@ export default function PatientDashboard() {
               className="text-[13px] text-red-700 border-red-200 hover:bg-red-50"
             >
               <QrCode className="w-3.5 h-3.5 mr-1.5" />
-              Emergency QR
+              {t('emergency.qrButton')}
             </Button>
             <Button
               variant="outline"
@@ -361,39 +371,48 @@ export default function PatientDashboard() {
                     <span>{rec.createdAt ? formatDate(rec.createdAt, i18n.language) : ''}</span>
                   </div>
 
-                  {rec.vitals &&
-                    (rec.vitals.bloodPressure ||
-                      rec.vitals.bp ||
-                      rec.vitals.heartRate ||
-                      rec.vitals.pulse ||
-                      rec.vitals.temperature ||
-                      rec.vitals.temp ||
-                      rec.vitals.spo2 ||
-                      rec.vitals.weight ||
-                      rec.vitals.medicationsSummary ||
-                      rec.vitals.hba1c) && (
-                      <div className="p-2.5 bg-[#F8FAFC] rounded-lg border border-[#E8ECF3] text-12 text-[#1E293B] space-y-1">
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                          {(rec.vitals.bloodPressure || rec.vitals.bp) && (
-                            <div>BP: {rec.vitals.bloodPressure || rec.vitals.bp}</div>
-                          )}
-                          {(rec.vitals.heartRate || rec.vitals.pulse) && (
-                            <div>Pulse: {rec.vitals.heartRate || rec.vitals.pulse} bpm</div>
-                          )}
-                          {(rec.vitals.temperature || rec.vitals.temp) && (
-                            <div>Temp: {rec.vitals.temperature || rec.vitals.temp}°F</div>
-                          )}
-                          {rec.vitals.spo2 && <div>SpO2: {rec.vitals.spo2}%</div>}
-                          {rec.vitals.weight && <div>Weight: {rec.vitals.weight} kg</div>}
-                          {rec.vitals.hba1c && <div>HbA1c: {rec.vitals.hba1c}</div>}
-                        </div>
-                        {rec.vitals.medicationsSummary && (
-                          <div className="text-[11.5px] text-[#0F172A] pt-1 border-t border-[#E8ECF3]">
-                            <span className="font-semibold">Medications:</span> {rec.vitals.medicationsSummary}
+                  {(hasPrescriptionDetails(rec) ||
+                    (rec.vitals &&
+                      (rec.vitals.bloodPressure ||
+                        rec.vitals.bp ||
+                        rec.vitals.heartRate ||
+                        rec.vitals.pulse ||
+                        rec.vitals.temperature ||
+                        rec.vitals.temp ||
+                        rec.vitals.spo2 ||
+                        rec.vitals.weight ||
+                        rec.vitals.hba1c))) && (
+                    <div className="p-2.5 bg-[#F8FAFC] rounded-lg border border-[#E8ECF3] text-12 text-[#1E293B] space-y-2">
+                      {rec.vitals &&
+                        (rec.vitals.bloodPressure ||
+                          rec.vitals.bp ||
+                          rec.vitals.heartRate ||
+                          rec.vitals.pulse ||
+                          rec.vitals.temperature ||
+                          rec.vitals.temp ||
+                          rec.vitals.spo2 ||
+                          rec.vitals.weight ||
+                          rec.vitals.hba1c) && (
+                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                            {(rec.vitals.bloodPressure || rec.vitals.bp) && (
+                              <div>BP: {rec.vitals.bloodPressure || rec.vitals.bp}</div>
+                            )}
+                            {(rec.vitals.heartRate || rec.vitals.pulse) && (
+                              <div>Pulse: {rec.vitals.heartRate || rec.vitals.pulse} bpm</div>
+                            )}
+                            {(rec.vitals.temperature || rec.vitals.temp) && (
+                              <div>Temp: {rec.vitals.temperature || rec.vitals.temp}°F</div>
+                            )}
+                            {rec.vitals.spo2 && <div>SpO2: {rec.vitals.spo2}%</div>}
+                            {rec.vitals.weight && <div>Weight: {rec.vitals.weight} kg</div>}
+                            {rec.vitals.hba1c && <div>HbA1c: {rec.vitals.hba1c}</div>}
                           </div>
                         )}
-                      </div>
-                    )}
+                      {hasPrescriptionDetails(rec) && (
+                        <PrescriptionRecordDetails record={rec} compact />
+                      )}
+                    </div>
+                  )}
                 </div>
               ))}
             </Card>
