@@ -7,6 +7,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { initDatabase, db } from './db.js';
 import { authMiddleware } from './middleware/auth.js';
+import { createRateLimiter } from './middleware/rateLimit.js';
 import { authRouter } from './routes/authRoutes.js';
 import { hospitalRouter } from './routes/hospitalRoutes.js';
 import { staffRouter } from './routes/staffRoutes.js';
@@ -59,6 +60,18 @@ app.use((req, res, next) => {
 const uploadsDir = path.join(__dirname, 'uploads');
 app.use('/api/uploads', express.static(uploadsDir));
 
+// Rate limiting for main endpoints (returns HTTP 429 when exceeded)
+const generalApiLimiter = createRateLimiter({ windowMs: 60_000, max: 240, message: 'Too many API requests. Please slow down.' });
+const authLimiter = createRateLimiter({ windowMs: 60_000, max: 60, message: 'Too many authentication attempts. Please try again shortly.' });
+const aiLimiter = createRateLimiter({ windowMs: 60_000, max: 30, message: 'Too many AI requests. Please wait a minute and retry.' });
+const emergencyLimiter = createRateLimiter({ windowMs: 60_000, max: 60, message: 'Too many emergency lookup requests. Please wait a moment.' });
+
+app.use('/api', generalApiLimiter);
+app.use('/api/auth', authLimiter);
+app.use('/api/ai', aiLimiter);
+app.use('/api/patients/emergency', emergencyLimiter);
+app.use('/api/patients/lookup', emergencyLimiter);
+
 // API Routes
 app.use('/api/auth', authRouter);
 app.use('/api/hospitals', hospitalRouter);
@@ -94,13 +107,16 @@ app.use('/api/*', (req, res) => {
   });
 });
 
-// Global Error Handler
+// Global Error Handler (never crashes the app or leaks stack traces in production)
 app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
-  console.error('[SERVER ERROR]:', err);
-  res.status(err.status || 500).json({
+  console.error('[SERVER ERROR]:', err?.code || err?.name || 'Error', err?.message || 'Unexpected error');
+  res.status(err?.status || 500).json({
     error: {
-      code: err.code || 'INTERNAL_SERVER_ERROR',
-      message: err.message || 'An unexpected internal server error occurred.',
+      code: err?.code || 'INTERNAL_SERVER_ERROR',
+      message:
+        process.env.NODE_ENV === 'production' && (!err?.status || err.status >= 500)
+          ? 'An unexpected internal server error occurred.'
+          : err?.message || 'An unexpected internal server error occurred.',
     },
   });
 });

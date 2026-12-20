@@ -184,5 +184,13 @@ service cloud.firestore {
         && isNonEmptyString(request.resource.data.bloodGroup);
       allow delete: if false;
     }
+
+    // Emergency QR Scan Logs: append-only public create so every scan is logged
+    match /emergency_scan_logs/{logId} {
+      allow read: if isSignedIn();
+      allow create: if isNonEmptyString(request.resource.data.token)
+        && isNonEmptyString(request.resource.data.scannedAt);
+      allow update, delete: if false;
+    }
   }
 }

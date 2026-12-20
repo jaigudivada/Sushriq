@@ -100,8 +100,10 @@ authRouter.post('/otp/request', validateBody(otpRequestSchema), (req, res) => {
   const otp = generateOtpCode();
   sessionRepo.saveOtp(cleanPhone, otp);
 
-  // Terminal logging & dev response per Phase 3 requirement
-  console.log(`\x1b[36m[SUSHRIQ DEV OTP]\x1b[0m Mobile: +91 ${cleanPhone} => Code: \x1b[32m\x1b[1m${otp}\x1b[0m (Valid for 5 mins)`);
+  // Terminal logging only outside production (never log OTPs in production)
+  if (process.env.NODE_ENV !== 'production') {
+    console.log(`\x1b[36m[SUSHRIQ DEV OTP]\x1b[0m Mobile: +91 ${cleanPhone} => Code: \x1b[32m\x1b[1m${otp}\x1b[0m (Valid for 5 mins)`);
+  }
 
   res.json({
     message: `OTP generated for +91 ${cleanPhone}.`,

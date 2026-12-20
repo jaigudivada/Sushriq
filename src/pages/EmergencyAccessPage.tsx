@@ -1,6 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { useLocation, useParams, Link } from 'react-router-dom';
-import { EmergencyCardData, loadPublicEmergencyCard } from '../lib/emergencyCard';
+import {
+  EmergencyCardData,
+  loadPublicEmergencyCard,
+  logEmergencyScan,
+} from '../lib/emergencyCard';
 import { Droplets, AlertTriangle, Phone, ShieldAlert, HeartPulse, Cpu, ArrowLeft } from 'lucide-react';
 
 export default function EmergencyAccessPage() {
@@ -14,7 +18,12 @@ export default function EmergencyAccessPage() {
     setLoading(true);
     loadPublicEmergencyCard(token || '', location.hash)
       .then((data) => {
-        if (!cancelled) setCard(data);
+        if (!cancelled) {
+          setCard(data);
+          if (data) {
+            logEmergencyScan(data.token, data.patientId, 'qr_public_view').catch(() => {});
+          }
+        }
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -174,7 +183,7 @@ export default function EmergencyAccessPage() {
             )}
 
             <p className="text-center text-[11.5px] text-[#64748B] pt-1">
-              Last updated: {new Date(card.updatedAt).toLocaleString()} &middot; Sushriq Emergency Health Card
+              Last updated: {new Date(card.updatedAt).toLocaleString()} &middot; Sushriq Emergency Health Card &middot; Scan logged
             </p>
           </>
         )}

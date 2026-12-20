@@ -310,3 +310,53 @@ export async function loadPublicEmergencyCard(
 
   return getStoredEmergencyCardLocal(safeToken);
 }
+
+const SCAN_LOG_STORAGE_KEY = 'sushriq_emergency_scan_logs_v1';
+
+/**
+ * Logs every Emergency QR scan to localStorage, Firestore (`emergency_scan_logs`),
+ * and the local backend audit log (`/api/patients/emergency/scan`). Non-blocking.
+ */
+export async function logEmergencyScan(
+  token: string,
+  patientId?: string,
+  source = 'qr_public_view'
+): Promise<void> {
+  const safeToken = sanitizeToken(token);
+  const entry = {
+    id: `scan-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+    token: safeToken,
+    patientId: patientId || safeToken.replace(/^em-/, ''),
+    source,
+    scannedAt: new Date().toISOString(),
+  };
+
+  if (typeof window !== 'undefined' && window.localStorage) {
+    try {
+      const raw = window.localStorage.getItem(SCAN_LOG_STORAGE_KEY);
+      const list = raw ? JSON.parse(raw) : [];
+      list.unshift(entry);
+      window.localStorage.setItem(SCAN_LOG_STORAGE_KEY, JSON.stringify(list.slice(0, 100)));
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  try {
+    await setDoc(doc(firestoreDb, 'emergency_scan_logs', entry.id), entry);
+  } catch {
+    // Non-blocking if offline or rules not deployed yet
+  }
+
+  if (typeof fetch !== 'undefined') {
+    fetch('/api/patients/emergency/scan', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        token: safeToken,
+        patientId: entry.patientId,
+        source,
+      }),
+    }).catch(() => {});
+  }
+}

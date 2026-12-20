@@ -33,7 +33,7 @@ adminUsersRouter.get('/', (req: AuthenticatedRequest, res) => {
   res.json({ users });
 });
 
-adminUsersRouter.post('/', (req: AuthenticatedRequest, res) => {
+adminUsersRouter.post('/', async (req: AuthenticatedRequest, res) => {
   const schema = z.object({
     name: z.string().min(2),
     role: z.enum(['patient', 'doctor', 'receptionist', 'hospital_admin', 'main_admin']),
@@ -49,7 +49,7 @@ adminUsersRouter.post('/', (req: AuthenticatedRequest, res) => {
   }
 
   const id = `user-${Date.now()}`;
-  const passwordHash = parsed.data.password ? hashPassword(parsed.data.password) : null;
+  const passwordHash = parsed.data.password ? await hashPassword(parsed.data.password) : null;
 
   db.prepare(`
     INSERT INTO users (id, role, name, email, phone, password_hash, must_change_password, hospital_id, status)

@@ -271,6 +271,28 @@ patientRouter.get('/lookup', (req, res) => {
   });
 });
 
+// 3b. Log every Emergency QR scan (public, validated, rate-limited)
+const emergencyScanSchema = z.object({
+  token: z.string().min(3).max(128),
+  patientId: z.string().max(128).optional(),
+  source: z.string().max(64).optional(),
+});
+
+patientRouter.post('/emergency/scan', validateBody(emergencyScanSchema), (req, res) => {
+  const { token, patientId, source } = req.body;
+  auditRepo.log({
+    actor_id: undefined,
+    actor_name: 'Emergency QR Scanner',
+    actor_role: 'public',
+    action: 'EMERGENCY_QR_SCAN',
+    target_resource: 'emergency_card',
+    target_id: token,
+    details: `Emergency QR card scanned (${source || 'qr_public_view'})${patientId ? ` for patient ${patientId}` : ''}.`,
+    ip_address: req.ip,
+  });
+  res.status(201).json({ logged: true });
+});
+
 // 4. Consented Clinical Summary for Attending Doctor (With Audit Trail)
 patientRouter.get('/:id/summary', requireAuth, (req: AuthenticatedRequest, res) => {
   const patientId = req.params.id;
