@@ -123,7 +123,64 @@ function base64UrlToUtf8(input: string): string {
 }
 
 /**
- * Compact URL-hash payload so scanning the QR works immediately on ANY device
+ * Builds readable plain-text emergency details + public link for the QR code.
+ * Any phone camera or QR scanner immediately displays the patient's critical info
+ * (blood group, allergies, conditions, emergency contact) as text, plus the link.
+ */
+export function buildEmergencyQrText(card: EmergencyCardData, origin?: string): string {
+  const baseOrigin =
+    origin || (typeof window !== 'undefined' ? window.location.origin : 'https://sushriq.vercel.app');
+  const shortUrl = `${baseOrigin}/emergency/${encodeURIComponent(card.token)}`;
+  const lines: string[] = [
+    'SUSHRIQ EMERGENCY MEDICAL CARD',
+    `Name: ${card.name}`,
+  ];
+
+  if (card.age !== undefined || card.gender) {
+    lines.push(
+      `Age/Sex: ${[card.age !== undefined ? `${card.age} yrs` : '', card.gender || '']
+        .filter(Boolean)
+        .join(' / ')}`
+    );
+  }
+
+  lines.push(`Blood Group: ${card.bloodGroup || 'Unknown'}`);
+
+  if (card.universalHealthId) {
+    lines.push(`ABHA: ${card.universalHealthId}`);
+  }
+
+  const allergyText = card.allergies.length
+    ? card.allergies
+        .slice(0, 6)
+        .map((a) => (a.severity ? `${a.allergen} (${a.severity})` : a.allergen))
+        .join(', ')
+    : 'None reported';
+  lines.push(`Allergies: ${allergyText}`);
+
+  if (card.chronicConditions.length > 0) {
+    lines.push(`Conditions: ${card.chronicConditions.slice(0, 5).join(', ')}`);
+  }
+
+  if (card.implantedDevices.length > 0) {
+    lines.push(`Implants: ${card.implantedDevices.slice(0, 3).join(', ')}`);
+  }
+
+  if (card.emergencyContact?.phone || card.emergencyContact?.name) {
+    const iceParts = [
+      card.emergencyContact.name || '',
+      card.emergencyContact.relation ? `(${card.emergencyContact.relation})` : '',
+      card.emergencyContact.phone || '',
+    ].filter(Boolean);
+    lines.push(`Emergency Contact: ${iceParts.join(' ')}`);
+  }
+
+  lines.push(`Link: ${shortUrl}`);
+  return lines.join('\n');
+}
+
+/**
+ * Compact URL-hash payload so scanning the link works immediately on ANY device
  * without login even if offline or before Firestore public read rules are deployed.
  */
 export function buildEmergencyQrUrl(card: EmergencyCardData, origin?: string): string {

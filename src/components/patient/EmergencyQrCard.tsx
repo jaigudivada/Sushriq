@@ -3,6 +3,7 @@ import QRCode from 'qrcode';
 import { Card, CardContent } from '../ui/Card';
 import { Button } from '../ui/Button';
 import {
+  buildEmergencyQrText,
   buildEmergencyQrUrl,
   EmergencyCardData,
   syncEmergencyCard,
@@ -37,10 +38,11 @@ export const EmergencyQrCard: React.FC<EmergencyQrCardProps> = ({
         const synced = await syncEmergencyCard(patient, user);
         if (!synced || cancelled) return;
         const url = buildEmergencyQrUrl(synced);
-        const dataUrl = await QRCode.toDataURL(url, {
-          width: 320,
+        const qrContent = buildEmergencyQrText(synced);
+        const dataUrl = await QRCode.toDataURL(qrContent, {
+          width: 360,
           margin: 2,
-          errorCorrectionLevel: 'M',
+          errorCorrectionLevel: 'L',
           color: {
             dark: '#0F172A',
             light: '#FFFFFF',
